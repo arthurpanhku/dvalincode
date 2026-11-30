@@ -12,7 +12,14 @@ cd dvalincode
 npm install
 npm run check        # typecheck + full test suite — must be green before and after your change
 npm run build && node dist/index.js trust   # see the governance surface you're working on
+npm run pins:verify  # confirm every pinned action's version comment against upstream tags (needs network)
 ```
+
+`pins:verify` is deliberately outside `npm run check`, which stays offline. CI
+runs it as the `action-pins` job: every third-party action here is pinned by
+commit digest with the version named in a comment above it, and Dependabot bumps
+the digest without touching that comment. The job is what stops the two drifting
+apart. If it fails, correct the comment — never the digest.
 
 Good entry points are labeled [`good first issue`](https://github.com/arthurpanhku/dvalincode/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). Larger items live in [ROADMAP.md](ROADMAP.md) and issues labeled `help wanted`. If you want to work on something, comment on the issue so we don't duplicate effort — **maintainers aim to respond to new PRs and issues within 48 hours.**
 

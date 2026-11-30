@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      # actions/setup-node v7.0.0
+      # actions/setup-node v7.1.0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: 22
@@ -32,7 +32,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      # actions/setup-node v7.0.0
+      # actions/setup-node v7.1.0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: 22
@@ -55,7 +55,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      # actions/setup-node v7.0.0
+      # actions/setup-node v7.1.0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: 22
@@ -82,7 +82,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      # actions/setup-node v7.0.0
+      # actions/setup-node v7.1.0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: 22
@@ -93,6 +93,28 @@ jobs:
         with:
           version: local
           fail-on: high
+
+  # The self-scan above proves the scanner works. This proves the supply chain
+  # underneath it is described honestly: that every `uses:` digest in this
+  # repository is the version the comment above it claims.
+  #
+  # tests/actionPinning.test.ts already checks what can be checked offline —
+  # one digest described one way everywhere, coupled actions moving together.
+  # It cannot check a comment against the upstream tag, because that answer
+  # only exists upstream and the vitest suite has no network. Dependabot
+  # rewrites the digest on the `uses:` line and never the comment above it
+  # (it only maintains a trailing `# vX.Y.Z` on the line itself), so the two
+  # drift apart silently. This job is the half that needs the network.
+  action-pins:
+    name: Action pins match upstream tags
+    runs-on: ubuntu-latest
+    steps:
+      # actions/checkout v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      # Pure node and git — no install or build, so this reports in seconds.
+      - run: node scripts/verify-action-pins.mjs
 
   # Whether a real harness can drive the MCP server was checked once, by hand,
   # against Claude Code 2.1.226 and Codex 0.147.0, and recorded in a pull
@@ -114,7 +136,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      # actions/setup-node v7.0.0
+      # actions/setup-node v7.1.0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: 22
@@ -138,7 +160,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      # actions/setup-node v7.0.0
+      # actions/setup-node v7.1.0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: 22

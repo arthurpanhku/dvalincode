@@ -27,6 +27,7 @@
     "test:e2e": "playwright test",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "check": "npm run typecheck && npm run typecheck:gui && npm test",
+    "pins:verify": "node scripts/verify-action-pins.mjs",
     "prepublishOnly": "npm run build && npm run check",
     "build:release": "bash scripts/build-release.sh",
     "build:release:darwin": "bash scripts/build-release.sh darwin",
