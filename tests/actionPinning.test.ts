@@ -18,6 +18,12 @@ import { describe, expect, it } from 'vitest';
  * two ways, or one version resolving to two digests. The latter is the failure
  * behind #126/#127, where codeql-action/init and analyze drifted onto different
  * commits and the analysis step rejected the pair at runtime.
+ *
+ * The other half — whether a comment names the version its digest really is —
+ * lives in scripts/verify-action-pins.mjs, which resolves each digest against
+ * `git ls-remote --tags` upstream and runs as the `action-pins` job in CI.
+ * Its parsing and tag-precedence rules are covered offline in
+ * tests/actionPinsResolution.test.ts.
  */
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const workflowDir = path.join(repoRoot, '.github', 'workflows');
