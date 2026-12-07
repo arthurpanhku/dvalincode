@@ -72,7 +72,7 @@ jobs:
 
       - name: Setup Node
         # actions/setup-node v7.1.0
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 22
           cache: npm
@@ -235,7 +235,7 @@ jobs:
 
       - name: Publish GitHub Release
         # softprops/action-gh-release v3.0.4
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60
         with:
           generate_release_notes: true
           files: |
@@ -266,7 +266,7 @@ jobs:
         with:
           persist-credentials: false
       # actions/setup-node v7.1.0
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 22
           cache: npm
@@ -333,7 +333,7 @@ jobs:
         with:
           ref: main
       # actions/setup-node v7.1.0
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 22
 
@@ -488,7 +488,7 @@ jobs:
         with:
           persist-credentials: false
       # actions/setup-node v7.1.0
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 22
 
@@ -568,7 +568,7 @@ jobs:
       # when a marketplace publish was skipped or is still propagating.
       - name: Attach the .vsix to the release
         # softprops/action-gh-release v3.0.4
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60
         with:
           tag_name: ${{ steps.version.outputs.tag }}
           files: editors/vscode/dvalin-security-scan.vsix
