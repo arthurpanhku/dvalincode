@@ -5,7 +5,8 @@
 fork it, implement it, no permission needed.
 
 **No implementation claims this profile**, this project's included: a prototype
-in DvalinCode evaluates part of §4 and claims no conformance level (§12). The
+in DvalinCode evaluates part of §4, computes residue, and claims no conformance
+level (§12). The
 profile is published as a draft so that the shape can be argued with before
 anything more is built against it.
 [Implementation plan →](../INTENT-DEVIATION-PLAN.md)
@@ -397,10 +398,12 @@ There is none. A prototype — `dvalin review`, in
 [`src/review/`](https://github.com/arthurpanhku/dvalincode/tree/main/src/review)
 — resolves a contract from the base revision (§2, §3) and evaluates the scope,
 governing-surface, magnitude and test-integrity classes of §4, reporting the
-other three as not determined (§ID-18). It satisfies **no conformance level**:
-residue is not computed (§5), no approval is bound to a contract hash (§ID-3,
-§ID-4), and it issues an evaluation rather than a record (§7). Its own output
-says so. The
+other three as not determined (§ID-18). It computes residue (§5) from the lines
+a coverage command it ran itself exercised, credits no mapping it did not
+produce, and hashes the regions so an attestation could name them. It satisfies
+**no conformance level**: no approval is bound to a contract hash (§ID-3,
+§ID-4), no attestation exists to bind one (§ID-23), and it issues an evaluation
+rather than a record (§7). Its own output says so. The
 [implementation plan](../INTENT-DEVIATION-PLAN.md) records the slices, their
 acceptance criteria, and the open questions — the first of which is whether a
 contract can be approved cheaply enough for any of this to be used.

@@ -177,7 +177,8 @@ describe('change review deviations', () => {
 
     expect(evaluation.deviationCount).toBe(0);
     expect(evaluation.notDetermined).toEqual(['undeclared-cost', 'behavioral-claim']);
-    expect(evaluation.residue.state).toBe('not-computed');
+    expect(evaluation.residue.status).toBe('partial');
+    expect(evaluation.residue.residueLines).toBe(1);
     expect(classOf(evaluation, 'test-integrity').notes.length).toBeGreaterThan(0);
   });
 
@@ -208,7 +209,8 @@ describe('change review deviations', () => {
 
     const text = renderReview(await review());
 
-    expect(text).toContain('Residue: not-computed');
+    expect(text).toMatch(/Residue \(partial\): 1 of 1 changed line\(s\)/);
+    expect(text).toContain('nobody has attested to reading any of it');
     expect(text).toContain('This is not an approval');
     expect(text).toMatch(/\? undeclared-cost\s+not determined/);
   });

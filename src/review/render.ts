@@ -1,5 +1,6 @@
 import type { ClassResult, Deviation, ReviewEvaluation } from './deviations.js';
 import { DEVIATION_CLASSES } from './deviations.js';
+import { isCredited, type Residue } from './residue.js';
 
 const WIDTH = Math.max(...DEVIATION_CLASSES.map(name => name.length));
 
@@ -29,10 +30,49 @@ export function renderReview(evaluation: ReviewEvaluation): string {
 
   for (const result of evaluation.classes) out.push(...renderClass(result));
 
-  out.push('', `Residue: ${evaluation.residue.state} — ${evaluation.residue.reason}`);
+  out.push('', ...renderResidue(evaluation.residue));
   out.push('');
   out.push(...footer(evaluation));
   return out.join('\n');
+}
+
+/**
+ * Residue is printed in full, not summarized to a percentage.
+ *
+ * The point of the section is to tell a person which lines to read, so it has
+ * to name them. The hash is what an attestation would bind to (§ID-23); until
+ * one exists, the section says plainly that nobody has read any of it.
+ */
+export function renderResidue(residue: Residue): string[] {
+  const head =
+    `Residue (${residue.status}): ${residue.residueLines} of ${residue.changedLines} changed line(s) ` +
+    `in ${residue.entries.length} file(s) · ${residue.hash.slice(0, 12)}`;
+  const out = [head, `  mapping: ${describeCoverage(residue)}`];
+  for (const entry of residue.entries) {
+    const where = entry.unaddressable
+      ? `(${entry.unaddressable})`
+      : entry.ranges.map(([start, end]) => (start === end ? `${start}` : `${start}-${end}`)).join(', ') || '—';
+    const removed = entry.removedLines ? ` · ${entry.removedLines} removed line(s)` : '';
+    out.push(`    ${entry.path}: ${where}${removed}`);
+  }
+  for (const reason of residue.reasons) out.push(`  · ${reason}`);
+  out.push('  · nobody has attested to reading any of it: this run records no attestation (§ID-23)');
+  return out;
+}
+
+function describeCoverage(residue: Residue): string {
+  const coverage = residue.coverage;
+  switch (coverage.kind) {
+    case 'none':
+      return 'none — no coverage command ran';
+    case 'claimed':
+      return `${coverage.lines} line(s) claimed by ${coverage.from}, not credited`;
+    case 'observed':
+      return (
+        `${coverage.command} → exit ${coverage.exitCode ?? 'none'}, ${coverage.lines} line(s) in ${coverage.files} file(s)` +
+        `${isCredited(coverage) ? '' : ', not credited'}`
+      );
+  }
 }
 
 function renderClass(result: ClassResult): string[] {
@@ -81,7 +121,7 @@ function footer(evaluation: ReviewEvaluation): string[] {
       : `${evaluation.deviationCount} deviation(s) observed across ${evaluated} evaluated class(es).`;
   return [
     verdict,
-    `Not determined: ${evaluation.notDetermined.join(', ') || 'none'}. Residue was not computed.`,
+    `Not determined: ${evaluation.notDetermined.join(', ') || 'none'}. Residue: ${evaluation.residue.residueLines} line(s) nothing examined.`,
     'This is not an approval and not a review: it does not state that the change is correct, or that',
     'it is what anyone expected. What no class above examined has not been examined.',
   ];

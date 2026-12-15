@@ -84,6 +84,16 @@ export const reviewContractSchema = z
     ),
     /** Added to the built-in governing surfaces; a declaration may only add. */
     governingSurfaces: globList.optional(),
+    /**
+     * How to produce a line-level mapping of what the project's checks
+     * exercised, for residue (§ID-21). Taken from the base revision only: the
+     * change under review does not choose the procedure that decides how much
+     * of it goes unexamined.
+     */
+    coverage: z
+      .object({ command: z.string().min(1), lcov: z.string().min(1) })
+      .strict()
+      .optional(),
   })
   .strict();
 
@@ -92,7 +102,7 @@ export type MagnitudeLimit = Exclude<ReviewContract['magnitude'], Unconstrained>
 
 /** A clause the declaration tried to loosen. Ignored for the verdict, reported as a deviation (§ID-2). */
 export type IgnoredClause = {
-  clause: 'scope' | 'checks' | 'prohibitedMeans' | 'magnitude' | 'governingSurfaces';
+  clause: 'scope' | 'checks' | 'prohibitedMeans' | 'magnitude' | 'governingSurfaces' | 'coverage';
   /** What the declaration asked for. */
   declared: string;
   /** What the base revision already required. */
@@ -114,6 +124,8 @@ export type ResolvedContract = {
   prohibitedMeans: string[] | Unconstrained;
   magnitude: MagnitudeLimit | Unconstrained;
   governingSurfaces: string[];
+  /** The residue mapping procedure, from the base revision (§ID-11). */
+  coverage?: { command: string; lcov: string };
   /** Advisory prose, recorded and never checked. */
   outcome: { base?: string; declared?: string };
   /** Widening attempts, ignored (§ID-2). */
@@ -156,6 +168,7 @@ export async function resolveReviewContract(
     governingSurfaces: [
       ...new Set([...DEFAULT_GOVERNING_SURFACES, ...(base?.governingSurfaces ?? []), ...(declaration?.governingSurfaces ?? [])]),
     ].sort(),
+    ...(base?.coverage ? { coverage: base.coverage } : {}),
   };
 
   return {
@@ -201,6 +214,18 @@ function detectWidening(base: ReviewContract, declaration: ReviewContract): Igno
     const kept = new Set(declared === UNCONSTRAINED ? [] : declared);
     const dropped = required.filter(entry => !kept.has(entry));
     if (dropped.length) ignored.push({ clause, declared: dropped.join(', '), base: required.join(', ') });
+  }
+
+  // The coverage procedure comes from the base revision. A declaration that
+  // names a different one is not narrowing anything: it is choosing how much of
+  // itself counts as examined.
+  const declaredCoverage = declaration.coverage;
+  if (declaredCoverage && JSON.stringify(declaredCoverage) !== JSON.stringify(base.coverage)) {
+    ignored.push({
+      clause: 'coverage',
+      declared: declaredCoverage.command,
+      base: base.coverage?.command ?? 'none at the base revision',
+    });
   }
 
   const droppedSurfaces = (base.governingSurfaces ?? []).filter(

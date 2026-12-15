@@ -26,24 +26,30 @@ rather than clean (ID-18).
 
 ## Implementation status
 
-A prototype covers slices 1 and 2 and part of 3. It **claims no conformance
-level**, because the two things that make a record worth anything are missing:
-residue is not computed (§5) and no approval is bound to a contract hash
-(§ID-3, §ID-4). Until both exist, the prototype is a deviation reporter, not a
-verifier under this profile, and its output says so in those words.
+A prototype covers slices 1, 2 and 4, and part of 3. It **claims no conformance
+level**: no approval is bound to a contract hash (§ID-3, §ID-4), and it issues
+an evaluation rather than a record (§7). Until both exist, the prototype is a
+deviation and residue reporter, not a verifier under this profile, and its
+output says so in those words.
 
 | Slice | State |
 |---|---|
 | 1 · Contract resolution | Implemented. Standing rules are read with `git show <base>:dvalin.review.json`; a declaration may narrow them. Approval binding is not implemented. |
 | 2 · Scope, governing surface, magnitude | Implemented. |
 | 3 · Test integrity and undeclared cost | Test integrity implemented (deleted test, renamed out of the runner's selection, assertions removed from a surviving test). Undeclared cost reports `not-determined`. |
-| 4 · Residue | Not implemented. Reported as `not-computed` with its reason, never approximated. |
+| 4 · Residue | Implemented. Changed lines a credited mapping did not exercise, as line ranges, with a hash an attestation could name. `--coverage` runs the contract's coverage command through the governed check path and credits its LCOV; `--lcov` reads a mapping this verifier did not produce and credits none of it. |
 | 5 · Record, re-derivation, re-execution | Not implemented. `--json` prints an evaluation, not a record: no hash over it, no re-derivation. |
 | 6 · Advisory lane, waivers, overrides | Not implemented. No model is consulted anywhere in the prototype. |
 
 Invariants (§ID-14) report `not-determined` unless the contract declared none,
 and behavioural claims (§ID-19) report `not-determined` always: neither has an
 implementation, and §ID-18 forbids reporting an unevaluated class as clean.
+
+Residue reaches `complete` only when every class was evaluated, which this
+prototype cannot do: with three classes always reporting `not-determined`, the
+best status available is `partial`, even for a change whose every line a
+passing coverage run exercised. That is the §ID-22 rule working as written —
+the status describes the evaluation, not the coverage percentage.
 
 Test integrity departs from its slice's matrix in one way worth stating: the
 prototype reports the class as evaluated and prints what it does not look for
@@ -56,6 +62,10 @@ nothing stronger.
 dvalin review --base origin/main
 ```
 
+```sh
+dvalin review --base origin/main --coverage
+```
+
 Exit status follows the project's convention: `0` when no deviation was
 observed in the classes that ran, `5` when any was. A class that was not
 determined does not fail the command — it is printed, because with four of
@@ -65,10 +75,13 @@ information.
 Code: [`src/review/contract.ts`](../src/review/contract.ts) (resolution and
 narrowing), [`src/review/change.ts`](../src/review/change.ts) (the change, from
 git), [`src/review/deviations.ts`](../src/review/deviations.ts) (the classes),
+[`src/review/residue.ts`](../src/review/residue.ts) and
+[`src/review/lcov.ts`](../src/review/lcov.ts) (residue and the mapping),
 [`src/review/render.ts`](../src/review/render.ts), and
 [`src/commands/review.ts`](../src/commands/review.ts). Tests:
 [`tests/reviewContract.test.ts`](../tests/reviewContract.test.ts),
-[`tests/reviewDeviations.test.ts`](../tests/reviewDeviations.test.ts).
+[`tests/reviewDeviations.test.ts`](../tests/reviewDeviations.test.ts),
+[`tests/reviewResidue.test.ts`](../tests/reviewResidue.test.ts).
 
 ## Slices
 
@@ -116,7 +129,7 @@ introduce without declaring them.
 | New network destination, subprocess, dynamic evaluation, or credential read | Undeclared-cost deviation naming the kind and location, never the code |
 | Test framework the implementation cannot parse | Not determined, with the reason |
 
-### 4 · Residue — not implemented
+### 4 · Residue — implemented
 
 The part the profile exists for: the changed regions no clause, class, or check
 exercised, with a coverage status and a hash a human attestation can bind to.
@@ -174,10 +187,15 @@ building.
    magnitude, which a person can confirm in seconds.
 2. **Is residue precise enough to be useful?** Too coarse and every change is
    almost entirely residue, which tells a reviewer nothing they did not know.
-   Mapping checks to the lines they exercised needs coverage instrumentation
-   per language, and where it is unavailable the profile forces `unknown`
-   rather than a flattering guess. Whether residue is actionable is an
-   empirical question per ecosystem, not a design one.
+   Building it showed three things. A project without coverage instrumentation
+   gets residue equal to its whole change, which is true and nearly useless —
+   the feature's value is bounded by how well a repository's own checks are
+   wired. Removed lines can never be credited by any mapping, so a deletion-
+   heavy change is residue by construction. And only a mapping the verifier
+   ran itself may be credited, which rules out the convenient path of reading
+   the coverage file CI already produced. Whether what remains is actionable
+   is an empirical question per ecosystem, and the measurement has not been
+   done.
 3. **False deviations on honest refactors.** Renames, module moves, and
    mechanical codemods touch wide areas legitimately. If the scope and
    magnitude classes fire on all of them, the classes get disabled. Rename

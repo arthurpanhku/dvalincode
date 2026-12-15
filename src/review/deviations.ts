@@ -1,6 +1,8 @@
 import { isAssertion, isTestPath } from '../remediation/evasion.js';
-import type { Change, ChangedFile } from './change.js';
+import type { Change } from './change.js';
 import { globMatches, type ResolvedContract } from './contract.js';
+import type { LineCoverage } from './lcov.js';
+import { buildResidue, type CoverageSource, type Residue } from './residue.js';
 
 /**
  * The classes IDP-1 §4 requires a verifier to evaluate. Each produces one of
@@ -48,17 +50,26 @@ export type ReviewEvaluation = {
   contract: ResolvedContract;
   change: Change;
   classes: ClassResult[];
+  /** The changed regions nothing examined (§5). */
+  residue: Residue;
   /**
-   * Residue (§5) is the part of the profile this implementation does not have.
-   * It is reported as absent rather than approximated, because an approximate
-   * residue is exactly the reassuring half-answer §ID-24 forbids.
+   * Who attested to having read the residue (§ID-23). Nothing in this
+   * implementation can produce one: a name a command-line flag typed is not a
+   * person's statement, so the field stays null and the record stays something
+   * other than a review.
    */
-  residue: { state: 'not-computed'; reason: string };
+  attestation: null;
   deviationCount: number;
   notDetermined: DeviationClass[];
 };
 
-export function evaluateChange(contract: ResolvedContract, change: Change): ReviewEvaluation {
+export type EvaluateOptions = {
+  coverage?: CoverageSource;
+  /** The line mapping behind `coverage`, credited only when this verifier observed it. */
+  executed?: LineCoverage;
+};
+
+export function evaluateChange(contract: ResolvedContract, change: Change, options: EvaluateOptions = {}): ReviewEvaluation {
   const classes: ClassResult[] = [
     scopeClass(contract, change),
     governingSurfaceClass(contract, change),
@@ -69,16 +80,20 @@ export function evaluateChange(contract: ResolvedContract, change: Change): Revi
     behavioralClaimClass(),
   ];
 
+  const notDetermined = classes.filter(result => result.state === 'not-determined').map(result => result.class);
   return {
     contract,
     change,
     classes,
-    residue: {
-      state: 'not-computed',
-      reason: 'this implementation does not map checks to the lines they exercised (IDP-1 §ID-21)',
-    },
+    residue: buildResidue({
+      change,
+      coverage: options.coverage ?? { kind: 'none' },
+      ...(options.executed ? { executed: options.executed } : {}),
+      notDetermined,
+    }),
+    attestation: null,
     deviationCount: classes.reduce((total, result) => total + result.deviations.length, 0),
-    notDetermined: classes.filter(result => result.state === 'not-determined').map(result => result.class),
+    notDetermined,
   };
 }
 
