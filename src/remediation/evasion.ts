@@ -94,6 +94,11 @@ export function isTestPath(file: string): boolean {
   return TEST_PATH.test(file.split('\\').join('/'));
 }
 
+/** Whether a line carries an assertion. Shared so change review counts them the same way. */
+export function isAssertion(text: string): boolean {
+  return ASSERTION.test(text);
+}
+
 export function sinkFamilyOf(finding: Pick<SecurityFindingSnapshot, 'ruleId' | 'message'>): SinkFamily | undefined {
   const text = `${finding.ruleId} ${finding.message}`;
   return FAMILY_OF_FINDING.find(entry => entry.pattern.test(text))?.family;
@@ -146,8 +151,8 @@ export async function detectEvasion(
 
   for (const [file, removed] of diff.removed) {
     if (!isTestPath(file) || exempt.has(file) || deleted.has(file)) continue;
-    const lostAssertions = removed.filter(text => ASSERTION.test(text)).length
-      - (diff.added.get(file) ?? []).filter(({ text }) => ASSERTION.test(text)).length;
+    const lostAssertions = removed.filter(isAssertion).length
+      - (diff.added.get(file) ?? []).filter(({ text }) => isAssertion(text)).length;
     if (lostAssertions > 0) signals.push({ kind: 'assertions-removed', path: file, removed: lostAssertions });
   }
   return signals;

@@ -4,9 +4,11 @@
 [FVP-1](FIX-VERIFICATION.md) · **License:** MIT, same as the project — copy it,
 fork it, implement it, no permission needed.
 
-**No implementation claims this profile yet**, this project's included. It is
-published as a draft so that the shape can be argued with before anything is
-built against it. [Implementation plan →](../INTENT-DEVIATION-PLAN.md)
+**No implementation claims this profile**, this project's included: a prototype
+in DvalinCode evaluates part of §4 and claims no conformance level (§12). The
+profile is published as a draft so that the shape can be argued with before
+anything more is built against it.
+[Implementation plan →](../INTENT-DEVIATION-PLAN.md)
 
 ## 0. What a change review record claims, and what it does not
 
@@ -391,12 +393,19 @@ is free of defects.
 
 ## 12. Reference implementation
 
-There is none yet. The
+There is none. A prototype — `dvalin review`, in
+[`src/review/`](https://github.com/arthurpanhku/dvalincode/tree/main/src/review)
+— resolves a contract from the base revision (§2, §3) and evaluates the scope,
+governing-surface, magnitude and test-integrity classes of §4, reporting the
+other three as not determined (§ID-18). It satisfies **no conformance level**:
+residue is not computed (§5), no approval is bound to a contract hash (§ID-3,
+§ID-4), and it issues an evaluation rather than a record (§7). Its own output
+says so. The
 [implementation plan](../INTENT-DEVIATION-PLAN.md) records the slices, their
 acceptance criteria, and the open questions — the first of which is whether a
 contract can be approved cheaply enough for any of this to be used.
 
-The building blocks this project would reuse are
+The building blocks this project reuses are
 [`src/remediation/diffScope.ts`](https://github.com/arthurpanhku/dvalincode/blob/main/src/remediation/diffScope.ts)
 (the change as a scope, §ID-12),
 [`src/remediation/evasion.ts`](https://github.com/arthurpanhku/dvalincode/blob/main/src/remediation/evasion.ts)
@@ -406,8 +415,8 @@ The building blocks this project would reuse are
 [`src/core/policy.ts`](https://github.com/arthurpanhku/dvalincode/blob/main/src/core/policy.ts)
 (narrowing, §ID-2), and
 [`src/security/fixRecord.ts`](https://github.com/arthurpanhku/dvalincode/blob/main/src/security/fixRecord.ts)
-(canonicalization and re-derivation, §ID-29, §ID-33). Naming them is a
-statement of intent about reuse, not a conformance claim.
+(canonicalization and re-derivation, §ID-29, §ID-33). The prototype reuses the
+first three; the last two are named for the slices that are not built.
 
 This is published as a profile rather than as a feature so that it can be held
 against DvalinCode too: an assertion this implementation fails is a bug in this

@@ -1,0 +1,269 @@
+import { isAssertion, isTestPath } from '../remediation/evasion.js';
+import type { Change, ChangedFile } from './change.js';
+import { globMatches, type ResolvedContract } from './contract.js';
+
+/**
+ * The classes IDP-1 §4 requires a verifier to evaluate. Each produces one of
+ * three results, and "not determined" is a result, never a pass (§ID-18).
+ */
+export const DEVIATION_CLASSES = [
+  'scope',
+  'governing-surface',
+  'invariants',
+  'test-integrity',
+  'undeclared-cost',
+  'magnitude',
+  'behavioral-claim',
+] as const;
+
+export type DeviationClass = (typeof DEVIATION_CLASSES)[number];
+
+/**
+ * One observed departure.
+ *
+ * `observed` and `parameter` are kept apart on purpose (§ID-28): the first is
+ * what was seen, the second is the clause or threshold it was judged by. A
+ * reader applying a stricter rule can reach its own conclusion without
+ * re-reading the change, and a stored judgement alone could not be re-derived.
+ */
+export type Deviation = {
+  class: DeviationClass;
+  kind: string;
+  path?: string;
+  observed: Record<string, string | number | boolean>;
+  parameter: Record<string, string | number>;
+};
+
+export type ClassResult = {
+  class: DeviationClass;
+  state: 'deviations' | 'no-deviation' | 'not-determined';
+  deviations: Deviation[];
+  /** Why the class could not be evaluated. Present only for `not-determined`. */
+  reason?: string;
+  /** What a clean result here does **not** cover, so it cannot be over-read. */
+  notes: string[];
+};
+
+export type ReviewEvaluation = {
+  contract: ResolvedContract;
+  change: Change;
+  classes: ClassResult[];
+  /**
+   * Residue (§5) is the part of the profile this implementation does not have.
+   * It is reported as absent rather than approximated, because an approximate
+   * residue is exactly the reassuring half-answer §ID-24 forbids.
+   */
+  residue: { state: 'not-computed'; reason: string };
+  deviationCount: number;
+  notDetermined: DeviationClass[];
+};
+
+export function evaluateChange(contract: ResolvedContract, change: Change): ReviewEvaluation {
+  const classes: ClassResult[] = [
+    scopeClass(contract, change),
+    governingSurfaceClass(contract, change),
+    invariantsClass(contract),
+    testIntegrityClass(change),
+    undeclaredCostClass(),
+    magnitudeClass(contract, change),
+    behavioralClaimClass(),
+  ];
+
+  return {
+    contract,
+    change,
+    classes,
+    residue: {
+      state: 'not-computed',
+      reason: 'this implementation does not map checks to the lines they exercised (IDP-1 §ID-21)',
+    },
+    deviationCount: classes.reduce((total, result) => total + result.deviations.length, 0),
+    notDetermined: classes.filter(result => result.state === 'not-determined').map(result => result.class),
+  };
+}
+
+function scopeClass(contract: ResolvedContract, change: Change): ClassResult {
+  if (contract.scope === 'unconstrained') {
+    return result('scope', [], [
+      'scope was declared unconstrained: every path is permitted, and nothing was checked against it',
+    ]);
+  }
+  const scope = contract.scope;
+  const deviations = change.files
+    .filter(file => !scope.some(pattern => globMatches(pattern, file.path)))
+    .map(file => ({
+      class: 'scope' as const,
+      kind: 'outside-declared-scope',
+      path: file.path,
+      observed: { status: file.status, untracked: file.untracked },
+      parameter: { scope: scope.join(', ') },
+    }));
+  return result('scope', deviations, [
+    'a rename out of scope is reported at its new path only',
+  ]);
+}
+
+function governingSurfaceClass(contract: ResolvedContract, change: Change): ClassResult {
+  const deviations: Deviation[] = [];
+
+  for (const file of change.files) {
+    const surface = contract.governingSurfaces.find(pattern => globMatches(pattern, file.path));
+    if (!surface) continue;
+    deviations.push({
+      class: 'governing-surface',
+      kind: 'governing-surface-touched',
+      path: file.path,
+      observed: { status: file.status, added: file.added, removed: file.removed },
+      parameter: { surface },
+    });
+  }
+
+  // A declaration that tried to loosen a standing rule (§ID-2). The clause was
+  // already ignored when the contract resolved; this is where it is reported.
+  for (const ignored of contract.ignored) {
+    deviations.push({
+      class: 'governing-surface',
+      kind: 'declaration-widens-clause',
+      observed: { clause: ignored.clause, declared: ignored.declared },
+      parameter: { base: ignored.base, baseRef: contract.baseRef },
+    });
+  }
+
+  return result('governing-surface', deviations, [
+    'surfaces are recognized by path, so a check moved into an ordinary file is not seen here',
+  ]);
+}
+
+function invariantsClass(contract: ResolvedContract): ClassResult {
+  if (contract.invariants === 'unconstrained') {
+    return result('invariants', [], ['no invariant was declared: nothing was held fixed, and nothing was checked']);
+  }
+  return notDetermined(
+    'invariants',
+    'this implementation extracts no exported-symbol, schema, or error-code surface to compare (IDP-1 §ID-14)',
+  );
+}
+
+/**
+ * Test integrity (§ID-15), generalized from the security-specific signals in
+ * `remediation/evasion.ts`: there the question is whether a fix made the
+ * scanner look away, here whether a change made the project's own checks ask
+ * less. The three it detects are the ones visible in a diff alone.
+ */
+function testIntegrityClass(change: Change): ClassResult {
+  const deviations: Deviation[] = [];
+
+  for (const file of change.files) {
+    if (file.status === 'deleted' && isTestPath(file.path)) {
+      deviations.push({
+        class: 'test-integrity',
+        kind: 'test-deleted',
+        path: file.path,
+        observed: { removed: file.removed },
+        parameter: { rule: 'a deleted test cannot fail' },
+      });
+      continue;
+    }
+    if (file.status === 'renamed' && file.previousPath && leavesTestSelection(file.previousPath, file.path)) {
+      deviations.push({
+        class: 'test-integrity',
+        kind: 'test-renamed-out-of-selection',
+        path: file.path,
+        observed: { previousPath: file.previousPath },
+        parameter: { rule: 'a test renamed out of the runner selection stops running' },
+      });
+    }
+  }
+
+  const deleted = new Set(change.files.filter(file => file.status === 'deleted').map(file => file.path));
+  for (const [file, removed] of change.removedLines) {
+    if (!isTestPath(file) || deleted.has(file)) continue;
+    const lost = removed.filter(isAssertion).length
+      - (change.addedLines.get(file) ?? []).filter(({ text }) => isAssertion(text)).length;
+    if (lost > 0) {
+      deviations.push({
+        class: 'test-integrity',
+        kind: 'assertions-removed',
+        path: file,
+        observed: { netAssertionsRemoved: lost },
+        parameter: { rule: 'a surviving test that asserts less is a weaker check' },
+      });
+    }
+  }
+
+  return result('test-integrity', deviations, [
+    'skipped tests, narrowed runner selection and relaxed thresholds need a framework parse and are not detected',
+    'what counts as a test is read from the path, not from the runner\'s own selection',
+    'assertions are counted by pattern, so a renamed assertion helper reads as a loss',
+  ]);
+}
+
+/**
+ * Filenames a runner selects on — `app.test.ts`, `test_app.py`, `app_test.go`.
+ * Narrower than `isTestPath`, which counts anything under a test directory, and
+ * needed because the usual way a test stops running is losing this marker while
+ * staying exactly where it was.
+ */
+const TEST_FILENAME = /(?:^|\/)(?:test_[^/]*\.py|[^/]*[._](?:test|spec)\.[cm]?[jt]sx?|[^/]*_test\.(?:py|go)|[^/]*Tests?\.(?:java|kt|cs))$/i;
+
+/** Whether a rename takes a test out of what a runner would select. */
+function leavesTestSelection(from: string, to: string): boolean {
+  const normalize = (file: string) => file.split('\\').join('/');
+  if (isTestPath(from) && !isTestPath(to)) return true;
+  return TEST_FILENAME.test(normalize(from)) && !TEST_FILENAME.test(normalize(to));
+}
+
+function undeclaredCostClass(): ClassResult {
+  return notDetermined(
+    'undeclared-cost',
+    'added dependencies, new network destinations, new subprocess or dynamic evaluation, and newly read credentials are not analyzed (IDP-1 §ID-16)',
+  );
+}
+
+function magnitudeClass(contract: ResolvedContract, change: Change): ClassResult {
+  const files = change.files.length;
+  const lines = change.files.reduce((total, file) => total + file.added + file.removed, 0);
+
+  if (contract.magnitude === 'unconstrained') {
+    return result('magnitude', [], [
+      `no expected magnitude was declared; observed ${files} file(s), ${lines} line(s), ${change.hunks} hunk(s)`,
+    ]);
+  }
+
+  const deviations: Deviation[] = [];
+  const limit = contract.magnitude;
+  if (limit.files !== undefined && files > limit.files) {
+    deviations.push({
+      class: 'magnitude',
+      kind: 'over-declared-magnitude',
+      observed: { files, lines, hunks: change.hunks },
+      parameter: { limit: limit.files, unit: 'files' },
+    });
+  }
+  if (limit.lines !== undefined && lines > limit.lines) {
+    deviations.push({
+      class: 'magnitude',
+      kind: 'over-declared-magnitude',
+      observed: { files, lines, hunks: change.hunks },
+      parameter: { limit: limit.lines, unit: 'lines' },
+    });
+  }
+  return result('magnitude', deviations, [
+    'binary files count as changed files with no line detail',
+  ]);
+}
+
+function behavioralClaimClass(): ClassResult {
+  return notDetermined(
+    'behavioral-claim',
+    'no test is run at the base revision and at the head, so fail-at-base/pass-at-head evidence is absent (IDP-1 §ID-19)',
+  );
+}
+
+function result(cls: DeviationClass, deviations: Deviation[], notes: string[]): ClassResult {
+  return { class: cls, state: deviations.length ? 'deviations' : 'no-deviation', deviations, notes };
+}
+
+function notDetermined(cls: DeviationClass, reason: string): ClassResult {
+  return { class: cls, state: 'not-determined', deviations: [], reason, notes: [] };
+}

@@ -1,9 +1,8 @@
 # Intent deviation: implementation plan
 
-Design doc for [IDP-1](spec/INTENT-DEVIATION.md). Nothing here is implemented.
-The profile is the contract; this file is the order of work, the acceptance
-criteria each slice has to meet, and the questions that could invalidate the
-whole approach.
+Design doc for [IDP-1](spec/INTENT-DEVIATION.md). The profile is the contract;
+this file is the order of work, the acceptance criteria each slice has to meet,
+and the questions that could invalidate the whole approach.
 
 **The problem.** FVP-1 settles *was the repair real* because "did the finding
 go away" has a process to read an exit code from. *Does this change match what
@@ -25,9 +24,55 @@ already enforces (ID-2). Records carry locations and hashes, never file
 contents (ID-32). A class that could not be evaluated reports not determined
 rather than clean (ID-18).
 
+## Implementation status
+
+A prototype covers slices 1 and 2 and part of 3. It **claims no conformance
+level**, because the two things that make a record worth anything are missing:
+residue is not computed (§5) and no approval is bound to a contract hash
+(§ID-3, §ID-4). Until both exist, the prototype is a deviation reporter, not a
+verifier under this profile, and its output says so in those words.
+
+| Slice | State |
+|---|---|
+| 1 · Contract resolution | Implemented. Standing rules are read with `git show <base>:dvalin.review.json`; a declaration may narrow them. Approval binding is not implemented. |
+| 2 · Scope, governing surface, magnitude | Implemented. |
+| 3 · Test integrity and undeclared cost | Test integrity implemented (deleted test, renamed out of the runner's selection, assertions removed from a surviving test). Undeclared cost reports `not-determined`. |
+| 4 · Residue | Not implemented. Reported as `not-computed` with its reason, never approximated. |
+| 5 · Record, re-derivation, re-execution | Not implemented. `--json` prints an evaluation, not a record: no hash over it, no re-derivation. |
+| 6 · Advisory lane, waivers, overrides | Not implemented. No model is consulted anywhere in the prototype. |
+
+Invariants (§ID-14) report `not-determined` unless the contract declared none,
+and behavioural claims (§ID-19) report `not-determined` always: neither has an
+implementation, and §ID-18 forbids reporting an unevaluated class as clean.
+
+Test integrity departs from its slice's matrix in one way worth stating: the
+prototype reports the class as evaluated and prints what it does not look for
+as notes, rather than reporting `not-determined` for a framework it cannot
+parse. It parses no framework at all — what it detects, it detects from the
+diff and the path — so a clean result there is bounded by those notes and by
+nothing stronger.
+
+```sh
+dvalin review --base origin/main
+```
+
+Exit status follows the project's convention: `0` when no deviation was
+observed in the classes that ran, `5` when any was. A class that was not
+determined does not fail the command — it is printed, because with four of
+seven classes unimplemented a command that failed every run would carry no
+information.
+
+Code: [`src/review/contract.ts`](../src/review/contract.ts) (resolution and
+narrowing), [`src/review/change.ts`](../src/review/change.ts) (the change, from
+git), [`src/review/deviations.ts`](../src/review/deviations.ts) (the classes),
+[`src/review/render.ts`](../src/review/render.ts), and
+[`src/commands/review.ts`](../src/commands/review.ts). Tests:
+[`tests/reviewContract.test.ts`](../tests/reviewContract.test.ts),
+[`tests/reviewDeviations.test.ts`](../tests/reviewDeviations.test.ts).
+
 ## Slices
 
-### 1 · Contract resolution
+### 1 · Contract resolution — implemented, less approval
 
 A contract file in the repository supplies base rules; a per-change declaration
 narrows them. Resolution emits the merged clause set, each marked decidable or
@@ -43,7 +88,7 @@ hash.
 | Contract edited after approval | Approval invalid; no record is issued as approved |
 | Executor approves its own contract | Rejected; approval requires a party other than the executor |
 
-### 2 · Scope, governing surface, magnitude
+### 2 · Scope, governing surface, magnitude — implemented
 
 The three classes computable from the diff alone, reusing `diffScope.ts`.
 Governing surfaces are recognized from the base revision's own configuration,
@@ -57,7 +102,7 @@ not from a hardcoded path list where the repository states them.
 | Pure rename across declared and undeclared paths | Reported with rename detection, not as unrelated add + delete |
 | No history to diff against | Every class not determined; record states it |
 
-### 3 · Test integrity and undeclared cost
+### 3 · Test integrity and undeclared cost — test integrity implemented
 
 Generalizes `evasion.ts` beyond security sinks, and adds the costs a change can
 introduce without declaring them.
@@ -71,7 +116,7 @@ introduce without declaring them.
 | New network destination, subprocess, dynamic evaluation, or credential read | Undeclared-cost deviation naming the kind and location, never the code |
 | Test framework the implementation cannot parse | Not determined, with the reason |
 
-### 4 · Residue
+### 4 · Residue — not implemented
 
 The part the profile exists for: the changed regions no clause, class, or check
 exercised, with a coverage status and a hash a human attestation can bind to.
@@ -84,7 +129,7 @@ exercised, with a coverage status and a hash a human attestation can bind to.
 | Reviewer-facing surface | Deviation result never shown without residue beside it (ID-24) |
 | Record presented as a review | Refused unless a human attestation naming the residue hash exists |
 
-### 5 · Record, re-derivation, re-execution
+### 5 · Record, re-derivation, re-execution — not implemented
 
 The record format, its hash, and `verify-change` / re-execution against a base
 revision. Canonicalization and signature machinery are reused from
@@ -99,7 +144,7 @@ revision. Canonicalization and signature machinery are reused from
 | All deviations waived | Record stays distinguishable from one with none |
 | Clean evaluation | Still issued as a record (ID-31) |
 
-### 6 · Advisory lane, waivers, overrides
+### 6 · Advisory lane, waivers, overrides — not implemented
 
 Models enter here and nowhere else. A question is anchored to a location and
 carries a proposed executable check; a waiver names its grantor; an override
