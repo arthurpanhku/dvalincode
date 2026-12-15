@@ -146,6 +146,7 @@ export default defineConfig({
           items: [
             { text: 'Provider Conformance (PCP-1)', link: '/spec/PROVIDER-CONFORMANCE' },
             { text: 'Fix Verification (FVP-1)', link: '/spec/FIX-VERIFICATION' },
+            { text: 'Intent Deviation (IDP-1, draft)', link: '/spec/INTENT-DEVIATION' },
           ],
         },
         {
