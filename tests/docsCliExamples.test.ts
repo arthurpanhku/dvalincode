@@ -70,3 +70,36 @@ describe('CLI commands quoted in the docs', () => {
     expect(bad).toEqual([]);
   });
 });
+
+/**
+ * A reader copies `uses: arthurpanhku/dvalincode@<ref>` out of a doc and gets
+ * whatever that ref resolves to. Nothing used to hold the two together: the
+ * README sat on v0.24.0 while v0.27.0 was current, and docs/DVALIN.md sat on
+ * v0.18.0 — nine releases behind. Release automation moves `v<major>` (see the
+ * `major-tag` job in .github/workflows/release.yml), so either form is correct;
+ * what is never correct is a version this repository has moved past.
+ */
+describe('the GitHub Action reference quoted in the docs', () => {
+  const version = String(JSON.parse(readFileSync(path.join(repoRoot, 'package.json'), 'utf8')).version);
+  const accepted = new Set([`v${version}`, `v${version.split('.')[0]}`]);
+
+  it('names the current version or the moving major tag', () => {
+    const bad: string[] = [];
+    let seen = 0;
+    for (const file of sources) {
+      for (const line of codeOf(file)) {
+        for (const match of line.matchAll(/arthurpanhku\/dvalincode@([\w.-]+)/g)) {
+          seen += 1;
+          const ref = match[1]!;
+          if (!accepted.has(ref)) {
+            bad.push(`${path.relative(repoRoot, file)}: @${ref} (expected ${[...accepted].join(' or ')})`);
+          }
+        }
+      }
+    }
+    // A passing assertion must mean the refs were checked, not that the walk
+    // found nothing to check.
+    expect(seen).toBeGreaterThan(0);
+    expect(bad).toEqual([]);
+  });
+});

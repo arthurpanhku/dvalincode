@@ -27,7 +27,10 @@ name: Release (CLI + Web bundle)
 on:
   push:
     tags:
-      - 'v*'
+      # Full version tags only. The moving major tag (`v0`, later `v1`) that the
+      # `major-tag` job below publishes for GitHub Action consumers also starts
+      # with `v`, and a release must not be cut for it.
+      - 'v*.*.*'
   workflow_dispatch:
     inputs:
       publish_vscode_tag:
@@ -248,6 +251,43 @@ jobs:
             release/dvalincode-v*-cli.cdx.json
             release/dvalincode-v*-web.cdx.json
             release/SHA256SUMS.txt
+
+  # A GitHub Action is consumed as `uses: owner/repo@v<major>`, a tag that moves
+  # with each release. Without one, every workflow and every doc has to name an
+  # exact version, and they go stale the moment the next release lands: the
+  # README sat on v0.24.0 while v0.27.0 was current. Moving the tag here makes
+  # that impossible to forget.
+  major-tag:
+    name: Move the major tag
+    needs: [publish]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      # actions/checkout v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+
+      - name: Move v<major> to this release
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          # A prerelease must not move the tag that stable consumers follow.
+          case "${TAG}" in
+            v[0-9]*.[0-9]*.[0-9]*) ;;
+            *) echo "::notice::${TAG} is not a plain version tag — leaving the major tag alone."; exit 0 ;;
+          esac
+          if [ "${TAG}" != "${TAG%%-*}" ]; then
+            echo "::notice::${TAG} is a prerelease — leaving the major tag alone."
+            exit 0
+          fi
+          major="${TAG%%.*}"
+          git tag -f "${major}" "${TAG}^{commit}"
+          git push -f origin "refs/tags/${major}"
+          echo "::notice::${major} now points at ${TAG}."
 
   # npm has drifted from the git tags before: v0.14.1 was tagged and released on
   # GitHub but never published to npm, so `npx dvalincode` served a stale build

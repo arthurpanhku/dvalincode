@@ -133,10 +133,13 @@ the verdict passes. [Claude Code skill →](integrations/claude-code/README.md#s
 **On every pull request.** The GitHub Action needs no API key and no model:
 
 ```yaml
-- uses: arthurpanhku/dvalincode@v0.24.0
+- uses: actions/checkout@v5
   with:
-    fail-on: high
-    diff: true    # gate only what this pull request adds
+    fetch-depth: 0    # diff: true needs the base commit to compare against
+- uses: arthurpanhku/dvalincode@v0.27.0
+  with:
+    fail-on: high     # the default; 'none' reports without blocking
+    diff: true        # gate only what this pull request adds
 ```
 
 Pass `fix-record:` and the runner re-derives the record and posts it beside the

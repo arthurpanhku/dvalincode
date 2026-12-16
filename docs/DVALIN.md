@@ -46,8 +46,11 @@ dvalincode dvalin . --fix --verify --draft-pr
 ```
 
 The default run detects all four engines and reports optional scanners that are
-not installed. `--fail-on` is opt-in so interactive scans remain informational;
-in CI it exits **5** when a finding at or above the selected severity is present.
+not installed. The CLI's `--fail-on` is opt-in so interactive scans remain
+informational; in CI it exits **5** when a finding at or above the selected
+severity is present. The GitHub Action is the other way round — its `fail-on`
+defaults to `high`, because a CI job whose only possible outcome is green tells
+a reviewer nothing.
 
 5 means "the gate did not pass", not "the command failed" — a bad flag still
 exits 2 and a scanner crash still exits 1, so a pipeline can tell a real finding
@@ -154,9 +157,9 @@ permissions:
   pull-requests: write     # only when comment: 'true'
 steps:
   - uses: actions/checkout@v5
-  - uses: arthurpanhku/dvalincode@v0.18.0
+  - uses: arthurpanhku/dvalincode@v0.27.0
     with:
-      fail-on: high        # critical | high | medium | low | none
+      fail-on: high        # the default | critical | medium | low | none
       scanners: builtin    # add semgrep,trivy,osv-scanner if on PATH
       comment: 'true'      # sticky PR comment, updated in place
 ```
