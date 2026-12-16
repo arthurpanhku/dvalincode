@@ -3,6 +3,7 @@ import { registerSecuritySubcommands } from './commands/security.js';
 import { registerMcpServeCommand } from './commands/mcpServe.js';
 import { registerMcpInstallCommand } from './commands/mcpInstall.js';
 import { registerAgentsCommand } from './commands/agents.js';
+import { registerReviewCommand } from './commands/review.js';
 import { EXIT } from './core/exitCodes.js';
 import { VERSION } from './version.js';
 
@@ -15,6 +16,7 @@ export function buildDvalinProgram(): Command {
   registerMcpServeCommand(program);
   registerMcpInstallCommand(program);
   registerAgentsCommand(program);
+  registerReviewCommand(program);
   return program;
 }
 
