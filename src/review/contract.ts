@@ -159,8 +159,6 @@ export async function resolveReviewContract(
 
   const resolved = {
     scope: intersectScope(baseScope, declaredScope),
-    declaredScope,
-    baseScope,
     invariants: unionOrUnconstrained(base?.invariants, declaration?.invariants),
     checks: unionOrUnconstrained(base?.checks, declaration?.checks),
     prohibitedMeans: unionOrUnconstrained(base?.prohibitedMeans, declaration?.prohibitedMeans),
@@ -176,10 +174,15 @@ export async function resolveReviewContract(
     baseContractPresent: base !== undefined,
     declarationPath: declaration ? options.declarationPath : undefined,
     ...resolved,
+    declaredScope,
+    baseScope,
     outcome: { base: base?.outcome, declared: declaration?.outcome },
     ignored,
-    // Hash covers the effective clauses only: the advisory prose and the
-    // provenance fields around them are not what the change is judged by.
+    // Hash covers the effective clauses only. The advisory prose, and where
+    // each clause came from, are not what the change is judged by, and an
+    // approval binds to this hash (§ID-4): were provenance in it, dropping a
+    // declaration that had narrowed nothing would invalidate an approval while
+    // every clause stayed byte-identical.
     hash: sha256(canonicalJSON(resolved)),
   };
 }

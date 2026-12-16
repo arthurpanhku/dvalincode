@@ -115,6 +115,24 @@ describe('review contract resolution', () => {
     expect(second.hash).toBe(first.hash);
   });
 
+  it('hashes the same clauses to the same contract, whichever side declared them', async () => {
+    await writeContract(REVIEW_CONTRACT_FILE, baseRules);
+    await commit('rules');
+    const fromBaseAlone = await resolveReviewContract(cwd, { baseRef: 'HEAD' });
+
+    // The declaration restates the base rules, narrowing nothing. An approval
+    // binds to this hash, so it must not move when no clause did.
+    await writeContract('declaration.json', baseRules);
+    const withRedundantDeclaration = await resolveReviewContract(cwd, {
+      baseRef: 'HEAD',
+      declarationPath: 'declaration.json',
+    });
+
+    expect(withRedundantDeclaration.hash).toBe(fromBaseAlone.hash);
+    expect(withRedundantDeclaration.declaredScope).toEqual(['src/review/**']);
+    expect(fromBaseAlone.declaredScope).toBe('unconstrained');
+  });
+
   it('refuses a ref that would read as a flag', async () => {
     await expect(resolveReviewContract(cwd, { baseRef: '--upload-pack=touch' })).rejects.toBeInstanceOf(UsageError);
   });

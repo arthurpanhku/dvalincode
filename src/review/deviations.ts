@@ -163,20 +163,40 @@ function invariantsClass(contract: ResolvedContract): ClassResult {
  * Test integrity (§ID-15), generalized from the security-specific signals in
  * `remediation/evasion.ts`: there the question is whether a fix made the
  * scanner look away, here whether a change made the project's own checks ask
- * less. The three it detects are the ones visible in a diff alone.
+ * less. What it detects is what a diff alone can answer.
  */
 function testIntegrityClass(change: Change): ClassResult {
   const deviations: Deviation[] = [];
+  // Where git paired a rename itself, additions live under the new path.
+  const renamedTo = new Map(
+    change.files.filter(file => file.previousPath).map(file => [file.previousPath!, file.path]),
+  );
+  const resolved = new Set<string>();
 
   for (const file of change.files) {
     if (file.status === 'deleted' && isTestPath(file.path)) {
-      deviations.push({
-        class: 'test-integrity',
-        kind: 'test-deleted',
-        path: file.path,
-        observed: { removed: file.removed },
-        parameter: { rule: 'a deleted test cannot fail' },
-      });
+      const twin = survivingTwin(change, file.path);
+      if (!twin) {
+        deviations.push({
+          class: 'test-integrity',
+          kind: 'test-deleted',
+          path: file.path,
+          observed: { removed: file.removed },
+          parameter: { rule: 'a deleted test cannot fail' },
+        });
+        continue;
+      }
+      // The same test under another name: judge it as the rename it is.
+      renamedTo.set(file.path, twin);
+      if (leavesTestSelection(file.path, twin)) {
+        deviations.push({
+          class: 'test-integrity',
+          kind: 'test-renamed-out-of-selection',
+          path: twin,
+          observed: { previousPath: file.path, pairedBy: 'content similarity' },
+          parameter: { rule: 'a test renamed out of the runner selection stops running' },
+        });
+      }
       continue;
     }
     if (file.status === 'renamed' && file.previousPath && leavesTestSelection(file.previousPath, file.path)) {
@@ -190,17 +210,22 @@ function testIntegrityClass(change: Change): ClassResult {
     }
   }
 
-  const deleted = new Set(change.files.filter(file => file.status === 'deleted').map(file => file.path));
-  for (const [file, removed] of change.removedLines) {
-    if (!isTestPath(file) || deleted.has(file)) continue;
+  for (const [from, removed] of change.removedLines) {
+    // Removed lines are keyed by the path the change started from; a renamed
+    // file's additions are under the path it ended at. Comparing the two under
+    // one key counted every edited assertion as a lost one, at a path that no
+    // longer existed.
+    const current = renamedTo.get(from) ?? from;
+    if (!isTestPath(current) || resolved.has(current)) continue;
+    resolved.add(current);
     const lost = removed.filter(isAssertion).length
-      - (change.addedLines.get(file) ?? []).filter(({ text }) => isAssertion(text)).length;
+      - (change.addedLines.get(current) ?? []).filter(({ text }) => isAssertion(text)).length;
     if (lost > 0) {
       deviations.push({
         class: 'test-integrity',
         kind: 'assertions-removed',
-        path: file,
-        observed: { netAssertionsRemoved: lost },
+        path: current,
+        observed: { netAssertionsRemoved: lost, ...(current === from ? {} : { previousPath: from }) },
         parameter: { rule: 'a surviving test that asserts less is a weaker check' },
       });
     }
@@ -211,6 +236,43 @@ function testIntegrityClass(change: Change): ClassResult {
     'what counts as a test is read from the path, not from the runner\'s own selection',
     'assertions are counted by pattern, so a renamed assertion helper reads as a loss',
   ]);
+}
+
+/** Shared trimmed lines over all of them: 1 is identical content, 0 shares nothing. */
+function similarity(left: Set<string>, right: Set<string>): number {
+  if (!left.size || !right.size) return 0;
+  let shared = 0;
+  for (const line of left) if (right.has(line)) shared += 1;
+  return shared / (left.size + right.size - shared);
+}
+
+function lineSet(lines: string[]): Set<string> {
+  return new Set(lines.map(line => line.trim()).filter(Boolean));
+}
+
+/** Half the lines in common is enough to call it the same file under a new name. */
+const RENAME_SIMILARITY = 0.5;
+
+/**
+ * The test a deleted one reappeared as, if it did.
+ *
+ * git pairs renames by content similarity and will not pair a small test file
+ * that was renamed *and* edited, so such a change arrives as a delete plus an
+ * add and the surviving test reads as a deletion. The diff carries both files
+ * whole — a deletion as removed lines, an addition as added lines — so the
+ * pairing is made here from that content rather than taken on trust.
+ */
+function survivingTwin(change: Change, deletedPath: string): string | undefined {
+  const gone = lineSet(change.removedLines.get(deletedPath) ?? []);
+  if (!gone.size) return undefined;
+
+  let best: { path: string; score: number } | undefined;
+  for (const file of change.files) {
+    if (file.status !== 'added' || file.path === deletedPath) continue;
+    const score = similarity(gone, lineSet((change.addedLines.get(file.path) ?? []).map(entry => entry.text)));
+    if (score >= RENAME_SIMILARITY && (!best || score > best.score)) best = { path: file.path, score };
+  }
+  return best?.path;
 }
 
 /**

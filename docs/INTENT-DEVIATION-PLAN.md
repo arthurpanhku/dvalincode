@@ -127,6 +127,7 @@ introduce without declaring them.
 | Check narrowed, threshold relaxed, or test selection reduced | Test-integrity deviation, and the base selection is used for the record's own checks |
 | Runtime dependency added | Undeclared-cost deviation unless the contract permits it |
 | New network destination, subprocess, dynamic evaluation, or credential read | Undeclared-cost deviation naming the kind and location, never the code |
+| A test renamed and edited below git's rename-similarity threshold | Paired with its added twin from the diff's own content and judged as a rename, not reported as a deletion |
 | Test framework the implementation cannot parse | Not determined, with the reason |
 
 ### 4 · Residue — implemented

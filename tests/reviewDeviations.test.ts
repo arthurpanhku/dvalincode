@@ -6,7 +6,7 @@ import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { reviewBody } from '../src/commands/review.js';
 import { collectChange } from '../src/review/change.js';
-import { REVIEW_CONTRACT_FILE, resolveReviewContract } from '../src/review/contract.js';
+import { REVIEW_CONTRACT_FILE, resolveReviewContract, type ResolvedContract } from '../src/review/contract.js';
 import { evaluateChange, type DeviationClass, type ReviewEvaluation } from '../src/review/deviations.js';
 import { renderReview } from '../src/review/render.js';
 
@@ -160,6 +160,31 @@ describe('change review deviations', () => {
     );
   });
 
+  it('reports a renamed test that lost assertions at the path it now has', async () => {
+    await git('mv', 'tests/app.test.ts', 'tests/renamed.test.ts');
+    await write('tests/renamed.test.ts', ['it("works", () => {', '  expect(1).toBe(1);', '});'].join('\n') + '\n');
+
+    const integrity = classOf(await review(), 'test-integrity');
+
+    expect(integrity.deviations).toContainEqual(
+      expect.objectContaining({
+        kind: 'assertions-removed',
+        path: 'tests/renamed.test.ts',
+        observed: { netAssertionsRemoved: 1, previousPath: 'tests/app.test.ts' },
+      }),
+    );
+  });
+
+  it('counts an untracked file without a line past its end', async () => {
+    await write('src/review/fresh.ts', 'export const one = 1;\n');
+
+    const evaluation = await review();
+    const entry = evaluation.residue.entries.find(item => item.path === 'src/review/fresh.ts');
+
+    expect(entry).toMatchObject({ ranges: [[1, 1]], lines: 1 });
+    expect(evaluation.change.files.find(file => file.path === 'src/review/fresh.ts')).toMatchObject({ added: 1 });
+  });
+
   it('reports assertions removed from a test that still runs', async () => {
     await write('tests/app.test.ts', ['it("works", () => {', '  expect(1).toBe(1);', '});'].join('\n') + '\n');
 
@@ -213,5 +238,83 @@ describe('change review deviations', () => {
     expect(text).toContain('nobody has attested to reading any of it');
     expect(text).toContain('This is not an approval');
     expect(text).toMatch(/\? undeclared-cost\s+not determined/);
+  });
+});
+
+/**
+ * git pairs renames by content similarity, and whether a given small file lands
+ * above or below its threshold is git's business, not this project's. These
+ * drive the classes from a change built by hand, so the delete-plus-add shape
+ * is the one under test rather than whatever a git version decides.
+ */
+describe('a test that git reported as a delete plus an add', () => {
+  const contract = (): ResolvedContract => ({
+    baseRef: 'HEAD',
+    baseContractPresent: true,
+    scope: 'unconstrained',
+    declaredScope: 'unconstrained',
+    baseScope: 'unconstrained',
+    invariants: 'unconstrained',
+    checks: 'unconstrained',
+    prohibitedMeans: 'unconstrained',
+    magnitude: 'unconstrained',
+    governingSurfaces: [],
+    outcome: {},
+    ignored: [],
+    hash: 'test',
+  });
+
+  const body = ['it("tiny", () => {', '  expect(1).toBe(1);', '});'];
+
+  const split = (from: string, to: string, toBody: string[]): Change => ({
+    baseRef: 'HEAD',
+    files: [
+      { path: from, status: 'deleted', added: 0, removed: body.length, binary: false, untracked: false },
+      { path: to, status: 'added', added: toBody.length, removed: 0, binary: false, untracked: false },
+    ],
+    hunks: 2,
+    addedLines: new Map([[to, toBody.map((text, index) => ({ line: index + 1, text }))]]),
+    removedLines: new Map([[from, body]]),
+  });
+
+  const integrityOf = (change: Change) =>
+    evaluateChange(contract(), change).classes.find(result => result.class === 'test-integrity')!;
+
+  it('is a rename, not a deletion, when the added file is the same test', () => {
+    const edited = ['it("tiny", () => {', '  expect(2).toBe(2);', '});'];
+
+    expect(integrityOf(split('tests/tiny.test.ts', 'tests/small.test.ts', edited)).deviations).toEqual([]);
+  });
+
+  it('is still a deletion when nothing similar was added', () => {
+    const unrelated = ['export function helper() {', '  return 42;', '}'];
+
+    expect(integrityOf(split('tests/tiny.test.ts', 'src/helper.ts', unrelated)).deviations).toContainEqual(
+      expect.objectContaining({ kind: 'test-deleted', path: 'tests/tiny.test.ts' }),
+    );
+  });
+
+  it('is a rename out of the runner selection when the pair stops looking like a test', () => {
+    const edited = ['it("tiny", () => {', '  expect(2).toBe(2);', '});'];
+
+    expect(integrityOf(split('tests/tiny.test.ts', 'tests/tiny.helper.ts', edited)).deviations).toContainEqual(
+      expect.objectContaining({
+        kind: 'test-renamed-out-of-selection',
+        path: 'tests/tiny.helper.ts',
+        observed: { previousPath: 'tests/tiny.test.ts', pairedBy: 'content similarity' },
+      }),
+    );
+  });
+
+  it('reports assertions the paired test lost, at the path it now has', () => {
+    const weakened = ['it("tiny", () => {', '});'];
+
+    expect(integrityOf(split('tests/tiny.test.ts', 'tests/small.test.ts', weakened)).deviations).toContainEqual(
+      expect.objectContaining({
+        kind: 'assertions-removed',
+        path: 'tests/small.test.ts',
+        observed: { netAssertionsRemoved: 1, previousPath: 'tests/tiny.test.ts' },
+      }),
+    );
   });
 });

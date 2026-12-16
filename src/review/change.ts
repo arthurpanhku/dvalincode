@@ -68,12 +68,9 @@ export async function collectChange(root: string, baseRef: string): Promise<Chan
   for (const file of await listUntracked(root)) {
     if (tracked.has(file)) continue;
     const detail = await readUntracked(root, file);
-    files.push({ path: file, status: 'added', added: detail.lines, removed: 0, binary: detail.binary, untracked: true });
-    if (detail.text !== undefined) {
-      addedLines.set(
-        file,
-        detail.text.split('\n').map((text, index) => ({ line: index + 1, text })),
-      );
+    files.push({ path: file, status: 'added', added: detail.lines.length, removed: 0, binary: detail.binary, untracked: true });
+    if (detail.lines.length) {
+      addedLines.set(file, detail.lines.map((text, index) => ({ line: index + 1, text })));
     }
   }
 
@@ -147,16 +144,25 @@ async function listUntracked(root: string): Promise<string[]> {
   return (await git(root, ['ls-files', '--others', '--exclude-standard', '-z'])).split('\0').filter(Boolean);
 }
 
-async function readUntracked(root: string, file: string): Promise<{ lines: number; binary: boolean; text?: string }> {
+/**
+ * An untracked file's lines, as git would count the added side of it.
+ *
+ * The final newline ends the last line; it does not start another. Splitting on
+ * it without that step reports a one-line file as two, which would put a
+ * residue range past the end of the file and inflate the magnitude class by one
+ * line per untracked file.
+ */
+async function readUntracked(root: string, file: string): Promise<{ lines: string[]; binary: boolean }> {
   const full = path.join(root, file);
   try {
     const info = await stat(full);
-    if (info.size > MAX_READ_BYTES) return { lines: 0, binary: true };
+    if (info.size > MAX_READ_BYTES) return { lines: [], binary: true };
     const text = await readFile(full, 'utf8');
-    if (text.includes('\0')) return { lines: 0, binary: true };
-    return { lines: text.length ? text.split('\n').length : 0, binary: false, text };
+    if (text.includes('\0')) return { lines: [], binary: true };
+    if (!text.length) return { lines: [], binary: false };
+    return { lines: text.replace(/\n$/, '').split('\n'), binary: false };
   } catch {
-    return { lines: 0, binary: true };
+    return { lines: [], binary: true };
   }
 }
 
