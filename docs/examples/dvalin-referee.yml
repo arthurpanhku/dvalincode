@@ -1,0 +1,74 @@
+# Referee someone else's bot fix — copy this into .github/workflows/.
+#
+# Dependabot, Copilot Autofix and Snyk open fix PRs all day. Each one states
+# what it fixed and attaches no evidence, and the person merging has no way to
+# check it. This job checks it for them.
+#
+# What it does, on the runner, with nothing taken on the bot's word:
+#
+#   * reads the identifiers the PR declares about itself (GHSA, CVE, rule:<id>)
+#     out of its body — selection only, so it cannot nominate a finding into
+#     existence;
+#   * scans the base commit, to confirm those findings were really there;
+#   * scans the head, to see whether they are gone;
+#   * runs your project's own checks, under the policy at the base commit;
+#   * issues a Verified Fix Record anyone can re-derive offline.
+#
+# Three outcomes, and the third is the point. CONFIRMED: the declared findings
+# were there and are gone, nothing was introduced, checks pass. NOT CONFIRMED:
+# something it declared did not hold up — the job fails. NOT DETERMINED: the PR
+# declared nothing checkable, so nothing about a repair was shown; the job does
+# not fail, and does not pretend the fix is good either.
+#
+# No API key, no model, no account.
+
+name: Referee bot fixes
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write     # for the summary comment
+
+jobs:
+  referee:
+    # Only the bots that open fix PRs. Drop this to referee every PR.
+    if: contains(fromJSON('["dependabot[bot]", "github-actions[bot]", "snyk-bot", "Copilot"]'), github.event.pull_request.user.login)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5   # pin by commit digest in production
+        with:
+          # Required: the base commit is scanned, so it has to be in the clone.
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 20
+
+      # The checks run your project's own test command, so its dependencies
+      # have to be installed. Drop this if your policy configures no checks —
+      # but then nothing can verify, and the record will say so.
+      - run: npm ci
+
+      - uses: arthurpanhku/dvalincode@v0.27.0
+        with:
+          referee: 'true'
+          # Who opened it, for the record: dependabot, renovate,
+          # copilot-autofix, snyk, human or unknown.
+          referee-executor: ${{ github.event.pull_request.user.login == 'dependabot[bot]' && 'dependabot' || 'unknown' }}
+          comment: 'true'
+          # The referee gate is separate from the severity gate. Leave this at
+          # 'none' to judge the PR only on the claim it made, not on findings
+          # the repository already carried.
+          fail-on: none
+
+      # Optional: dependency advisories need an engine that reports them, or a
+      # declared GHSA will match nothing on base and the job will say so.
+      #
+      # - run: |
+      #     curl -sSfL https://raw.githubusercontent.com/google/osv-scanner/main/scripts/install.sh | sh -s -- -b /usr/local/bin
+      # - uses: arthurpanhku/dvalincode@v0.27.0
+      #   with:
+      #     referee: 'true'
+      #     scanners: builtin,osv-scanner

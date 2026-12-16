@@ -185,7 +185,7 @@ describe('the pull-request comment the action posts', () => {
       ok: false,
       reasons: ['re-executed verification did not pass (regressed)'],
       notes: ['the claimed record said VERIFIED; re-execution says NOT VERIFIED'],
-      claimed: { recordHash: 'a'.repeat(64), rederived: true, reasons: [], verified: true, signatures: [] },
+      claimed: { kind: 'record', recordHash: 'a'.repeat(64), rederived: true, reasons: [], verified: true, signatures: [] },
       base: { ref: 'origin/main', commit: 'b'.repeat(40), scanId: 's1', coverage: complete, policy: 'base' },
       head: { commit: 'c'.repeat(40), scanId: 's2', coverage: complete },
       targets: { claimed: 1, reproduced: 1, unreproduced: [] },

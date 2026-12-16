@@ -29,6 +29,11 @@ import {
   type VerifiedFixRecord,
 } from './fixRecord.js';
 import type { FixRecordSignatureCheck, TrustedKey } from './fixRecordSignature.js';
+import {
+  recordExecutor,
+  selectDeclaredTargets,
+  type DeclaredExecutor,
+} from './refereeClaim.js';
 import type { SecurityCheckEvidence } from './workflow.js';
 import { rerunReproduction, type CiReproduction } from './reproduceInCi.js';
 import { resolveReproRunner } from '../remediation/reproduce.js';
@@ -76,16 +81,54 @@ export type ReverificationReport = {
   schemaVersion: 1;
   /** The fresh record verified, every claimed target was reproduced on base, and the claim re-derived. */
   ok: boolean;
+  /**
+   * Whether a repair could be judged at all — i.e. whether anything was claimed
+   * to look for.
+   *
+   * `ok` answers "did anything go wrong here", and for a change that claimed no
+   * repair the answer is legitimately no: it introduced nothing and the checks
+   * passed. Reporting that as CONFIRMED would read as "the fix is good" to
+   * everyone who sees only the headline, which is the one thing this format
+   * must never let a reader believe by accident. When this is false, the run
+   * says what it did not determine and no more.
+   */
+  determined: boolean;
   reasons: string[];
   /** Differences between what the claim said and what was observed here. Informational. */
   notes: string[];
-  claimed: {
-    recordHash: string;
-    rederived: boolean;
-    reasons: string[];
-    verified: boolean;
-    signatures: FixRecordSignatureCheck[];
-  };
+  /**
+   * What was claimed, and in which of the two forms.
+   *
+   * `record` is a Verified Fix Record someone issued: it can be re-derived and
+   * its signatures checked, and this run reports whether it held up. `declared`
+   * is a change that named identifiers and attached no evidence at all — a
+   * Dependabot body, a Copilot Autofix rule — so there is nothing to re-derive
+   * and nothing signed. Both are claims; neither decides anything.
+   */
+  claimed:
+    | {
+        kind: 'record';
+        recordHash: string;
+        rederived: boolean;
+        reasons: string[];
+        verified: boolean;
+        signatures: FixRecordSignatureCheck[];
+      }
+    | {
+        kind: 'declared';
+        /** Every identifier read from the change's own text, in the order found. */
+        declaredIds: string[];
+        /** Those that named a finding the base commit had. */
+        matched: string[];
+        /** Those that named nothing on base — reported, never credited. */
+        unmatched: string[];
+        /** Who the change says wrote it, as declared rather than as the record's enum can spell it. */
+        executor: DeclaredExecutor;
+        /** Where the identifiers were read from, e.g. `pull-request-body`. */
+        origin: string;
+        /** sha256 of that text, so the selection can be tied to what was read. */
+        sourceHash: string;
+      };
   base: { ref: string; commit: string; scanId: string; coverage: SecurityCoverage; policy: 'base' | 'default' };
   head: { commit: string | null; scanId: string; coverage: SecurityCoverage };
   /**
@@ -114,9 +157,33 @@ type ScanFn = (
   options: NonNullable<Parameters<typeof runDvalinScanSuite>[1]>,
 ) => ReturnType<typeof runDvalinScanSuite>;
 
+/**
+ * A change that declares what it fixes and attaches no evidence.
+ *
+ * The text is read for identifiers and nothing else: it is never executed, and
+ * the ids only select from findings the base commit already had. See
+ * refereeClaim.ts for why selection may not be inferred from the diff.
+ */
+export type DeclaredClaim = {
+  /** Identifiers read from the change's own text, already parsed. */
+  declaredIds: string[];
+  /** Who the change says wrote it. */
+  executor: DeclaredExecutor;
+  /** Where the text came from, for the report, e.g. `pull-request-body`. */
+  origin: string;
+  /** The text the ids were read from. Hashed into the report; not stored. */
+  sourceText: string;
+};
+
 export type ReverifyInput = {
-  /** The claimed record, parsed but not trusted. */
-  claim: unknown;
+  /**
+   * The claimed record, parsed but not trusted. Exactly one of `claim` and
+   * `declared` must be given: a run judges one claim, and which form it took
+   * changes what can be said about it.
+   */
+  claim?: unknown;
+  /** A declared claim, for a change that issued no record. */
+  declared?: DeclaredClaim;
   /** The workspace holding the change under review. */
   root: string;
   /** The git revision the change is measured against. */
@@ -141,9 +208,18 @@ export type ReverifyInput = {
 };
 
 export async function reverifyFixRecord(input: ReverifyInput): Promise<ReverificationReport> {
-  const claimCheck = verifyFixRecord(input.claim, { trustedKeys: input.trustedKeys });
-  if (!claimCheck.record) throw new UsageError('Not a Dvalin fix record, or written by an unsupported schema version.');
-  const claim = claimCheck.record;
+  if ((input.claim === undefined) === (input.declared === undefined)) {
+    throw new UsageError('Give exactly one claim: a fix record, or identifiers the change declares.');
+  }
+  // A declared claim has no record to re-derive. Keeping both paths through one
+  // function is the point: the declared form must not get a cheaper or kinder
+  // verification than a record does, and sharing the body is what guarantees it.
+  const claimCheck = input.claim === undefined
+    ? undefined
+    : verifyFixRecord(input.claim, { trustedKeys: input.trustedKeys });
+  if (claimCheck && !claimCheck.record) throw new UsageError('Not a Dvalin fix record, or written by an unsupported schema version.');
+  const claim = claimCheck?.record;
+  const declared = input.declared;
   assertSafeRef(input.base);
 
   const root = await realpath(path.resolve(input.root));
@@ -183,8 +259,12 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
       notes.push('this change edits dvalin.security.json; it was verified under the base commit\'s policy, not its own');
     }
 
-    // FV-5: at least the engines that produced the targets.
-    const targetEngines = claim.before.targets
+    // FV-5: at least the engines that produced the targets. A declared claim
+    // names ids, not engines, so there is nothing to add here — its targets are
+    // chosen from this scan's own output, which means the base policy's engines
+    // decide what can be claimed at all. That is reported as `unmatched` when an
+    // id names a finding only a non-configured engine would have found.
+    const targetEngines = (claim?.before.targets ?? [])
       .map(target => target.scanner ?? scannerIdForSource(target.source))
       .filter((id): id is DvalinScannerId => Boolean(id));
     scanners = [...new Set([...(input.scanners?.length ? input.scanners : baseConfig.scanners), ...targetEngines])];
@@ -222,13 +302,27 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
   // answer is the same — it was not confirmed.
   const baseByTarget = new Map<string, SecurityFindingSnapshot>();
   for (const finding of baseFindings) if (!baseByTarget.has(finding.targetFingerprint)) baseByTarget.set(finding.targetFingerprint, finding);
-  const claimedTargetKeys = [...new Set(claim.before.targets.map(target => target.targetFingerprint))];
   const reproduced: SecurityFindingSnapshot[] = [];
   const unreproduced: SecurityFindingSnapshot[] = [];
-  for (const key of claimedTargetKeys) {
-    const found = baseByTarget.get(key);
-    if (found) reproduced.push(found);
-    else unreproduced.push(claim.before.targets.find(target => target.targetFingerprint === key)!);
+  // A declared claim's targets are selected from this base scan, so every one
+  // of them existed by construction; what can fail is the other half — an id
+  // that named nothing. A record's targets are asserted, so each has to be
+  // found again here.
+  const selection = declared ? selectDeclaredTargets(baseFindings, declared.declaredIds) : undefined;
+  const claimedTargetKeys = selection
+    ? selection.targets.map(target => target.targetFingerprint)
+    : [...new Set(claim!.before.targets.map(target => target.targetFingerprint))];
+  if (selection) {
+    reproduced.push(...selection.targets);
+    for (const id of selection.unmatched) {
+      reasons.push(`declared ${id} names no finding on base ${baseCommit.slice(0, 12)}: it cannot be credited as repaired, whether the id is wrong, the advisory was never in this project, or no configured engine reports it`);
+    }
+  } else {
+    for (const key of claimedTargetKeys) {
+      const found = baseByTarget.get(key);
+      if (found) reproduced.push(found);
+      else unreproduced.push(claim!.before.targets.find(target => target.targetFingerprint === key)!);
+    }
   }
   for (const target of unreproduced) {
     const engine = target.scanner ?? scannerIdForSource(target.source);
@@ -257,7 +351,9 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
   const policy = loadPolicy(root);
   audit.append({
     type: 'run_start',
-    task: `security reverify ${claim.recordHash.slice(0, 12)} against ${baseCommit.slice(0, 12)}`,
+    task: claim
+      ? `security reverify ${claim.recordHash.slice(0, 12)} against ${baseCommit.slice(0, 12)}`
+      : `security referee ${declared!.executor} claim of [${declared!.declaredIds.join(' ') || 'nothing'}] against ${baseCommit.slice(0, 12)}`,
     mode: 'security-verify',
     provider: 'none',
     model: 'none',
@@ -273,7 +369,7 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
     checks = input.runChecks
       ? await input.runChecks({ cwd: root, kinds: baseConfig.checks, audit, timeoutMs: input.timeoutMs })
       : (await runProjectVerification({ cwd: root, kinds: baseConfig.checks, timeoutMs: input.timeoutMs, audit })).evidence;
-    if (claim.reproduction) {
+    if (claim?.reproduction) {
       // The runner comes from the base policy, or inference; the record only
       // names the tests.
       const runner = await resolveReproRunner(root, { configured: baseConfig.reproduce });
@@ -308,8 +404,8 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
   // What the diff shows of hiding a finding rather than fixing it. The claimed
   // reproduction's tests are exempt only if they are tests: exercising the
   // vulnerable call is what they are for.
-  const reproTests = Array.isArray(claim.reproduction?.tests)
-    ? claim.reproduction!.tests.map(test => test?.path).filter((file): file is string => typeof file === 'string' && isTestPath(file))
+  const reproTests = Array.isArray(claim?.reproduction?.tests)
+    ? claim!.reproduction!.tests.map(test => test?.path).filter((file): file is string => typeof file === 'string' && isTestPath(file))
     : [];
   const evasionSignals = await detectEvasion(root, baseCommit, reproduced, { exempt: reproTests });
   for (const signal of evasionSignals) notes.push(`not a fix: ${describeEvasion(signal)}`);
@@ -317,7 +413,9 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
   const changes = await changedFiles(root, baseCommit);
   const record = buildFixRecord({
     projectId: securityProjectId(root),
-    executor: (FIX_EXECUTORS as readonly string[]).includes(claim.executor) ? claim.executor as FixExecutor : 'unknown',
+    executor: claim
+      ? ((FIX_EXECUTORS as readonly string[]).includes(claim.executor) ? claim.executor as FixExecutor : 'unknown')
+      : recordExecutor(declared!.executor),
     before: {
       scanId: baseResult.id,
       completedAt: baseResult.completedAt,
@@ -355,39 +453,60 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
   if (!record.verdict.verified) {
     reasons.push(`re-executed verification did not pass (${record.outcome ?? 'not verified'})`);
   }
-  if (!claimCheck.ok) {
+  if (claimCheck && !claimCheck.ok) {
     reasons.push(...claimCheck.reasons.map(reason => `claimed record: ${reason}`));
   }
-  if (reproduction && claim.reproduction?.status === 'reproduced' && reproduction.status !== 'confirmed') {
+  if (reproduction && claim?.reproduction?.status === 'reproduced' && reproduction.status !== 'confirmed') {
     reasons.push(`the claimed reproduction was not confirmed here: ${reproduction.detail.join('; ')}`);
   } else if (reproduction?.status === 'confirmed') {
     notes.push(`reproduction confirmed here: ${reproduction.command} failed with the fix reverted and passed with it in place`);
   }
-  if (claim.verdict.verified !== record.verdict.verified) {
-    notes.push(`the claimed record said ${claim.verdict.verified ? 'VERIFIED' : 'NOT VERIFIED'}; re-execution says ${record.verdict.verified ? 'VERIFIED' : 'NOT VERIFIED'}`);
-  }
-  const claimedCommands = claim.checks.map(check => check.command).sort();
-  const observedCommands = checks.map(check => check.command).sort();
-  if (canonicalJSON(claimedCommands) !== canonicalJSON(observedCommands)) {
-    notes.push(`the claimed record ran [${claimedCommands.join(', ') || 'nothing'}]; the base policy's checks here ran [${observedCommands.join(', ') || 'nothing'}]`);
+  if (claim) {
+    if (claim.verdict.verified !== record.verdict.verified) {
+      notes.push(`the claimed record said ${claim.verdict.verified ? 'VERIFIED' : 'NOT VERIFIED'}; re-execution says ${record.verdict.verified ? 'VERIFIED' : 'NOT VERIFIED'}`);
+    }
+    const claimedCommands = claim.checks.map(check => check.command).sort();
+    const observedCommands = checks.map(check => check.command).sort();
+    if (canonicalJSON(claimedCommands) !== canonicalJSON(observedCommands)) {
+      notes.push(`the claimed record ran [${claimedCommands.join(', ') || 'nothing'}]; the base policy's checks here ran [${observedCommands.join(', ') || 'nothing'}]`);
+    }
+  } else {
+    notes.push(`nothing was re-derived: a declared claim carries no record, no exit codes and no signature — only the ${declared!.declaredIds.length} identifier(s) read from ${declared!.origin}`);
   }
   if (!claimedTargetKeys.length) {
-    notes.push('the claimed record names no targets; this run verifies only that the change introduced nothing and the checks pass');
+    // The honest reading of "nothing to look for". A change that declared no
+    // repair has not been shown to repair anything, and saying so is the whole
+    // difference between this and a green tick.
+    notes.push(claim
+      ? 'the claimed record names no targets; this run verifies only that the change introduced nothing and the checks pass'
+      : 'this change declares no finding it repairs, so whether it repairs anything is NOT DETERMINED; this run says only that it introduced nothing and the checks pass');
   }
 
   return {
     kind: REVERIFICATION_KIND,
     schemaVersion: 1,
     ok: reasons.length === 0,
+    determined: claimedTargetKeys.length > 0,
     reasons,
     notes,
-    claimed: {
-      recordHash: claim.recordHash,
-      rederived: claimCheck.ok,
-      reasons: claimCheck.reasons,
-      verified: claim.verdict.verified,
-      signatures: claimCheck.signatures ?? [],
-    },
+    claimed: claim
+      ? {
+          kind: 'record' as const,
+          recordHash: claim.recordHash,
+          rederived: claimCheck!.ok,
+          reasons: claimCheck!.reasons,
+          verified: claim.verdict.verified,
+          signatures: claimCheck!.signatures ?? [],
+        }
+      : {
+          kind: 'declared' as const,
+          declaredIds: declared!.declaredIds,
+          matched: selection!.matched,
+          unmatched: selection!.unmatched,
+          executor: declared!.executor,
+          origin: declared!.origin,
+          sourceHash: sha256(declared!.sourceText),
+        },
     base: { ref: input.base, commit: baseCommit, scanId: baseResult.id, coverage: deriveCoverage(baseResult), policy: basePolicy },
     head: { commit: headCommit, scanId: headResult.id, coverage: deriveCoverage(headResult) },
     suppressions,

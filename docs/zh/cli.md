@@ -329,6 +329,58 @@ dvalin verify-fix record.json --trusted-key ci.pub
 做同样的重新执行，用 `dvalin sign-fix` 给一份能重新推导的记录签名。
 [FVP-1 §4a、§5a →](../spec/FIX-VERIFICATION.md)
 
+### 裁决一个没有记录的修复
+
+上面的一切都建立在「已经有一份 Verified Fix Record」之上 —— 而只有 Dvalin 自己的流水线
+产出的修复才会有。可现实里送到 PR 上的安全修复，大多不是这么来的：Dependabot 升一个依赖、
+在正文里写上漏洞编号；Copilot Autofix 改一个文件、写上它回应的规则；Snyk 一个 issue 开一个 PR。
+每一个都声称修好了什么，都不附证据，而点下合并的人无从核实。
+
+`referee` 用同一套机器去裁决它们：
+
+```yaml
+  - uses: actions/checkout@v5
+    with:
+      fetch-depth: 0              # 必须能取到 base 提交
+  - run: npm ci                   # 项目自己的检查要在 runner 上跑
+  - uses: arthurpanhku/dvalincode@v0.27.0
+    with:
+      referee: 'true'
+      referee-executor: dependabot
+      fail-on: none               # 只按它自己的声明来判，不翻历史欠账
+```
+
+PR 自己声明的编号 —— `GHSA-…`、`CVE-…` 或 `rule:<id>` —— 会从 PR 正文
+（或 `referee-claims-from`、`referee-declare`）里读出来。它们**只用于挑选**：
+决定拿 *base* 提交上的哪些 finding 来判这次改动。它们无法凭空添出一个 base 上没有的 finding，
+而且这段文本永远不会被执行。
+
+真正决定结论的一切都在 runner 上观察，和 `reverify` 完全一样：扫 base、扫 head、
+按 base 提交的策略跑检查，再从看到的事实签发一份新记录。
+
+结论有三种，而第三种正是它值得存在的理由：
+
+| | 含义 | job |
+| --- | --- | --- |
+| **CONFIRMED** | 声明的 finding 在 base 上确实存在、在 head 上确实消失，没有引入新问题，检查通过 | 通过 |
+| **NOT CONFIRMED** | 它声明的某件事在这里没有成立 —— base 上从来没有这个问题、问题还在、或者检查失败 | **失败** |
+| **NOT DETERMINED** | 这次改动没有声明任何可核实的内容，因此关于「修没修好」什么都没能证明 | 通过，并如实说明 |
+
+一个没写任何漏洞编号的机器人 PR 不算失败 —— 真去拦它，这个 job 一周内就会被删掉。
+它只是不构成「修好了」的证据，所以摘要里写的是 `NOT DETERMINED`，
+而不是去借用那个表示「已经核实过」的词。
+
+**刻意不做的事**：从 diff 里消失了什么来反推它修了什么。那等于从改动本身抄答案，
+会让任何改动都「验证通过」—— 而这正是这套格式存在的意义所在。
+
+本地执行：
+
+```sh
+dvalin referee . --base origin/main --claims-from pr-body.md --executor dependabot
+```
+
+[完整工作流示例 →](../examples/dvalin-referee.yml)
+
 ### 或者让你的 agent 调用它
 
 如果代码是 agent 写的，那检查它的就不能是同一个 agent。DvalinCode 本身是个 MCP

@@ -36,7 +36,7 @@ describe('the CLI contract action.yml depends on', () => {
 
     // The action always builds `cli=(node dist/index.js)` or
     // `cli=(npx dvalincode@version)`, so every invocation is on this binary.
-    for (const names of [['dvalin'], ['security', 'verify-fix'], ['security', 'reverify']]) {
+    for (const names of [['dvalin'], ['security', 'verify-fix'], ['security', 'reverify'], ['security', 'referee']]) {
       expect(resolvePath(program, names), `action.yml calls "${names.join(' ')}"`).toBeDefined();
     }
   });
@@ -55,6 +55,11 @@ describe('the CLI contract action.yml depends on', () => {
     const reverify = resolvePath(program, ['security', 'reverify'])!;
     for (const flag of ['--base', '--timeout', '--record', '--json']) {
       expect(optionNames(reverify), `security reverify accepts ${flag}`).toContain(flag);
+    }
+
+    const referee = resolvePath(program, ['security', 'referee'])!;
+    for (const flag of ['--base', '--executor', '--timeout', '--record', '--claims-from', '--declare', '--json']) {
+      expect(optionNames(referee), `security referee accepts ${flag}`).toContain(flag);
     }
   });
 

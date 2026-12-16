@@ -146,6 +146,15 @@ Pass `fix-record:` and the runner re-derives the record and posts it beside the
 diff. Add `reverify: true` and the runner re-executes the verification itself.
 GitLab CI and pre-commit are in the [CLI guide](docs/cli.md).
 
+**On somebody else's bot fix.** Dependabot, Copilot Autofix and Snyk open fix
+PRs all day. Each says what it fixed, attaches no evidence, and gets merged by
+someone with no way to check it. `referee: 'true'` reads the advisories the PR
+declares about itself, confirms they were really on the base commit, confirms
+they are gone, runs your checks, and issues a record — and says **NOT
+DETERMINED**, not *confirmed*, when the PR declared nothing checkable.
+[How it works →](docs/cli.md#referee-a-fix-that-came-with-no-record) ·
+[Workflow →](docs/examples/dvalin-referee.yml)
+
 **In the terminal.** Let Dvalin drive the fixer until the gate would pass:
 
 ```sh
