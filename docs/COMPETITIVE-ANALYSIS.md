@@ -86,7 +86,7 @@ README 首屏也已改写，从「我们也能扫」换成本文 §3 推荐的�
 
 | 代表 | 打法 | 对 Dvalin 的意义 |
 |---|---|---|
-| Bifrost（Maxim AI，Go，开源）、Obot Enterprise MCP Gateway、MintMCP | MCP / Agent 网关：集中认证（OAuth 2.x / SSO）+ 身份绑定审计 + DLP / guardrails 中间件，统一治理 Claude、Cursor、ChatGPT、Gemini、Copilot 的工具调用 | 他们正在抢 `APPROVABILITY-PLAN.md` 的 **A5 服务端强制 + 中央审计聚合**。网关形态天然多租户、易售卖；Dvalin 以单机二进制正面打这条线是逆风 |
+| Bifrost（Maxim AI，Go，开源）、Obot Enterprise MCP Gateway、Mintive (formerly MintMCP) | MCP / Agent 网关：集中认证（OAuth 2.x / SSO）+ 身份绑定审计 + DLP / guardrails 中间件，统一治理 Claude、Cursor、ChatGPT、Gemini、Copilot 的工具调用 | 他们正在抢 `APPROVABILITY-PLAN.md` 的 **A5 服务端强制 + 中央审计聚合**。网关形态天然多租户、易售卖；Dvalin 以单机二进制正面打这条线是逆风 |
 | 监管环境 | **EU AI Act**（Regulation (EU) 2024/1689，经 Regulation (EU) 2026/1744 修订）：AI Act 通常自 2026-08-02 起适用，第 50 条透明义务也自该日适用；对 2026-08-02 前已上市、生成合成内容的 AI 系统，第 50(2) 条标记义务有过渡期，最迟于 2026-12-02 合规。高风险义务（包括第 12 条记录保存与第 14 条人工监督）依修订后的第 113(c) 条分批适用：Annex III 系统自 2027-12-02，Annex I 系统自 2028-08-02。 | 对 Dvalin 的 hash-chain 审计 + Evidence Pack 是顺风，但顺的是「**留痕与证据**」，不是「网关」 |
 
 ### 2.3 三方对齐后的空位
@@ -267,7 +267,7 @@ Dvalin 恰好三样都占：
   [Top 10 AI SAST tools in 2026 (Aikido)](https://www.aikido.dev/blog/top-10-ai-powered-sast-tools-in-2025)
 - [Best AI Code Security Tools 2026 — Snyk vs Semgrep vs Endor Labs vs Socket vs Aikido vs GHAS](https://nomadlab.cc/blog/2026/05/best-ai-code-security-tools-2026-snyk-semgrep-endor-labs-socket-aikido)
 - [Top 5 MCP Gateways for Regulated Industries in 2026 (Maxim AI)](https://www.getmaxim.ai/articles/top-5-mcp-gateways-for-regulated-industries-in-2026/) ·
-  [How to Build Audit Trails for AI Coding Agents (MintMCP)](https://www.mintmcp.com/blog/build-audit-trails-ai-coding-agents)
+  [How to Build Audit Trails for AI Coding Agents (Mintive (formerly MintMCP))](https://mintive.com/blog/build-audit-trails-ai-coding-agents)
 - [AI Governance Trends 2026 (Obot)](https://obot.ai/blog/ai-governance-trends-2026/)
   —— 原文引用 EU AI Act 高风险义务 2026-08-02 生效；该日期已由 Regulation (EU) 2026/1744 修订（Annex III → 2027-12-02，Annex I → 2028-08-02）。Annex I 原定适用日为 2027-08-02。
 - [Regulation (EU) 2024/1689 (Artificial Intelligence Act), original Official Journal text](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32024R1689) — Article 113 original application dates.
