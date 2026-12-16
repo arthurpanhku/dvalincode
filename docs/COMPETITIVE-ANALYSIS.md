@@ -267,7 +267,7 @@ Dvalin 恰好三样都占：
   [Top 10 AI SAST tools in 2026 (Aikido)](https://www.aikido.dev/blog/top-10-ai-powered-sast-tools-in-2025)
 - [Best AI Code Security Tools 2026 — Snyk vs Semgrep vs Endor Labs vs Socket vs Aikido vs GHAS](https://nomadlab.cc/blog/2026/05/best-ai-code-security-tools-2026-snyk-semgrep-endor-labs-socket-aikido)
 - [Top 5 MCP Gateways for Regulated Industries in 2026 (Maxim AI)](https://www.getmaxim.ai/articles/top-5-mcp-gateways-for-regulated-industries-in-2026/) ·
-  [How to Build Audit Trails for AI Coding Agents (Mintive (formerly MintMCP))](https://mintive.com/blog/build-audit-trails-ai-coding-agents)
+  [How to Build Audit Trails for AI Coding Agents (Mintive, formerly MintMCP)](https://mintive.com/blog/build-audit-trails-ai-coding-agents)
 - [AI Governance Trends 2026 (Obot)](https://obot.ai/blog/ai-governance-trends-2026/)
   —— 原文引用 EU AI Act 高风险义务 2026-08-02 生效；该日期已由 Regulation (EU) 2026/1744 修订（Annex III → 2027-12-02，Annex I → 2028-08-02）。Annex I 原定适用日为 2027-08-02。
 - [Regulation (EU) 2024/1689 (Artificial Intelligence Act), original Official Journal text](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32024R1689) — Article 113 original application dates.
