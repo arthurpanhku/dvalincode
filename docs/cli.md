@@ -393,6 +393,65 @@ copying it. Locally, `dvalin reverify <record> --base origin/main` runs the same
 re-execution, and `dvalin sign-fix` signs a record that re-derives.
 [FVP-1 §4a, §5a →](./spec/FIX-VERIFICATION.md)
 
+### Referee a fix that came with no record
+
+Everything above assumes a Verified Fix Record exists — which it does only when
+Dvalin's own pipeline produced the repair. Most security fixes that reach a pull
+request were not produced that way. Dependabot bumps a dependency and names the
+advisories in its body; Copilot Autofix edits a file and names the rule it
+answered; Snyk opens one PR per issue. Each states what it fixed, attaches no
+evidence, and is merged by someone with no way to check it.
+
+`referee` judges those with the same machinery:
+
+```yaml
+  - uses: actions/checkout@v5
+    with:
+      fetch-depth: 0              # the base commit has to be reachable
+  - run: npm ci                   # the project's checks run on the runner
+  - uses: arthurpanhku/dvalincode@v0.27.0
+    with:
+      referee: 'true'
+      referee-executor: dependabot
+      fail-on: none               # judge the PR on its own claim, not the backlog
+```
+
+The identifiers the change declares about itself — `GHSA-…`, `CVE-…`, or
+`rule:<id>` — are read out of the pull request body (or `referee-claims-from`,
+or `referee-declare`, where a `rule:` prefix is accepted and stripped). They
+are used for **selection only**: they choose which
+of the *base* commit's findings this change is judged on. They cannot add a
+finding the base did not have, and the text is never executed.
+
+Everything that decides the outcome is observed on the runner, exactly as with
+`reverify`: base scanned, head scanned, checks run under the base commit's
+policy, a fresh record issued from what was seen.
+
+There are three outcomes, and the third is why this is worth having:
+
+| | what it means | the job |
+| --- | --- | --- |
+| **CONFIRMED** | the declared findings were on base, are gone on head, nothing was introduced, the checks passed | passes |
+| **NOT CONFIRMED** | something the change declared did not hold up here — the finding was never on base, is still there, or the checks fail | **fails** |
+| **NOT DETERMINED** | the change declared nothing checkable, so nothing about a repair was shown | passes, and says so |
+
+A bot PR that names no advisory is not a failure — blocking those would make
+this unusable, and nobody would keep the job. It is simply not evidence of a
+repair, and the summary says `NOT DETERMINED` rather than borrowing the word
+that means it was checked.
+
+Deliberately not implemented: inferring what was fixed from whatever the diff
+made disappear. That reads the answer off the change itself, which would verify
+every change ever made — the exact failure this format exists to avoid.
+
+Locally:
+
+```sh
+dvalin referee . --base origin/main --claims-from pr-body.md --executor dependabot
+```
+
+[Full example workflow →](./examples/dvalin-referee.yml)
+
 ### Or let your agent call it
 
 If an agent is writing the code, something other than that agent has to check

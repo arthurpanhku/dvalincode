@@ -126,6 +126,13 @@ Claude Code 和 Codex 还可以加载 Dvalin 的**安全门禁 Skill**。它告�
 传入 `fix-record:`，runner 会复验这份记录，再把结果贴在 diff 旁边；加上 `reverify: true`，
 runner 会亲自重新执行一遍验证。GitLab CI 和 pre-commit 的用法见 [CLI 指南](docs/zh/cli.md)。
 
+**在别人的机器人修复上。** Dependabot、Copilot Autofix、Snyk 每天都在开修复 PR：
+每个都声称自己修好了什么，却不附任何证据，而点下合并的人根本无从核实。
+`referee: 'true'` 会读出 PR 自己声明的漏洞编号，确认这些问题在 base 提交上真的存在、
+在 head 上确实消失，跑一遍你自己的检查，然后签发一份记录——
+而当 PR 根本没有声明任何可核实的内容时，它报告的是 **NOT DETERMINED**，不是「已确认」。
+[原理 →](docs/zh/cli.md) · [工作流示例 →](docs/examples/dvalin-referee.yml)
+
 **在终端里。** 让 Dvalin 驱动修复方，直到门禁能够通过：
 
 ```sh

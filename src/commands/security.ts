@@ -18,6 +18,12 @@ import { reverifyFixRecord, type ReverificationReport } from '../security/reveri
 import { currentHead } from '../security/guardedScan.js';
 import { runWorkflowVerification } from '../security/verifyRun.js';
 import { resolveWorkspaceRoot } from '../core/workspace.js';
+import {
+  DECLARED_EXECUTORS,
+  isDeclaredExecutor,
+  normalizeDeclaredIds,
+  parseDeclaredIds,
+} from '../security/refereeClaim.js';
 import { parseDvalinScannerIds, renderDvalinResult } from './dvalin.js';
 import {
   DVALIN_SCANNER_IDS,
@@ -96,6 +102,18 @@ type ReverifyOptions = {
   record?: string;
   signKey?: string;
   trustedKey: string[];
+  json?: boolean;
+};
+type RefereeOptions = {
+  base: string;
+  claimsFrom?: string;
+  declare: string[];
+  executor: string;
+  scanners?: string;
+  failOn?: string;
+  timeout: string;
+  record?: string;
+  signKey?: string;
   json?: boolean;
 };
 type ImportOptions = { json?: boolean; persist: boolean };
@@ -467,6 +485,70 @@ export function registerSecuritySubcommands(parent: Command): void {
     });
 
   parent
+    .command('referee')
+    .description('Verify a fix PR that issued no record — read what it claims from its own text, then observe whether it holds')
+    .argument('[path]', 'workspace holding the change', '.')
+    .requiredOption('--base <ref>', 'git revision the change is measured against, e.g. origin/main')
+    .option('--claims-from <file>', 'text the change wrote about itself — a pull request body or commit message — to read GHSA, CVE and rule: identifiers from')
+    .option('--declare <id>', 'an identifier the change claims to repair, in addition to any read from --claims-from; repeatable', collectRepeatable, [])
+    .option('--executor <name>', `who wrote the change: ${DECLARED_EXECUTORS.join(', ')}`, 'unknown')
+    .option('--scanners <list>', "replace the base policy's scanners")
+    .option('--fail-on <severity>', "replace the base policy's regression threshold: critical, high, medium, low, none")
+    .option('--timeout <seconds>', 'timeout for each scanner and check', '300')
+    .option('--record <file>', 'write the fix record issued by this run')
+    .option('--sign-key <file>', 'sign the issued record with this Ed25519 private key (default: DVALIN_SIGNING_KEY / DVALIN_SIGNING_KEY_FILE)')
+    .option('--json', 'print the referee report as JSON')
+    .action(async (inputPath: string, options: RefereeOptions) => {
+      if (!isDeclaredExecutor(options.executor)) {
+        throw new UsageError(`--executor must be one of ${DECLARED_EXECUTORS.join(', ')}.`);
+      }
+      let sourceText = '';
+      let origin = 'command line';
+      if (options.claimsFrom) {
+        const claimsPath = path.resolve(process.cwd(), options.claimsFrom);
+        try {
+          sourceText = await readFile(claimsPath, 'utf8');
+        } catch (error) {
+          throw new UsageError(`Cannot read ${claimsPath}: ${error instanceof Error ? error.message : String(error)}`);
+        }
+        // As the caller wrote it: a path relative to this process's cwd is
+        // noise in a report that someone reads on a runner.
+        origin = options.claimsFrom;
+      }
+      // Ids given on the command line come first: a human naming one explicitly
+      // is a narrower statement than whatever a bot's prose happened to contain.
+      // Normalized together so `rule:dvalin/eval` means the same thing whether
+      // it was typed as a flag or read out of the text.
+      const declaredIds = normalizeDeclaredIds([...options.declare, ...parseDeclaredIds(sourceText)]);
+      // Resolved before minutes of work, and taken out of the environment
+      // before the checks run — the checks are the reviewed change's own code.
+      const signingKey = takeSigningKey(options.signKey);
+      const report = await reverifyFixRecord({
+        declared: {
+          declaredIds,
+          executor: options.executor,
+          origin,
+          sourceText,
+        },
+        root: await resolveWorkspaceRoot(path.resolve(process.cwd(), inputPath)),
+        base: options.base,
+        scanners: options.scanners ? parseDvalinScannerIds(options.scanners) : undefined,
+        threshold: options.failOn ? parseThreshold(options.failOn) : undefined,
+        timeoutMs: positiveInteger(options.timeout, '--timeout') * 1000,
+      });
+      if (signingKey) report.record = signFixRecord(report.record, signingKey);
+      if (options.record) {
+        const target = path.resolve(process.cwd(), options.record);
+        await mkdir(path.dirname(target), { recursive: true });
+        await writeFile(target, `${JSON.stringify(report.record, null, 2)}\n`, 'utf8');
+        if (!options.json) console.log(`Fix record written to ${target}`);
+      }
+      if (options.json) console.log(JSON.stringify(report, null, 2));
+      else console.log(renderReverification(report));
+      if (!report.ok) process.exitCode = EXIT.gateNotMet;
+    });
+
+  parent
     .command('doctor')
     .description('Show security policy, baseline, and scanner readiness')
     .argument('[path]', 'workspace path', '.')
@@ -732,18 +814,34 @@ function collectRepeatable(value: string, previous: string[]): string[] {
 }
 
 export function renderReverification(report: ReverificationReport): string {
-  const lines = [
-    `Reverification of ${report.claimed.recordHash.slice(0, 12)} · ${report.ok ? 'CONFIRMED' : 'NOT CONFIRMED'}`,
+  const claimed = report.claimed;
+  // Three states, not two. A run that had nothing to look for has confirmed
+  // nothing, and must not borrow the word that means it did.
+  const verdict = !report.ok ? 'NOT CONFIRMED' : report.determined ? 'CONFIRMED' : 'NOT DETERMINED';
+  const lines = claimed.kind === 'record'
+    ? [
+        `Reverification of ${claimed.recordHash.slice(0, 12)} · ${verdict}`,
+      ]
+    : [
+        `Referee of a ${claimed.executor} claim · ${verdict}`,
+        `  declared: ${claimed.declaredIds.length ? claimed.declaredIds.join(', ') : 'nothing'} (from ${claimed.origin} · ${claimed.sourceHash.slice(0, 12)})`,
+        `  matched on base: ${claimed.matched.length}/${claimed.declaredIds.length}${claimed.unmatched.length ? ` · unmatched: ${claimed.unmatched.join(', ')}` : ''}`,
+      ];
+  lines.push(
     `  base: ${report.base.ref} @ ${report.base.commit.slice(0, 12)} (policy: ${report.base.policy === 'base' ? 'dvalin.security.json at base' : 'defaults'})`,
     `  head: ${report.head.commit ? report.head.commit.slice(0, 12) : 'working tree'}`,
     `  targets: ${report.targets.claimed} claimed · ${report.targets.reproduced} reproduced on base`,
     '',
     renderFixRecord(report.record),
-    renderSignatureSummary(report.claimed.signatures).replace(/^/, 'Claimed record: '),
-  ];
+  );
+  if (claimed.kind === 'record') {
+    lines.push(renderSignatureSummary(claimed.signatures).replace(/^/, 'Claimed record: '));
+  }
   if (report.reasons.length) lines.push('', 'Why not confirmed:', ...report.reasons.map(reason => `  ✗ ${reason}`));
   if (report.notes.length) lines.push('', 'Notes:', ...report.notes.map(note => `  · ${note}`));
-  lines.push('', 'The fresh record was issued from what this run observed; the claimed record contributed only its targets and executor.');
+  lines.push('', claimed.kind === 'record'
+    ? 'The fresh record was issued from what this run observed; the claimed record contributed only its targets and executor.'
+    : `The fresh record was issued from what this run observed. The claim contributed only which findings to look for; it carried no evidence, and ${claimed.executor} had no say in the outcome.`);
   return lines.join('\n');
 }
 

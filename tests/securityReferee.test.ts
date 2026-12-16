@@ -1,0 +1,378 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { buildDvalinProgram } from '../src/dvalinCli.js';
+import { renderReverification } from '../src/commands/security.js';
+import { snapshotFinding, type SecurityFindingSnapshot } from '../src/security/contracts.js';
+import { verifyFixRecord } from '../src/security/fixRecord.js';
+import { reverifyFixRecord } from '../src/security/reverify.js';
+import {
+  findingDeclares,
+  normalizeDeclaredIds,
+  parseDeclaredIds,
+  recordExecutor,
+  selectDeclaredTargets,
+} from '../src/security/refereeClaim.js';
+import { runDvalinScanSuite } from '../src/remediation/scannerSuite.js';
+import type { SecurityCheckEvidence } from '../src/security/workflow.js';
+
+/**
+ * The referee path: a pull request that claims a repair and attaches no
+ * evidence — a Dependabot bump, a Copilot Autofix edit, a Snyk fix — judged by
+ * the same code a Verified Fix Record goes through.
+ *
+ * What these pin down is mostly what the path must *refuse* to do. Selecting
+ * targets from the diff instead of from the declaration would make every change
+ * verify; matching a finding's prose instead of its identity would let a change
+ * take credit for its neighbour; treating "declared nothing" as "fixed nothing
+ * wrong" would turn the absence of a claim into a pass.
+ */
+
+let repo: string;
+
+function git(...args: string[]): string {
+  return execFileSync('git', args, { cwd: repo, encoding: 'utf8' });
+}
+
+function write(file: string, content: string): void {
+  const target = path.join(repo, file);
+  mkdirSync(path.dirname(target), { recursive: true });
+  writeFileSync(target, content);
+}
+
+function commit(message: string): void {
+  git('add', '-A');
+  git('commit', '-q', '-m', message);
+}
+
+/**
+ * Fixture source, written to a scratch repository and never executed: the
+ * builtin scanner has to report `dvalin/eval` on it for there to be a finding
+ * to declare. tests/securityReverify.test.ts uses the same pair.
+ */
+const VULNERABLE = 'export function run(input) {\n  return eval(input);\n}\n';
+const FIXED = 'export function run(input) {\n  return JSON.parse(input);\n}\n';
+const POLICY = { version: 1, scanners: ['builtin'], gate: { severity: 'high', mode: 'new' }, checks: ['test'] };
+
+const passing = async (): Promise<SecurityCheckEvidence[]> => [{ kind: 'test', command: 'npm run test', exitCode: 0, passed: true }];
+
+function finding(overrides: Partial<SecurityFindingSnapshot> = {}): SecurityFindingSnapshot {
+  return {
+    fingerprint: 'fp',
+    targetFingerprint: 'tfp',
+    findingId: 'id',
+    source: 'osv-scanner',
+    ruleId: 'GHSA-jf85-cpcp-j695',
+    severity: 'high',
+    message: 'Prototype pollution in lodash',
+    path: 'package-lock.json',
+    tags: [],
+    ...overrides,
+  };
+}
+
+async function baseTargets(): Promise<SecurityFindingSnapshot[]> {
+  const result = await runDvalinScanSuite(repo, { scanners: ['builtin'] });
+  return result.findings.map(snapshotFinding);
+}
+
+beforeEach(() => {
+  repo = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'dvalin-referee-repo-')));
+  git('init', '-q', '-b', 'main');
+  git('config', 'user.email', 'test@example.com');
+  git('config', 'user.name', 'Test');
+  git('config', 'commit.gpgsign', 'false');
+  write('dvalin.security.json', JSON.stringify(POLICY, null, 2));
+  write('src/app.js', VULNERABLE);
+  commit('base');
+  git('branch', 'base');
+});
+
+afterEach(() => {
+  rmSync(repo, { recursive: true, force: true });
+});
+
+describe('reading what a change claims out of its own text', () => {
+  it('finds the advisory and rule identifiers a bot writes', () => {
+    const body = [
+      'Bumps lodash from 4.17.20 to 4.17.21.',
+      'This fixes GHSA-jf85-cpcp-j695 and CVE-2020-8203.',
+      'Also addresses rule:js/prototype-pollution.',
+    ].join('\n');
+    expect(parseDeclaredIds(body)).toEqual([
+      'GHSA-jf85-cpcp-j695',
+      'CVE-2020-8203',
+      'js/prototype-pollution',
+    ]);
+  });
+
+  it('reports one identifier once, however the text spells it', () => {
+    const body = 'Fixes GHSA-jf85-cpcp-j695. See also ghsa-jf85-cpcp-j695 for details.';
+    expect(parseDeclaredIds(body)).toEqual(['GHSA-jf85-cpcp-j695']);
+  });
+
+  it('does not read prose as an identifier', () => {
+    // Neither a word that merely starts the same way, nor an id drawn from
+    // outside the GHSA alphabet (a, b, d, e, i, l, n, o, s, t, u and y are not
+    // in it), is an identifier anything can be claimed about.
+    expect(parseDeclaredIds('This is GHSA-like, unlike GHSA-aaaa-bbbb-cccc.')).toEqual([]);
+    expect(parseDeclaredIds('mentions CVE-20-1 and CVE-2024-x')).toEqual([]);
+  });
+
+  it('finds nothing in text that declares nothing', () => {
+    expect(parseDeclaredIds('Bump the lockfile.\n\nRoutine maintenance.')).toEqual([]);
+  });
+});
+
+describe('putting identifiers from every source into one spelling', () => {
+  it('accepts the rule: prefix wherever it was written', () => {
+    // The prose form and the flag form have to mean the same thing. They did
+    // not: `--declare rule:dvalin/eval` matched nothing, so a pull request that
+    // did fix exactly that finding was reported NOT CONFIRMED and failed CI.
+    expect(normalizeDeclaredIds(['rule:dvalin/eval'])).toEqual(['dvalin/eval']);
+    expect(normalizeDeclaredIds(['RULE:js/x'])).toEqual(['js/x']);
+    expect(normalizeDeclaredIds(['dvalin/eval'])).toEqual(['dvalin/eval']);
+  });
+
+  it('counts an identifier named twice as one claim', () => {
+    expect(normalizeDeclaredIds(['GHSA-JF85-CPCP-J695', 'GHSA-jf85-cpcp-j695']))
+      .toEqual(['GHSA-JF85-CPCP-J695']);
+    expect(normalizeDeclaredIds(['rule:dvalin/eval', 'dvalin/eval'])).toEqual(['dvalin/eval']);
+  });
+
+  it('drops empty and whitespace-only entries', () => {
+    // A trailing comma in the action's referee-declare list produces one.
+    expect(normalizeDeclaredIds(['', '  ', 'rule:', ' CVE-2020-8203 '])).toEqual(['CVE-2020-8203']);
+  });
+});
+
+describe('matching a declared identifier to a finding', () => {
+  it('matches the finding that carries it', () => {
+    expect(findingDeclares(finding(), 'GHSA-jf85-cpcp-j695')).toBe(true);
+    expect(findingDeclares(finding(), 'ghsa-jf85-cpcp-j695')).toBe(true);
+  });
+
+  it('matches an identifier inside a help link or a tag', () => {
+    const withLink = finding({
+      ruleId: 'vulnerable-dependency',
+      helpUri: 'https://github.com/advisories/GHSA-jf85-cpcp-j695',
+    });
+    expect(findingDeclares(withLink, 'GHSA-jf85-cpcp-j695')).toBe(true);
+    expect(findingDeclares(finding({ ruleId: 'x', tags: ['CVE-2020-8203'] }), 'CVE-2020-8203')).toBe(true);
+  });
+
+  it('does not match a fragment of a longer identifier', () => {
+    const rule = finding({ ruleId: 'js/incomplete-sanitization', source: 'codeql' });
+    expect(findingDeclares(rule, 'js/incomplete-sanitization')).toBe(true);
+    expect(findingDeclares(rule, 'js/incomplete')).toBe(false);
+  });
+
+  it('does not match an identifier quoted in the finding\'s message', () => {
+    // Advisories cross-reference each other constantly. Matching the prose
+    // would let a change claim the repair of a finding it merely sits beside.
+    const neighbour = finding({ ruleId: 'GHSA-p6mc-m468-83gw', message: 'Supersedes GHSA-jf85-cpcp-j695' });
+    expect(findingDeclares(neighbour, 'GHSA-jf85-cpcp-j695')).toBe(false);
+  });
+});
+
+describe('choosing the targets a declared claim is judged on', () => {
+  const base = [
+    finding({ targetFingerprint: 'a', ruleId: 'GHSA-jf85-cpcp-j695' }),
+    finding({ targetFingerprint: 'a', ruleId: 'GHSA-jf85-cpcp-j695', path: 'package-lock.json', startLine: 90 }),
+    finding({ targetFingerprint: 'b', ruleId: 'CVE-2020-8203' }),
+  ];
+
+  it('selects the base findings the identifiers name, one per target', () => {
+    const selection = selectDeclaredTargets(base, ['GHSA-jf85-cpcp-j695']);
+    expect(selection.targets.map(target => target.targetFingerprint)).toEqual(['a']);
+    expect(selection.matched).toEqual(['GHSA-jf85-cpcp-j695']);
+    expect(selection.unmatched).toEqual([]);
+  });
+
+  it('reports an identifier that names nothing on base, and selects nothing for it', () => {
+    const selection = selectDeclaredTargets(base, ['GHSA-jf85-cpcp-j695', 'CVE-2021-23337']);
+    expect(selection.targets.map(target => target.targetFingerprint)).toEqual(['a']);
+    expect(selection.unmatched).toEqual(['CVE-2021-23337']);
+  });
+
+  it('selects nothing when nothing was declared', () => {
+    // Not "everything the diff removed" — that reads the answer off the change.
+    expect(selectDeclaredTargets(base, [])).toEqual({ targets: [], matched: [], unmatched: [] });
+  });
+});
+
+describe('the executor a record can name', () => {
+  it('maps a declared bot onto the enum the format already has', () => {
+    // Adding enum values would make every older build reject the record, which
+    // is the one property the record exists to have.
+    expect(recordExecutor('copilot-autofix')).toBe('copilot');
+    expect(recordExecutor('human')).toBe('human');
+    expect(recordExecutor('dependabot')).toBe('unknown');
+    expect(recordExecutor('renovate')).toBe('unknown');
+    expect(recordExecutor('snyk')).toBe('unknown');
+  });
+});
+
+describe('refereeing a change that issued no record', () => {
+  it('confirms a repair the change declared, from this run\'s own observations', async () => {
+    const targets = await baseTargets();
+    expect(targets.map(target => target.ruleId)).toContain('dvalin/eval');
+    write('src/app.js', FIXED);
+    commit('fix');
+
+    const report = await reverifyFixRecord({
+      declared: {
+        declaredIds: ['dvalin/eval'],
+        executor: 'copilot-autofix',
+        origin: 'pull-request-body',
+        sourceText: 'Fixes rule:dvalin/eval',
+      },
+      root: repo,
+      base: 'base',
+      runChecks: passing,
+    });
+
+    expect(report.reasons).toEqual([]);
+    expect(report.ok).toBe(true);
+    expect(report.targets.reproduced).toBeGreaterThan(0);
+    expect(report.claimed).toMatchObject({
+      kind: 'declared',
+      matched: ['dvalin/eval'],
+      unmatched: [],
+      executor: 'copilot-autofix',
+      origin: 'pull-request-body',
+    });
+    // Nothing was re-derived, and the report says so rather than implying a
+    // record was checked.
+    expect(report.notes.join(' ')).toMatch(/nothing was re-derived/);
+    // The issued record is this run's, and stands on its own offline.
+    expect(report.record.executor).toBe('copilot');
+    expect(verifyFixRecord(report.record).ok).toBe(true);
+    expect(report.determined).toBe(true);
+    expect(renderReverification(report)).toContain('· CONFIRMED');
+  });
+
+  it('refuses to credit an identifier the base commit never had', async () => {
+    write('src/app.js', FIXED);
+    commit('fix');
+
+    const report = await reverifyFixRecord({
+      declared: {
+        declaredIds: ['GHSA-jf85-cpcp-j695'],
+        executor: 'dependabot',
+        origin: 'pull-request-body',
+        sourceText: 'Bumps lodash. Fixes GHSA-jf85-cpcp-j695.',
+      },
+      root: repo,
+      base: 'base',
+      runChecks: passing,
+    });
+
+    expect(report.ok).toBe(false);
+    expect(report.reasons.join(' ')).toMatch(/GHSA-jf85-cpcp-j695 names no finding on base/);
+    expect(report.targets.reproduced).toBe(0);
+    expect((report.claimed as { unmatched: string[] }).unmatched).toEqual(['GHSA-jf85-cpcp-j695']);
+  });
+
+  it('says a change that declared nothing has NOT been shown to repair anything', async () => {
+    write('src/app.js', FIXED);
+    commit('fix');
+
+    const report = await reverifyFixRecord({
+      declared: { declaredIds: [], executor: 'dependabot', origin: 'pull-request-body', sourceText: 'Bump the lockfile.' },
+      root: repo,
+      base: 'base',
+      runChecks: passing,
+    });
+
+    // Nothing blocks — it introduced nothing and the checks pass — but the
+    // report must not let that read as a verified repair.
+    expect(report.ok).toBe(true);
+    expect(report.determined).toBe(false);
+    expect(report.notes.join(' ')).toMatch(/declares no finding it repairs, so whether it repairs anything is NOT DETERMINED/);
+    expect(report.targets).toMatchObject({ claimed: 0, reproduced: 0 });
+    // The headline a reviewer skims must not say CONFIRMED.
+    expect(renderReverification(report)).toContain('NOT DETERMINED');
+    expect(renderReverification(report)).not.toContain('· CONFIRMED');
+  });
+
+  it('does not confirm a declared repair that left the finding in place', async () => {
+    // The declaration is true about what it names; the code did not change.
+    write('README.md', 'Fixed, honest.\n');
+    commit('claim without a change');
+
+    const report = await reverifyFixRecord({
+      declared: {
+        declaredIds: ['dvalin/eval'],
+        executor: 'snyk',
+        origin: 'pull-request-body',
+        sourceText: 'Fixes rule:dvalin/eval',
+      },
+      root: repo,
+      base: 'base',
+      runChecks: passing,
+    });
+
+    expect(report.ok).toBe(false);
+    expect(report.record.after.remainingTargets.length).toBeGreaterThan(0);
+    expect(report.record.verdict.verified).toBe(false);
+  });
+
+  it('judges the change under the base commit\'s policy, not its own', async () => {
+    // The same rule a record gets: a pull request that relaxes the gate it is
+    // about to be measured by is measured by the old one.
+    write('src/app.js', FIXED);
+    write('dvalin.security.json', JSON.stringify({ ...POLICY, gate: { severity: 'none', mode: 'new' }, checks: [] }, null, 2));
+    commit('fix and relax the gate');
+
+    const report = await reverifyFixRecord({
+      declared: { declaredIds: ['dvalin/eval'], executor: 'dependabot', origin: 'pull-request-body', sourceText: 'rule:dvalin/eval' },
+      root: repo,
+      base: 'base',
+      runChecks: passing,
+    });
+
+    expect(report.base.policy).toBe('base');
+    expect(report.record.gate).toEqual({ threshold: 'high', mode: 'new' });
+    expect(report.notes.join(' ')).toMatch(/edits dvalin\.security\.json/);
+  });
+
+  it('takes exactly one claim', async () => {
+    const both = reverifyFixRecord({
+      claim: {},
+      declared: { declaredIds: [], executor: 'unknown', origin: 'x', sourceText: '' },
+      root: repo,
+      base: 'base',
+    });
+    await expect(both).rejects.toThrow(/exactly one claim/);
+    await expect(reverifyFixRecord({ root: repo, base: 'base' })).rejects.toThrow(/exactly one claim/);
+  });
+});
+
+describe('the referee command', () => {
+  const referee = () => buildDvalinProgram().commands.find(command => command.name() === 'referee');
+
+  it('is registered on the dvalin binary', () => {
+    expect(referee()).toBeDefined();
+  });
+
+  it('requires a base to measure the change against', () => {
+    const base = referee()!.options.find(option => option.long === '--base');
+    expect(base?.required).toBe(true);
+  });
+
+  it('takes the text to read, the identifiers, and who wrote the change', () => {
+    const flags = referee()!.options.map(option => option.long);
+    for (const flag of ['--claims-from', '--declare', '--executor', '--record', '--json']) {
+      expect(flags).toContain(flag);
+    }
+  });
+
+  it('does not offer --trusted-key, which has nothing to check here', () => {
+    // A declared claim carries no signature. Offering the flag would imply one
+    // could be checked.
+    expect(referee()!.options.map(option => option.long)).not.toContain('--trusted-key');
+  });
+});
