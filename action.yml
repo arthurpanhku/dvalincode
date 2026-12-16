@@ -20,9 +20,16 @@ inputs:
     required: false
     default: 'builtin'
   fail-on:
-    description: 'Fail the job at or above this severity: critical, high, medium, low, none.'
+    description: >-
+      Fail the job at or above this severity: critical, high, medium, low, none.
+      Defaults to `high`, so a workflow that pastes this action with no inputs
+      gates on something: a job that cannot fail reports nothing a reviewer can
+      act on. Pair it with `diff: true` to gate only the lines a pull request
+      changed, which is what a repository with a finding backlog wants. Set it
+      to `none` to report without blocking. The CLI's own `--fail-on` still
+      defaults to `none`, because a local scan is a report, not a gate.
     required: false
-    default: 'none'
+    default: 'high'
   diff:
     description: >-
       Report only on lines this pull request changed, instead of the whole

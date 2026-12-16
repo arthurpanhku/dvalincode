@@ -114,10 +114,13 @@ Claude Code 和 Codex 还可以加载 Dvalin 的**安全门禁 Skill**。它告�
 **在每个 PR 上。** GitHub Action 不需要 API Key，也不需要模型：
 
 ```yaml
-- uses: arthurpanhku/dvalincode@v0.24.0
+- uses: actions/checkout@v5
   with:
-    fail-on: high
-    diff: true    # 只拦这个 PR 新增的问题
+    fetch-depth: 0    # diff: true 需要 base 提交才能比较
+- uses: arthurpanhku/dvalincode@v0.27.0
+  with:
+    fail-on: high     # 默认值；设为 'none' 则只报告不拦截
+    diff: true        # 只拦这个 PR 新增的问题
 ```
 
 传入 `fix-record:`，runner 会复验这份记录，再把结果贴在 diff 旁边；加上 `reverify: true`，
