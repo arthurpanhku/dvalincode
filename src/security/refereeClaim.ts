@@ -104,6 +104,29 @@ export function parseDeclaredIds(text: string): string[] {
 }
 
 /**
+ * Put identifiers from every source into one spelling.
+ *
+ * `parseDeclaredIds` drops the `rule:` prefix as it reads, because the prefix
+ * is there to mark an engine rule inside prose. An identifier given directly —
+ * `--declare`, or the action's `referee-declare` — goes through no such step,
+ * so without this the same text means two different things depending on where
+ * it was written, and `--declare rule:dvalin/eval` would match nothing and fail
+ * a pull request that did fix exactly that.
+ *
+ * Also dedupes case-insensitively, since matching is case-insensitive: the same
+ * advisory named in two cases is one claim, not two.
+ */
+export function normalizeDeclaredIds(ids: readonly string[]): string[] {
+  const seen = new Map<string, string>();
+  for (const raw of ids) {
+    const id = raw.trim().replace(/^rule:/i, '');
+    if (!id) continue;
+    if (!seen.has(id.toLowerCase())) seen.set(id.toLowerCase(), id);
+  }
+  return [...seen.values()];
+}
+
+/**
  * Where a finding may carry an identifier a change can name.
  *
  * `message` is excluded on purpose. Advisory text routinely quotes other

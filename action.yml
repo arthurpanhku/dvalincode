@@ -138,6 +138,11 @@ inputs:
       confirmed, and does not fail the job. Needs `fetch-depth: 0` on
       actions/checkout, and the project's dependencies installed, like
       `reverify`. Cannot be combined with `fix-record`: a run judges one claim.
+
+      Pair it with `fail-on: none`. The referee gate is separate from the
+      severity gate, and leaving the latter at its `high` default makes the job
+      fail on findings the repository already carried — which reads as the
+      bot's claim having been rejected when it was not.
     required: false
     default: 'false'
   referee-claims-from:
@@ -151,8 +156,10 @@ inputs:
   referee-declare:
     description: >-
       Identifiers the change claims to repair, in addition to any read from the
-      text: newline- or comma-separated GHSA ids, CVE ids, or bare engine rule
-      ids. Use this when the claim lives somewhere this action cannot read.
+      text: newline- or comma-separated GHSA ids, CVE ids, or engine rule ids.
+      A `rule:` prefix is accepted and stripped, so an id means the same thing
+      here as it does in the text. Use this when the claim lives somewhere this
+      action cannot read.
     required: false
     default: ''
   referee-executor:

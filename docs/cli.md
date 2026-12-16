@@ -418,7 +418,8 @@ evidence, and is merged by someone with no way to check it.
 
 The identifiers the change declares about itself — `GHSA-…`, `CVE-…`, or
 `rule:<id>` — are read out of the pull request body (or `referee-claims-from`,
-or `referee-declare`). They are used for **selection only**: they choose which
+or `referee-declare`, where a `rule:` prefix is accepted and stripped). They
+are used for **selection only**: they choose which
 of the *base* commit's findings this change is judged on. They cannot add a
 finding the base did not have, and the text is never executed.
 

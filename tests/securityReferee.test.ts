@@ -10,6 +10,7 @@ import { verifyFixRecord } from '../src/security/fixRecord.js';
 import { reverifyFixRecord } from '../src/security/reverify.js';
 import {
   findingDeclares,
+  normalizeDeclaredIds,
   parseDeclaredIds,
   recordExecutor,
   selectDeclaredTargets,
@@ -122,6 +123,28 @@ describe('reading what a change claims out of its own text', () => {
 
   it('finds nothing in text that declares nothing', () => {
     expect(parseDeclaredIds('Bump the lockfile.\n\nRoutine maintenance.')).toEqual([]);
+  });
+});
+
+describe('putting identifiers from every source into one spelling', () => {
+  it('accepts the rule: prefix wherever it was written', () => {
+    // The prose form and the flag form have to mean the same thing. They did
+    // not: `--declare rule:dvalin/eval` matched nothing, so a pull request that
+    // did fix exactly that finding was reported NOT CONFIRMED and failed CI.
+    expect(normalizeDeclaredIds(['rule:dvalin/eval'])).toEqual(['dvalin/eval']);
+    expect(normalizeDeclaredIds(['RULE:js/x'])).toEqual(['js/x']);
+    expect(normalizeDeclaredIds(['dvalin/eval'])).toEqual(['dvalin/eval']);
+  });
+
+  it('counts an identifier named twice as one claim', () => {
+    expect(normalizeDeclaredIds(['GHSA-JF85-CPCP-J695', 'GHSA-jf85-cpcp-j695']))
+      .toEqual(['GHSA-JF85-CPCP-J695']);
+    expect(normalizeDeclaredIds(['rule:dvalin/eval', 'dvalin/eval'])).toEqual(['dvalin/eval']);
+  });
+
+  it('drops empty and whitespace-only entries', () => {
+    // A trailing comma in the action's referee-declare list produces one.
+    expect(normalizeDeclaredIds(['', '  ', 'rule:', ' CVE-2020-8203 '])).toEqual(['CVE-2020-8203']);
   });
 });
 

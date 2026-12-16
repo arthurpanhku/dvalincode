@@ -21,6 +21,7 @@ import { resolveWorkspaceRoot } from '../core/workspace.js';
 import {
   DECLARED_EXECUTORS,
   isDeclaredExecutor,
+  normalizeDeclaredIds,
   parseDeclaredIds,
 } from '../security/refereeClaim.js';
 import { parseDvalinScannerIds, renderDvalinResult } from './dvalin.js';
@@ -516,7 +517,9 @@ export function registerSecuritySubcommands(parent: Command): void {
       }
       // Ids given on the command line come first: a human naming one explicitly
       // is a narrower statement than whatever a bot's prose happened to contain.
-      const declaredIds = [...new Set([...options.declare, ...parseDeclaredIds(sourceText)])];
+      // Normalized together so `rule:dvalin/eval` means the same thing whether
+      // it was typed as a flag or read out of the text.
+      const declaredIds = normalizeDeclaredIds([...options.declare, ...parseDeclaredIds(sourceText)]);
       // Resolved before minutes of work, and taken out of the environment
       // before the checks run — the checks are the reviewed change's own code.
       const signingKey = takeSigningKey(options.signKey);
