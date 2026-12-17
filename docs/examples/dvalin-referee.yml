@@ -63,8 +63,10 @@ jobs:
           # the repository already carried.
           fail-on: none
 
-      # Optional: dependency advisories need an engine that reports them, or a
-      # declared GHSA will match nothing on base and the job will say so.
+      # Dependency advisories need an engine that reports them. Without one, a
+      # declared GHSA matches nothing on base and the job says so — `builtin`
+      # reports code findings only. A routine grouped bump declares nothing
+      # about itself either way, and reports NOT DETERMINED.
       #
       # - run: |
       #     curl -sSfL https://raw.githubusercontent.com/google/osv-scanner/main/scripts/install.sh | sh -s -- -b /usr/local/bin

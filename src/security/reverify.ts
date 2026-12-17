@@ -473,13 +473,18 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
   } else {
     notes.push(`nothing was re-derived: a declared claim carries no record, no exit codes and no signature — only the ${declared!.declaredIds.length} identifier(s) read from ${declared!.origin}`);
   }
-  if (!claimedTargetKeys.length) {
-    // The honest reading of "nothing to look for". A change that declared no
-    // repair has not been shown to repair anything, and saying so is the whole
-    // difference between this and a green tick.
+  // The honest reading of "nothing to look for". A change that declared no
+  // repair has not been shown to repair anything, and saying so is the whole
+  // difference between this and a green tick.
+  //
+  // Only when nothing was declared at all. Identifiers that were declared and
+  // matched nothing are a different statement, already in `reasons` — saying
+  // "declares no finding it repairs" there contradicts the two ids printed
+  // directly above it, which is what the first real run of this produced.
+  if (!claimedTargetKeys.length && (!declared || declared.declaredIds.length === 0)) {
     notes.push(claim
-      ? 'the claimed record names no targets; this run verifies only that the change introduced nothing and the checks pass'
-      : 'this change declares no finding it repairs, so whether it repairs anything is NOT DETERMINED; this run says only that it introduced nothing and the checks pass');
+      ? 'the claimed record names no targets; this run verifies only what it observed about regressions and the checks'
+      : 'this change declares no finding it repairs, so whether it repairs anything is NOT DETERMINED; this run says only what it observed about regressions and the checks');
   }
 
   return {

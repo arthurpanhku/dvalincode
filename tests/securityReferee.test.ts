@@ -121,6 +121,49 @@ describe('reading what a change claims out of its own text', () => {
     expect(parseDeclaredIds('mentions CVE-20-1 and CVE-2024-x')).toEqual([]);
   });
 
+  it('ignores advisories the change is only quoting from upstream', () => {
+    // Found by running this against arthurpanhku/dvalincode#348, a routine
+    // five-package version bump: Dependabot embeds the upstream project's
+    // release notes, and those name the advisories *upstream* fixed. Reading
+    // the whole body picked up two of them, neither of which this project ever
+    // had, so neither could match on base, so the run failed an ordinary bump.
+    const body = [
+      'Bumps the node-runtime group with 5 updates in the / directory:',
+      '',
+      'Updates `ws` from 8.23.0 to 8.23.2',
+      '<details>',
+      '<summary>Release notes</summary>',
+      '<p><em>Sourced from <a href="https://github.com/websockets/ws/releases">ws\'s releases</a>.</em></p>',
+      '<blockquote>',
+      '<h2>8.23.2</h2>',
+      '<li>Fixed a remote memory exhaustion DoS vulnerability. See',
+      '<a href="https://github.com/websockets/ws/security/advisories/GHSA-rx28-c24h-x234">GHSA-rx28-c24h-x234</a> for the details.</li>',
+      '</blockquote>',
+      '</details>',
+    ].join('\n');
+    expect(parseDeclaredIds(body)).toEqual([]);
+  });
+
+  it('still reads what the change says in its own voice', () => {
+    // The claim sits above the quoted material, which is where a security
+    // bump's own statement goes.
+    const body = [
+      'Bumps ws from 8.23.0 to 8.23.2. Fixes GHSA-jf85-cpcp-j695 in this project.',
+      '',
+      '<details>',
+      '<summary>Release notes</summary>',
+      '<blockquote>See GHSA-rx28-c24h-x234 for the details.</blockquote>',
+      '</details>',
+    ].join('\n');
+    expect(parseDeclaredIds(body)).toEqual(['GHSA-jf85-cpcp-j695']);
+  });
+
+  it('ignores markdown-quoted text, and an unclosed details block', () => {
+    expect(parseDeclaredIds('Bump it.\n\n> Upstream says: fixes CVE-2020-8203.')).toEqual([]);
+    // A truncated body must not put the rest of the quote back in scope.
+    expect(parseDeclaredIds('Bump it.\n<details>\nCVE-2020-8203')).toEqual([]);
+  });
+
   it('finds nothing in text that declares nothing', () => {
     expect(parseDeclaredIds('Bump the lockfile.\n\nRoutine maintenance.')).toEqual([]);
   });

@@ -440,6 +440,19 @@ this unusable, and nobody would keep the job. It is simply not evidence of a
 repair, and the summary says `NOT DETERMINED` rather than borrowing the word
 that means it was checked.
 
+Only the change's own voice counts. A Dependabot body embeds the upstream
+project's release notes, and those name the advisories *upstream* fixed —
+quoted and collapsed regions are dropped before the identifiers are read. On
+this repository's own 80 Dependabot pull requests, three bodies carried an
+advisory id that way and none of the three was a claim about this project.
+
+**What to expect on a routine bump.** A grouped version bump declares nothing
+about itself, so it reports `NOT DETERMINED` and passes. That is the honest
+answer, not a misconfiguration. For a real security bump's `GHSA-…` to match,
+an engine that reports dependency advisories has to be running — `osv-scanner`
+or `trivy`, via `scanners:` — because `builtin` reports code findings only, and
+an advisory nothing reports cannot be confirmed on base.
+
 Deliberately not implemented: inferring what was fixed from whatever the diff
 made disappear. That reads the answer off the change itself, which would verify
 every change ever made — the exact failure this format exists to avoid.
