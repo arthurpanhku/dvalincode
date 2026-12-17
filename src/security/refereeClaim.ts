@@ -79,8 +79,48 @@ const ADVISORY_PATTERN = /\b(?:GHSA(?:-[23456789cfghjkmpqrvwxz]{4}){3}|CVE-\d{4}
 const RULE_PATTERN = /\brule:([A-Za-z0-9](?:[\w.\-/]{0,126}[A-Za-z0-9])?)/g;
 
 /**
+ * Text the change is quoting from somewhere else, which is not the change
+ * speaking about itself.
+ *
+ * This is not a nicety. A real Dependabot body embeds the upstream project's
+ * release notes and changelog inside collapsed `<details>` blocks, and those
+ * routinely name the advisories *upstream* fixed. Run against this repository's
+ * own PR #348 — a routine five-package version bump — the whole-body read
+ * picked up GHSA-rx28-c24h-x234 and GHSA-w7p6-25gg-jppr out of a blockquote
+ * headed "Sourced from ws's releases". Neither is a claim that this project
+ * ever had them, so neither can match on base, so the run failed the pull
+ * request: the damaging direction, on an ordinary bump, on most of them.
+ *
+ * What the change says in its own voice sits above the first `<details>`.
+ */
+function withoutQuotedText(text: string): string {
+  let out = text;
+  // Innermost-first, so nested blocks collapse rather than leaving a tail.
+  const innermost = [
+    /<details\b[^>]*>(?:(?!<details\b)[\s\S])*?<\/details>/gi,
+    /<blockquote\b[^>]*>(?:(?!<blockquote\b)[\s\S])*?<\/blockquote>/gi,
+  ];
+  for (const pattern of innermost) {
+    for (let pass = 0; pass < 8; pass += 1) {
+      const next = out.replace(pattern, ' ');
+      if (next === out) break;
+      out = next;
+    }
+  }
+  // An unbalanced `<details>` would otherwise leave its contents in scope.
+  const dangling = out.search(/<details\b/i);
+  if (dangling >= 0) out = out.slice(0, dangling);
+  // Markdown quoting, for bots and humans that reply inline.
+  return out.replace(/^[ \t]*>.*$/gm, ' ');
+}
+
+/**
  * Identifiers a change declares it repairs, read out of text it wrote itself —
  * a pull request body, a commit message, a bot's own description.
+ *
+ * Only the change's own voice counts: quoted and collapsed regions are dropped
+ * first, because what upstream's changelog fixed is not what this change
+ * claims. See `withoutQuotedText`.
  *
  * The text is untrusted and is never executed, resolved or fetched. Its only
  * effect is to select from findings the base commit already had, so the worst a
@@ -90,7 +130,8 @@ const RULE_PATTERN = /\brule:([A-Za-z0-9](?:[\w.\-/]{0,126}[A-Za-z0-9])?)/g;
  * Case is preserved as written but compared case-insensitively, because GitHub
  * writes `GHSA-xxxx-xxxx-xxxx` in lowercase and SARIF rule ids are upper.
  */
-export function parseDeclaredIds(text: string): string[] {
+export function parseDeclaredIds(rawText: string): string[] {
+  const text = withoutQuotedText(rawText);
   const seen = new Map<string, string>();
   for (const match of text.matchAll(ADVISORY_PATTERN)) {
     const id = match[0];
