@@ -90,6 +90,22 @@ describe('web search key in Settings', () => {
     expect((await readConfig()).webSearch).toBeUndefined();
   });
 
+  it('stores a Keenable key like any other, keeping only a Keenable key behind the mask', async () => {
+    await writeConfig({ llm: { provider: 'deepseek' }, webSearch: { provider: 'tavily', apiKey: 'tvly-secret' } });
+
+    // A key saved for another provider never carries over to Keenable.
+    expect((await saveWebSearch({ provider: 'keenable', apiKey: '••••••••' })).json).toEqual({ provider: 'keenable', apiKeySet: false });
+    expect((await readConfig()).webSearch).toBeUndefined();
+
+    await saveWebSearch({ provider: 'keenable', apiKey: ' keen-secret ' });
+    const kept = await saveWebSearch({ provider: 'keenable', apiKey: '••••••••' });
+    expect(kept.json).toEqual({ provider: 'keenable', apiKey: '••••••••', apiKeySet: true });
+    expect((await readConfig()).webSearch).toEqual({ provider: 'keenable', apiKey: 'keen-secret' });
+
+    expect((await saveWebSearch({ provider: 'keenable', apiKey: '' })).json).toEqual({ provider: 'keenable', apiKeySet: false });
+    expect((await readConfig()).webSearch).toBeUndefined();
+  });
+
   it('turns the free search off and back on, without touching a saved key', async () => {
     await writeConfig({ llm: { provider: 'deepseek' }, webSearch: { provider: 'brave', apiKey: 'brave-secret' } });
 
