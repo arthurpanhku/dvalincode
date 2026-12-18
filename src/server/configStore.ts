@@ -48,10 +48,10 @@ export type McpConfig = { servers: McpServerConfig[] };
 /**
  * The web_search key or endpoint saved from Settings: the fallback after the
  * free search (a SearXNG endpoint takes the free step's place instead).
- * TAVILY_API_KEY / BRAVE_API_KEY / EXA_API_KEY / DVALINCODE_SEARXNG_URL work too.
+ * TAVILY_API_KEY / BRAVE_API_KEY / EXA_API_KEY / KEENABLE_API_KEY / DVALINCODE_SEARXNG_URL work too.
  */
 export type WebSearchConfig = {
-  provider: 'tavily' | 'brave' | 'searxng' | 'exa';
+  provider: 'tavily' | 'brave' | 'searxng' | 'exa' | 'keenable';
   apiKey?: string;
   endpoint?: string;
 };

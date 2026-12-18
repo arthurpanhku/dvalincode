@@ -18,7 +18,7 @@ type Input = z.infer<typeof inputSchema>;
 export type SearchResult = { title: string; url: string; snippet: string };
 
 type SearchBackend = {
-  name: 'tavily' | 'brave' | 'searxng' | 'exa';
+  name: 'tavily' | 'brave' | 'searxng' | 'exa' | 'keenable';
   /** True for the free first step: Exa without a key, or the user's own SearXNG. */
   free: boolean;
   search(query: string, maxResults: number, context: DvalinContext): Promise<SearchResult[]>;
@@ -34,11 +34,11 @@ const MAX_SNIPPET_CHARS = 300;
 export const NO_SEARCH_KEY_MESSAGE =
   'web_search has no backend: free search is turned off and no search API key is set. Turn free search back on, ' +
   'or add a Tavily, Brave Search or Exa key, in Settings → LLM Providers → Web search; or set TAVILY_API_KEY, ' +
-  'BRAVE_API_KEY, EXA_API_KEY, or DVALINCODE_SEARXNG_URL. web_fetch works without a key.';
+  'BRAVE_API_KEY, EXA_API_KEY, KEENABLE_API_KEY, or DVALINCODE_SEARXNG_URL. web_fetch works without a key.';
 
 const ADD_A_KEY_HINT =
-  'Add a Tavily, Brave Search or Exa API key in Settings → LLM Providers → Web search, or set TAVILY_API_KEY, ' +
-  'BRAVE_API_KEY or EXA_API_KEY, and web_search falls back to it when the free search fails.';
+  'Add a Tavily, Brave Search, Exa or Keenable API key in Settings → LLM Providers → Web search, or set TAVILY_API_KEY, ' +
+  'BRAVE_API_KEY, EXA_API_KEY or KEENABLE_API_KEY, and web_search falls back to it when the free search fails.';
 
 export const webSearchTool: Tool<Input> = {
   name: 'web_search',
@@ -99,9 +99,11 @@ export const webSearchTool: Tool<Input> = {
  *
  * Free first: the user's own SearXNG endpoint if one is set, otherwise Exa's
  * free tier (no key, rate-limited), unless free search is turned off. Then API
- * keys: the one saved in Settings, then TAVILY_API_KEY, BRAVE_API_KEY and
- * EXA_API_KEY. A key-holding Exa still follows a failed free Exa, for its
- * higher limit.
+ * keys: the one saved in Settings, then TAVILY_API_KEY, BRAVE_API_KEY,
+ * EXA_API_KEY and KEENABLE_API_KEY. A key-holding Exa still follows a failed
+ * free Exa, for its higher limit. Keenable is opt-in: it is tried only when a
+ * Keenable key is configured, or when keyless Keenable search is turned on
+ * with DVALINCODE_KEENABLE_KEYLESS=1, and then always last.
  */
 export function searchBackends(
   saved: WebSearchConfig | undefined,
@@ -120,12 +122,25 @@ export function searchBackends(
     ['tavily', env.TAVILY_API_KEY?.trim()],
     ['brave', env.BRAVE_API_KEY?.trim()],
     ['exa', env.EXA_API_KEY?.trim()],
+    ['keenable', env.KEENABLE_API_KEY?.trim()],
   ];
   const keyed = new Set<string>();
   for (const [name, key] of keys) {
     if (!key || keyed.has(name)) continue;
     keyed.add(name);
-    backends.push(name === 'tavily' ? tavilyBackend(key) : name === 'brave' ? braveBackend(key) : exaBackend(key));
+    backends.push(
+      name === 'tavily'
+        ? tavilyBackend(key)
+        : name === 'brave'
+          ? braveBackend(key)
+          : name === 'keenable'
+            ? keenableBackend(key)
+            : exaBackend(key),
+    );
+  }
+  // Keyless Keenable is free but rate-limited per IP, so it only joins when asked for, as the last resort.
+  if (!keyed.has('keenable') && /^(1|true)$/i.test(env.DVALINCODE_KEENABLE_KEYLESS?.trim() ?? '')) {
+    backends.push(keenableBackend(undefined));
   }
   return backends;
 }
@@ -255,6 +270,42 @@ function exaBackend(apiKey: string | undefined): SearchBackend {
       // result inside an HTTP 200, so the status alone cannot tell.
       if (result.isError) throw new Error(`Exa search failed: ${truncate(oneLine(answer) || 'no details', MAX_SNIPPET_CHARS)}`);
       return parseExaResults(answer).slice(0, maxResults);
+    },
+  };
+}
+
+/** Keenable sends the key in `X-API-Key`, or names the app in `X-Keenable-Title` on its keyless endpoint. */
+const KEENABLE_ENDPOINT = 'https://api.keenable.ai/v1/search';
+const KEENABLE_PUBLIC_ENDPOINT = 'https://api.keenable.ai/v1/search/public';
+function keenableBackend(apiKey: string | undefined): SearchBackend {
+  return {
+    name: 'keenable',
+    free: !apiKey,
+    async search(query, maxResults, context) {
+      const response = await governedWebRequest(apiKey ? KEENABLE_ENDPOINT : KEENABLE_PUBLIC_ENDPOINT, {
+        tool: 'web_search',
+        sameOriginOnly: true,
+        context,
+        method: 'POST',
+        headers: {
+          accept: 'application/json',
+          'content-type': 'application/json',
+          'user-agent': WEB_USER_AGENT,
+          ...(apiKey ? { 'x-api-key': apiKey } : { 'x-keenable-title': 'DvalinCode' }),
+        },
+        body: JSON.stringify({ query, max_results: maxResults }),
+        maxBytes: MAX_RESPONSE_BYTES,
+      });
+      const data = parseJson(successBody(response, 'Keenable'), 'Keenable') as {
+        results?: Array<{ title?: unknown; url?: unknown; snippet?: unknown; description?: unknown }>;
+      } | null;
+      if (!Array.isArray(data?.results)) throw new Error('Keenable returned an invalid results list');
+      return data.results.flatMap(result => {
+        if (!result || typeof result.url !== 'string') return [];
+        // Prefer the query-matched snippet; `description` is the older field some responses still carry.
+        const snippet = text(result.snippet) || text(result.description);
+        return [{ title: oneLine(text(result.title)), url: result.url, snippet: truncate(oneLine(snippet), MAX_SNIPPET_CHARS) }];
+      });
     },
   };
 }
