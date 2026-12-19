@@ -631,7 +631,9 @@ runs:
             const ids = (c.declaredIds || []);
             lines.push(
               "",
-              `### ⚖️ Refereed: a ${c.executor || "unknown"} fix with no record`,
+              // "a unknown fix" showed up in a real comment. The executor is
+              // one of a closed set, so a vowel test is enough here.
+              `### ⚖️ Refereed: ${/^[aeiou]/i.test(c.executor || "unknown") ? "an" : "a"} ${c.executor || "unknown"} fix with no record`,
               "",
               `${icon} **${word}** · base \`${rf.base.ref}\` @ \`${rf.base.commit.slice(0, 12)}\``,
               "",
