@@ -115,6 +115,60 @@ function withoutQuotedText(text: string): string {
 }
 
 /**
+ * The trailer a change uses to state its claim outright.
+ *
+ *     Dvalin-Declares: GHSA-27r3-jxmh-p828, CVE-2026-111997, rule:dvalin/eval
+ *
+ * Prose has no reliable tell. A body that *explains* an advisory reads exactly
+ * like one that *claims* to have repaired it, and the difference decides
+ * whether a job passes. That is not a theory: the first run of the referee
+ * against a hand-written pull request failed it, because the body named a real
+ * advisory while describing a bug it was not fixing. Dropping prose entirely is
+ * safe but leaves a person no way to make a claim at all, so the only verdict
+ * such a run can ever reach is "not determined" — true, and useless.
+ *
+ * A trailer settles it. Nobody writes one by accident, so reading it is not a
+ * guess about intent; and a reader can see exactly what was claimed, on one
+ * line, without reconstructing it from paragraphs.
+ *
+ * It is still only a claim. Like every other source here it selects which of
+ * the base commit's findings the change is judged on, and nothing more.
+ */
+export const DECLARATION_TRAILER = 'Dvalin-Declares';
+
+/** The trailer line, anywhere in the text, with its value. */
+const TRAILER_PATTERN = new RegExp(`^[ \\t]*${DECLARATION_TRAILER}[ \\t]*:(.*)$`, 'gim');
+
+/**
+ * Identifiers from `Dvalin-Declares:` trailers, and nothing else.
+ *
+ * Quoted and collapsed regions are dropped first, exactly as for prose: a
+ * trailer quoted from another pull request is that pull request's claim, not
+ * this one's.
+ *
+ * Entries are separated by commas or whitespace and are taken as written, not
+ * matched against the advisory patterns prose needs. Those patterns exist to
+ * keep an id out of a sentence that merely resembles one; a trailer is already
+ * a deliberate statement, and a finding's rule id can be any shape at all, so
+ * requiring GHSA-or-CVE here would silently ignore `Dvalin-Declares:
+ * dvalin/eval` while `--declare dvalin/eval` worked. The shape check is only
+ * what keeps a stray word from becoming an identifier.
+ */
+export function parseDeclarationTrailers(rawText: string): string[] {
+  const text = withoutQuotedText(rawText);
+  const ids: string[] = [];
+  for (const match of text.matchAll(TRAILER_PATTERN)) {
+    for (const raw of (match[1] ?? '').split(/[,\s]+/)) {
+      // Trailing sentence punctuation, and the backticks a markdown body wraps
+      // an id in, are not part of it.
+      const token = raw.replace(/^[`'"(\[]+/, '').replace(/[`'")\].,;:]+$/, '');
+      if (/^[A-Za-z0-9][\w.\-/:]{0,127}$/.test(token)) ids.push(token);
+    }
+  }
+  return normalizeDeclaredIds(ids);
+}
+
+/**
  * Identifiers a change declares it repairs, read out of text it wrote itself —
  * a pull request body, a commit message, a bot's own description.
  *
@@ -133,6 +187,10 @@ function withoutQuotedText(text: string): string {
 export function parseDeclaredIds(rawText: string): string[] {
   const text = withoutQuotedText(rawText);
   const seen = new Map<string, string>();
+  // A trailer is the clearest thing the text can contain, so it is read here
+  // too, not only in trailers-only mode — a change that states its claim
+  // outright should not need the reader to be in the right mode to see it.
+  for (const id of parseDeclarationTrailers(rawText)) seen.set(id.toLowerCase(), id);
   for (const match of text.matchAll(ADVISORY_PATTERN)) {
     const id = match[0];
     if (!seen.has(id.toLowerCase())) seen.set(id.toLowerCase(), id);

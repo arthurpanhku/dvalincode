@@ -446,14 +446,27 @@ quoted and collapsed regions are dropped before the identifiers are read. On
 this repository's own 80 Dependabot pull requests, three bodies carried an
 advisory id that way and none of the three was a claim about this project.
 
-**Read a body only when a bot wrote it.** A bot's body is a template that puts
+**Prose from a person is not a claim.** A bot's body is a template that puts
 its claim in a fixed place. A person's is prose, and prose that *explains* an
 advisory cannot be told from prose that *claims* to have repaired one — the
 first run of this against a hand-written pull request failed it for naming a
-real advisory it was only describing. So point `--claims-from` at a bot's body,
-and for anything hand-written state the claim with `--declare` instead. Nothing
-is lost by that: an id named explicitly is a narrower statement than one found
-in prose, and `--declare` is the only form where a person said what they meant.
+real advisory it was only describing.
+
+So for text a person may have written, add `--trailers-only`. It reads one
+thing out of the text and ignores the rest:
+
+```
+Dvalin-Declares: GHSA-27r3-jxmh-p828, CVE-2026-111997, rule:dvalin/eval
+```
+
+Nobody writes that line by accident, which is what makes reading it a fact
+rather than a guess about intent — and unlike ignoring the body altogether, it
+leaves a person a way to actually make a claim, so a hand-written fix can reach
+`CONFIRMED` instead of only ever `NOT DETERMINED`. The line is still just a
+claim: it selects which of the base commit's findings the change is judged on,
+and decides nothing. A trailer quoted from somewhere else is dropped like any
+other quoted text, and `--declare` on the command line does the same job when
+the claim lives outside the text entirely.
 
 **What to expect on a routine bump.** A grouped version bump declares nothing
 about itself, so it reports `NOT DETERMINED` and passes. That is the honest

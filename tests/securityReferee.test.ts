@@ -9,7 +9,9 @@ import { snapshotFinding, type SecurityFindingSnapshot } from '../src/security/c
 import { verifyFixRecord } from '../src/security/fixRecord.js';
 import { reverifyFixRecord } from '../src/security/reverify.js';
 import {
+  DECLARATION_TRAILER,
   findingDeclares,
+  parseDeclarationTrailers,
   normalizeDeclaredIds,
   parseDeclaredIds,
   recordExecutor,
@@ -442,5 +444,56 @@ describe('the referee command', () => {
     // A declared claim carries no signature. Offering the flag would imply one
     // could be checked.
     expect(referee()!.options.map(option => option.long)).not.toContain('--trusted-key');
+  });
+});
+
+describe('the Dvalin-Declares trailer', () => {
+  it('names the trailer it documents', () => {
+    expect(DECLARATION_TRAILER).toBe('Dvalin-Declares');
+  });
+
+  it('reads the identifiers on the line, however they are separated', () => {
+    expect(parseDeclarationTrailers('Fixes it.\nDvalin-Declares: GHSA-jf85-cpcp-j695, CVE-2020-8203\n'))
+      .toEqual(['GHSA-jf85-cpcp-j695', 'CVE-2020-8203']);
+    expect(parseDeclarationTrailers('Dvalin-Declares: GHSA-jf85-cpcp-j695 CVE-2020-8203'))
+      .toEqual(['GHSA-jf85-cpcp-j695', 'CVE-2020-8203']);
+  });
+
+  it('takes a rule id in any shape, which the prose patterns cannot', () => {
+    // The reason the trailer does not reuse ADVISORY_PATTERN / RULE_PATTERN: a
+    // finding's rule id is whatever its engine calls it, and requiring the
+    // prose shapes here would ignore a deliberate claim.
+    expect(parseDeclarationTrailers('Dvalin-Declares: dvalin/eval')).toEqual(['dvalin/eval']);
+    expect(parseDeclarationTrailers('Dvalin-Declares: `rule:dvalin/eval`, dvalin/secret.'))
+      .toEqual(['dvalin/eval', 'dvalin/secret']);
+  });
+
+  it('accepts the key in any case, on its own line only', () => {
+    expect(parseDeclarationTrailers('dvalin-declares: GHSA-jf85-cpcp-j695')).toEqual(['GHSA-jf85-cpcp-j695']);
+    expect(parseDeclarationTrailers('  Dvalin-Declares: GHSA-jf85-cpcp-j695')).toEqual(['GHSA-jf85-cpcp-j695']);
+    // Mid-sentence it is prose about a trailer, not a trailer.
+    expect(parseDeclarationTrailers('as in Dvalin-Declares: GHSA-jf85-cpcp-j695 above')).toEqual([]);
+  });
+
+  it('ignores a trailer the change is quoting from somewhere else', () => {
+    // Somebody else's claim, pasted in. Same rule as prose, same reason.
+    expect(parseDeclarationTrailers('<details><blockquote>\nDvalin-Declares: GHSA-jf85-cpcp-j695\n</blockquote></details>')).toEqual([]);
+    expect(parseDeclarationTrailers('> Dvalin-Declares: GHSA-jf85-cpcp-j695')).toEqual([]);
+  });
+
+  it('reads nothing from an empty trailer, and nothing from prose', () => {
+    expect(parseDeclarationTrailers('Dvalin-Declares:')).toEqual([]);
+    expect(parseDeclarationTrailers('Dvalin-Declares:    \n')).toEqual([]);
+    // The whole point: prose naming a real advisory is not a claim.
+    expect(parseDeclarationTrailers('This explains CVE-2026-137199 at length.')).toEqual([]);
+  });
+
+  it('counts one identifier named twice, in either place, as one claim', () => {
+    expect(parseDeclarationTrailers('Dvalin-Declares: GHSA-JF85-CPCP-J695\nDvalin-Declares: ghsa-jf85-cpcp-j695'))
+      .toEqual(['GHSA-JF85-CPCP-J695']);
+  });
+
+  it('is also picked up by the prose reader, so a claim is never missed', () => {
+    expect(parseDeclaredIds('Dvalin-Declares: dvalin/eval')).toEqual(['dvalin/eval']);
   });
 });
