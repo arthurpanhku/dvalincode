@@ -58,7 +58,7 @@ describe('the CLI contract action.yml depends on', () => {
     }
 
     const referee = resolvePath(program, ['security', 'referee'])!;
-    for (const flag of ['--base', '--executor', '--timeout', '--record', '--claims-from', '--declare', '--scanners', '--json']) {
+    for (const flag of ['--base', '--executor', '--timeout', '--record', '--claims-from', '--declare', '--scanners', '--trailers-only', '--json']) {
       expect(optionNames(referee), `security referee accepts ${flag}`).toContain(flag);
     }
   });
@@ -70,6 +70,15 @@ describe('the CLI contract action.yml depends on', () => {
     expect(actionYaml).toContain('"${cli[@]}" security verify-fix "${DVALIN_FIX_RECORD}" --json');
     expect(actionYaml).toContain('"${cli[@]}" security reverify "${DVALIN_FIX_RECORD}" "${DVALIN_PATH}"');
     expect(actionYaml).toContain('"${cli[@]}" security referee "${DVALIN_PATH}"');
+  });
+
+  it('passes --trailers-only only for the literal string true', () => {
+    // A ${VAR:+--flag} expansion would pass the flag for "false" as readily as
+    // "true", which would silently stop reading a bot's body. The array form
+    // also expands to nothing at all rather than an empty argument.
+    expect(actionYaml).toContain('if [ "${DVALIN_REFEREE_TRAILERS_ONLY}" = "true" ]; then trailers=(--trailers-only); fi');
+    expect(actionYaml).toContain('"${trailers[@]+"${trailers[@]}"}"');
+    expect(actionYaml).toContain('DVALIN_REFEREE_TRAILERS_ONLY: ${{ inputs.referee-trailers-only }}');
   });
 
   it('forwards referee-scanners, and only when the workflow set it', () => {

@@ -155,6 +155,16 @@ inputs:
       only ever used to select from findings the base commit already had.
     required: false
     default: ''
+  referee-trailers-only:
+    description: >-
+      Read only `Dvalin-Declares:` lines out of the claim text, not its prose.
+      Set this whenever a person may have written the text. A body that
+      *explains* an advisory reads exactly like one that *claims* to have
+      repaired it, and guessing wrong fails a pull request for describing a bug;
+      a trailer is written on purpose, so reading it is not a guess. A bot's
+      body is a template and can be read whole, so leave this off for bots.
+    required: false
+    default: 'false'
   referee-declare:
     description: >-
       Identifiers the change claims to repair, in addition to any read from the
@@ -275,6 +285,7 @@ runs:
         DVALIN_REVERIFIED: ${{ inputs.reverified-record }}
         DVALIN_REFEREE: ${{ inputs.referee }}
         DVALIN_REFEREE_CLAIMS_FROM: ${{ inputs.referee-claims-from }}
+        DVALIN_REFEREE_TRAILERS_ONLY: ${{ inputs.referee-trailers-only }}
         DVALIN_REFEREE_DECLARE: ${{ inputs.referee-declare }}
         DVALIN_REFEREE_EXECUTOR: ${{ inputs.referee-executor }}
         DVALIN_REFEREE_SCANNERS: ${{ inputs.referee-scanners }}
@@ -431,6 +442,11 @@ runs:
             echo "::error::referee needs a base revision: set the 'base' input, or run on pull_request or push."
             exit 1
           fi
+          # An empty array expands to nothing, so the flag is simply absent
+          # unless the workflow asked for it. A conditional ${VAR:+--flag} would
+          # pass --trailers-only for the string "false" as readily as "true".
+          trailers=()
+          if [ "${DVALIN_REFEREE_TRAILERS_ONLY}" = "true" ]; then trailers=(--trailers-only); fi
           declared=()
           if [ -n "${DVALIN_REFEREE_DECLARE}" ]; then
             while IFS= read -r id; do
@@ -443,6 +459,7 @@ runs:
             --timeout "${DVALIN_TIMEOUT}" \
             --record "${DVALIN_REFEREE_RECORD}" \
             ${DVALIN_REFEREE_SCANNERS:+--scanners "${DVALIN_REFEREE_SCANNERS}"} \
+            "${trailers[@]+"${trailers[@]}"}" \
             ${claims_file:+--claims-from "${claims_file}"} \
             "${declared[@]+"${declared[@]}"}" \
             --json > dvalin-referee.json || referee_exit=$?

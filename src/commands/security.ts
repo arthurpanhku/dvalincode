@@ -22,6 +22,8 @@ import {
   DECLARED_EXECUTORS,
   isDeclaredExecutor,
   normalizeDeclaredIds,
+  DECLARATION_TRAILER,
+  parseDeclarationTrailers,
   parseDeclaredIds,
 } from '../security/refereeClaim.js';
 import { parseDvalinScannerIds, renderDvalinResult } from './dvalin.js';
@@ -107,6 +109,7 @@ type ReverifyOptions = {
 type RefereeOptions = {
   base: string;
   claimsFrom?: string;
+  trailersOnly?: boolean;
   declare: string[];
   executor: string;
   scanners?: string;
@@ -490,6 +493,7 @@ export function registerSecuritySubcommands(parent: Command): void {
     .argument('[path]', 'workspace holding the change', '.')
     .requiredOption('--base <ref>', 'git revision the change is measured against, e.g. origin/main')
     .option('--claims-from <file>', 'text the change wrote about itself — a pull request body or commit message — to read GHSA, CVE and rule: identifiers from')
+    .option('--trailers-only', `read only \`${DECLARATION_TRAILER}:\` lines from --claims-from, not its prose — for text a person wrote, where explaining an advisory reads the same as claiming to have fixed it`)
     .option('--declare <id>', 'an identifier the change claims to repair, in addition to any read from --claims-from; repeatable', collectRepeatable, [])
     .option('--executor <name>', `who wrote the change: ${DECLARED_EXECUTORS.join(', ')}`, 'unknown')
     .option('--scanners <list>', "replace the base policy's scanners")
@@ -502,6 +506,9 @@ export function registerSecuritySubcommands(parent: Command): void {
       if (!isDeclaredExecutor(options.executor)) {
         throw new UsageError(`--executor must be one of ${DECLARED_EXECUTORS.join(', ')}.`);
       }
+      if (options.trailersOnly && !options.claimsFrom) {
+        throw new UsageError('--trailers-only says how to read --claims-from; give a file to read.');
+      }
       let sourceText = '';
       let origin = 'command line';
       if (options.claimsFrom) {
@@ -512,14 +519,17 @@ export function registerSecuritySubcommands(parent: Command): void {
           throw new UsageError(`Cannot read ${claimsPath}: ${error instanceof Error ? error.message : String(error)}`);
         }
         // As the caller wrote it: a path relative to this process's cwd is
-        // noise in a report that someone reads on a runner.
-        origin = options.claimsFrom;
+        // noise in a report that someone reads on a runner. The mode is part of
+        // it, because the same file read the other way is a different claim,
+        // and the report has to say which reading produced the verdict.
+        origin = options.trailersOnly ? `${options.claimsFrom} (${DECLARATION_TRAILER} trailers only)` : options.claimsFrom;
       }
       // Ids given on the command line come first: a human naming one explicitly
       // is a narrower statement than whatever a bot's prose happened to contain.
       // Normalized together so `rule:dvalin/eval` means the same thing whether
       // it was typed as a flag or read out of the text.
-      const declaredIds = normalizeDeclaredIds([...options.declare, ...parseDeclaredIds(sourceText)]);
+      const fromText = options.trailersOnly ? parseDeclarationTrailers(sourceText) : parseDeclaredIds(sourceText);
+      const declaredIds = normalizeDeclaredIds([...options.declare, ...fromText]);
       // Resolved before minutes of work, and taken out of the environment
       // before the checks run — the checks are the reviewed change's own code.
       const signingKey = takeSigningKey(options.signKey);
