@@ -164,7 +164,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 22
-      - run: npm install
+      # npm ci, so the job actually checks the lockfile Dependabot updates.
+      - run: npm ci
         working-directory: editors/vscode
       - run: npm run check
         working-directory: editors/vscode
