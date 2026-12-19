@@ -24,6 +24,10 @@ name: Referee bot fixes
 
 on:
   pull_request:
+    # `labeled` is not among the default types, and the `referee` label below
+    # needs it: adding the label is how a maintainer asks for a verdict on a
+    # pull request this job would otherwise skip.
+    types: [opened, synchronize, reopened, labeled]
 
 permissions:
   contents: read
@@ -31,8 +35,15 @@ permissions:
 jobs:
   referee:
     name: Referee the claim
-    # Only the bots that open fix pull requests and say what they fixed.
-    if: contains(fromJSON('["dependabot[bot]", "github-actions[bot]", "snyk-bot", "Copilot"]'), github.event.pull_request.user.login)
+    # The bots that open fix pull requests and say what they fixed — plus any
+    # pull request labelled `referee`, which is both how a maintainer asks for a
+    # verdict on a hand-written fix and the only way to exercise this job
+    # without waiting for a bot. It was added because the first run of anything
+    # here is the one that finds the bugs, and a job that cannot be run on
+    # purpose has its first run in production.
+    if: >-
+      contains(fromJSON('["dependabot[bot]", "github-actions[bot]", "snyk-bot", "Copilot"]'), github.event.pull_request.user.login)
+      || contains(github.event.pull_request.labels.*.name, 'referee')
     runs-on: ubuntu-latest
     permissions:
       contents: read

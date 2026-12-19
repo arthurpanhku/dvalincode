@@ -26,6 +26,10 @@ name: Referee bot fixes
 
 on:
   pull_request:
+    # `labeled` is not a default type. It is here for the `referee` label
+    # below, which is how you ask for a verdict on a pull request this job
+    # would otherwise skip — including, on the day you add this file, your own.
+    types: [opened, synchronize, reopened, labeled]
 
 permissions:
   contents: read
@@ -33,8 +37,11 @@ permissions:
 
 jobs:
   referee:
-    # Only the bots that open fix PRs. Drop this to referee every PR.
-    if: contains(fromJSON('["dependabot[bot]", "github-actions[bot]", "snyk-bot", "Copilot"]'), github.event.pull_request.user.login)
+    # The bots that open fix PRs, plus any PR labelled `referee`. Drop the
+    # whole condition to referee every PR.
+    if: >-
+      contains(fromJSON('["dependabot[bot]", "github-actions[bot]", "snyk-bot", "Copilot"]'), github.event.pull_request.user.login)
+      || contains(github.event.pull_request.labels.*.name, 'referee')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5   # pin by commit digest in production
