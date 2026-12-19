@@ -446,6 +446,15 @@ quoted and collapsed regions are dropped before the identifiers are read. On
 this repository's own 80 Dependabot pull requests, three bodies carried an
 advisory id that way and none of the three was a claim about this project.
 
+**Read a body only when a bot wrote it.** A bot's body is a template that puts
+its claim in a fixed place. A person's is prose, and prose that *explains* an
+advisory cannot be told from prose that *claims* to have repaired one — the
+first run of this against a hand-written pull request failed it for naming a
+real advisory it was only describing. So point `--claims-from` at a bot's body,
+and for anything hand-written state the claim with `--declare` instead. Nothing
+is lost by that: an id named explicitly is a narrower statement than one found
+in prose, and `--declare` is the only form where a person said what they meant.
+
 **What to expect on a routine bump.** A grouped version bump declares nothing
 about itself, so it reports `NOT DETERMINED` and passes. That is the honest
 answer, not a misconfiguration. For a real security bump's `GHSA-…` to match,

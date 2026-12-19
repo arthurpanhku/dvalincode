@@ -58,9 +58,29 @@ jobs:
       # but then nothing can verify, and the record will say so.
       - run: npm ci
 
+      # A bot's body is a template and says what it fixed in a fixed place. A
+      # person's is prose, and prose that *explains* an advisory cannot be told
+      # from prose that *claims* to have fixed one — a pull request describing a
+      # bug would be failed for describing it. So the body is read only when a
+      # bot wrote it; on the label path, name the claim with `referee-declare`.
+      - name: Collect the claim
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          FROM_BOT: ${{ contains(fromJSON('["dependabot[bot]", "github-actions[bot]", "snyk-bot", "Copilot"]'), github.event.pull_request.user.login) }}
+        run: |
+          set -euo pipefail
+          if [ "${FROM_BOT}" = "true" ]; then
+            # Through the environment, never interpolated: the body is untrusted.
+            node -e 'require("fs").writeFileSync("dvalin-claims.txt", process.env.PR_BODY ?? "")'
+          else
+            : > dvalin-claims.txt
+          fi
+
       - uses: arthurpanhku/dvalincode@v0.27.0
         with:
           referee: 'true'
+          # Always a file, so nothing falls back to reading the body.
+          referee-claims-from: dvalin-claims.txt
           # Who opened it, for the record: dependabot, renovate,
           # copilot-autofix, snyk, human or unknown.
           referee-executor: ${{ github.event.pull_request.user.login == 'dependabot[bot]' && 'dependabot' || 'unknown' }}

@@ -91,10 +91,38 @@ jobs:
           sudo mv osv-scanner /usr/local/bin/osv-scanner
           osv-scanner --version
 
+      # A bot's body is a template that states its claim in a fixed place. A
+      # person's is prose — this very pull request's body discusses advisories
+      # at length — and reading prose as a claim makes the job fail a change for
+      # *describing* a bug. It did exactly that on its first real run: the body
+      # named CVE-2026-137199, the referee found that finding genuinely present
+      # on main, saw it still present on head, and reported NOT CONFIRMED. The
+      # verdict was right about the claim and the claim was never made.
+      #
+      # So on the label path the body is not read at all. A maintainer asking
+      # for a verdict names what to check with `referee-declare`; prose is not a
+      # structured claim and there is no way to tell explaining from claiming.
+      - name: Collect the claim
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          FROM_BOT: ${{ contains(fromJSON('["dependabot[bot]", "github-actions[bot]", "snyk-bot", "Copilot"]'), github.event.pull_request.user.login) }}
+        run: |
+          set -euo pipefail
+          if [ "${FROM_BOT}" = "true" ]; then
+            # Through the environment, never interpolated into the shell: the
+            # body is untrusted text.
+            node -e 'require("fs").writeFileSync("dvalin-claims.txt", process.env.PR_BODY ?? "")'
+          else
+            : > dvalin-claims.txt
+          fi
+          wc -c dvalin-claims.txt
+
       - uses: ./
         with:
           version: local
           referee: 'true'
+          # Always a file, so nothing falls back to reading the body.
+          referee-claims-from: dvalin-claims.txt
           # Advisory matching needs the dependency engine; `builtin` stays on so
           # a declared `rule:<id>` — the Copilot Autofix shape — still matches.
           # OSV-Scanner reports the CVE while a bot names the GHSA, so the
