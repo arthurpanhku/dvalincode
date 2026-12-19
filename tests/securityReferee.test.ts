@@ -481,6 +481,30 @@ describe('the Dvalin-Declares trailer', () => {
     expect(parseDeclarationTrailers('> Dvalin-Declares: GHSA-jf85-cpcp-j695')).toEqual([]);
   });
 
+  it('ignores a trailer that is being shown rather than issued', () => {
+    // Found on the pull request that added the trailer: its own body documented
+    // the feature in a fenced block, and reading that body declared all three
+    // example ids -- one of which was genuinely present on main. Documenting
+    // the feature would have failed the pull request that added it.
+    for (const fence of ['```', '~~~', '````', '```sh']) {
+      const close = fence.replace(/[^`~]/g, '');
+      expect(parseDeclarationTrailers(`${fence}\nDvalin-Declares: GHSA-jf85-cpcp-j695\n${close}`), fence).toEqual([]);
+    }
+    // A real trailer outside the fence is still read.
+    expect(parseDeclarationTrailers('```\nDvalin-Declares: GHSA-jf85-cpcp-j695\n```\n\nDvalin-Declares: CVE-2020-8203'))
+      .toEqual(['CVE-2020-8203']);
+    // An unclosed fence takes the rest of the text with it, and no more.
+    expect(parseDeclarationTrailers('Dvalin-Declares: CVE-2020-8203\n```\nDvalin-Declares: GHSA-jf85-cpcp-j695'))
+      .toEqual(['CVE-2020-8203']);
+  });
+
+  it('leaves fences alone when reading prose', () => {
+    // Deliberately asymmetric. A bot can name an advisory solely inside a fence
+    // -- a commit list, a diff -- where it is a mention like any other, not a
+    // line being issued. Dropping those would lose real claims.
+    expect(parseDeclaredIds('```\ndeps: GHSA-jf85-cpcp-j695\n```')).toEqual(['GHSA-jf85-cpcp-j695']);
+  });
+
   it('reads nothing from an empty trailer, and nothing from prose', () => {
     expect(parseDeclarationTrailers('Dvalin-Declares:')).toEqual([]);
     expect(parseDeclarationTrailers('Dvalin-Declares:    \n')).toEqual([]);

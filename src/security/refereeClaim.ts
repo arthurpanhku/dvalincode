@@ -140,11 +140,34 @@ export const DECLARATION_TRAILER = 'Dvalin-Declares';
 const TRAILER_PATTERN = new RegExp(`^[ \\t]*${DECLARATION_TRAILER}[ \\t]*:(.*)$`, 'gim');
 
 /**
+ * Fenced code blocks, dropped before trailers are read.
+ *
+ * A trailer inside a fence is being *shown*, not issued — which is the same
+ * explaining-versus-claiming problem the trailer exists to solve, one level up.
+ * It is not hypothetical either: the pull request that introduced the trailer
+ * documented it in a fenced block, and reading that body declared all three
+ * example identifiers, one of which was genuinely present on main. Documenting
+ * the feature would have failed the pull request that added it.
+ *
+ * Only the trailer reader does this. Prose keeps its fences, because a bot's
+ * body can name an advisory solely inside one — a commit list or a diff — and
+ * there the id is a mention like any other, not a line being issued.
+ */
+const FENCED_BLOCK = /^[ \t]*(`{3,}|~{3,})[^\n]*\n[\s\S]*?^[ \t]*\1[ \t]*$/gm;
+
+function withoutFencedBlocks(text: string): string {
+  const out = text.replace(FENCED_BLOCK, ' ');
+  // An unclosed fence would otherwise leave the rest of the text in scope.
+  const dangling = out.search(/^[ \t]*(?:`{3,}|~{3,})/m);
+  return dangling >= 0 ? out.slice(0, dangling) : out;
+}
+
+/**
  * Identifiers from `Dvalin-Declares:` trailers, and nothing else.
  *
  * Quoted and collapsed regions are dropped first, exactly as for prose: a
  * trailer quoted from another pull request is that pull request's claim, not
- * this one's.
+ * this one's. Fenced code blocks go too — see `withoutFencedBlocks`.
  *
  * Entries are separated by commas or whitespace and are taken as written, not
  * matched against the advisory patterns prose needs. Those patterns exist to
@@ -155,7 +178,7 @@ const TRAILER_PATTERN = new RegExp(`^[ \\t]*${DECLARATION_TRAILER}[ \\t]*:(.*)$`
  * what keeps a stray word from becoming an identifier.
  */
 export function parseDeclarationTrailers(rawText: string): string[] {
-  const text = withoutQuotedText(rawText);
+  const text = withoutFencedBlocks(withoutQuotedText(rawText));
   const ids: string[] = [];
   for (const match of text.matchAll(TRAILER_PATTERN)) {
     for (const raw of (match[1] ?? '').split(/[,\s]+/)) {
