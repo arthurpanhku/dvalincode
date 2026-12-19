@@ -63,14 +63,28 @@ jobs:
           # the repository already carried.
           fail-on: none
 
-      # Dependency advisories need an engine that reports them. Without one, a
-      # declared GHSA matches nothing on base and the job says so — `builtin`
-      # reports code findings only. A routine grouped bump declares nothing
-      # about itself either way, and reports NOT DETERMINED.
+      # Dependency advisories need an engine that reports them: `builtin` reports code
+      # findings only, so without one a declared GHSA matches nothing on base. Add
+      # this step to the job above, before the `uses:` step, and `referee-scanners` to
+      # that step's inputs. One advisory has several ids and the engines
+      # disagree about which to report (OSV-Scanner reports the CVE, Dependabot names
+      # the GHSA), so the referee also matches the other ids each finding's own rule
+      # links to.
       #
-      # - run: |
-      #     curl -sSfL https://raw.githubusercontent.com/google/osv-scanner/main/scripts/install.sh | sh -s -- -b /usr/local/bin
-      # - uses: arthurpanhku/dvalincode@v0.27.0
-      #   with:
-      #     referee: 'true'
-      #     scanners: builtin,osv-scanner
+      #      - name: Install OSV-Scanner
+      #        env:
+      #          OSV_VERSION: v2.8.0
+      #          OSV_SHA256: 8ef2f8645e489d8801cfa658c6e7baca2a51e8972170a09e80bedd4ccb768494
+      #        run: |
+      #          set -euo pipefail
+      #          curl --fail --silent --show-error --location --retry 3 -o osv-scanner \
+      #            "https://github.com/google/osv-scanner/releases/download/${OSV_VERSION}/osv-scanner_linux_amd64"
+      #          echo "${OSV_SHA256}  osv-scanner" | sha256sum --check --strict -
+      #          chmod +x osv-scanner && sudo mv osv-scanner /usr/local/bin/osv-scanner
+      #
+      # and then, on the step above:
+      #
+      #          referee-scanners: builtin,osv-scanner
+      #
+      # This repository runs exactly that against its own bot pull requests:
+      # .github/workflows/referee.yml

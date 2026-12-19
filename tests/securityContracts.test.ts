@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DvalinScanSuiteResult } from '../src/remediation/scannerSuite.js';
-import { compareWithBaseline, createBaseline, evaluateSecurityGate, findingFingerprint } from '../src/security/contracts.js';
+import { compareWithBaseline, createBaseline, evaluateSecurityGate, findingFingerprint, snapshotFinding } from '../src/security/contracts.js';
 
 function result(findings: DvalinScanSuiteResult['findings']): DvalinScanSuiteResult {
   return {
@@ -37,5 +37,23 @@ describe('versioned security contracts', () => {
     expect(gate.passed).toBe(false);
     expect(gate.considered).toBe(1);
     expect(gate.blocking[0]?.path).toBe('src/new.ts');
+  });
+});
+
+describe('advisory aliases in a finding snapshot', () => {
+  it('omits the field entirely when the finding has none', () => {
+    // Not cosmetic. The snapshot is canonicalized into every fix record, so a
+    // finding without aliases has to serialize exactly as it did before the
+    // field existed, or every record issued earlier stops re-deriving.
+    expect(Object.keys(snapshotFinding(finding))).not.toContain('aliases');
+    expect(Object.keys(snapshotFinding({ ...finding, aliases: [] }))).not.toContain('aliases');
+  });
+
+  it('carries them, copied, when the engine reported some', () => {
+    const aliases = ['GHSA-ghv9-86vm-4v8m'];
+    const snapshot = snapshotFinding({ ...finding, aliases });
+    expect(snapshot.aliases).toEqual(aliases);
+    aliases.push('CVE-2026-137199');
+    expect(snapshot.aliases).toEqual(['GHSA-ghv9-86vm-4v8m']);
   });
 });

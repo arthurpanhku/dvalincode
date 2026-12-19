@@ -218,6 +218,31 @@ describe('matching a declared identifier to a finding', () => {
     const neighbour = finding({ ruleId: 'GHSA-p6mc-m468-83gw', message: 'Supersedes GHSA-jf85-cpcp-j695' });
     expect(findingDeclares(neighbour, 'GHSA-jf85-cpcp-j695')).toBe(false);
   });
+
+  it('matches the other id the same advisory is known by', () => {
+    // The case the whole dependency path turns on, and it did not work: a
+    // Dependabot pull request names the GHSA, while OSV-Scanner reports the CVE
+    // as the rule id and links the GHSA. Nothing matched, so a real fix for a
+    // real advisory reported as naming no finding at all.
+    const dependency = finding({
+      ruleId: 'CVE-2026-137199',
+      ruleName: 'CVE-2026-137199',
+      source: 'osv-scanner',
+      path: 'package-lock.json',
+      message: "Package 'cross-spawn@7.0.6' is vulnerable to 'CVE-2026-137199'.",
+      aliases: ['GHSA-ghv9-86vm-4v8m'],
+    });
+    expect(findingDeclares(dependency, 'GHSA-ghv9-86vm-4v8m')).toBe(true);
+    expect(findingDeclares(dependency, 'ghsa-ghv9-86vm-4v8m')).toBe(true);
+    // The id it was reported under still matches, and a neighbour still does not.
+    expect(findingDeclares(dependency, 'CVE-2026-137199')).toBe(true);
+    expect(findingDeclares(dependency, 'GHSA-jf85-cpcp-j695')).toBe(false);
+  });
+
+  it('does not match a fragment of an alias', () => {
+    const dependency = finding({ ruleId: 'CVE-1', aliases: ['GHSA-ghv9-86vm-4v8m'] });
+    expect(findingDeclares(dependency, 'GHSA-ghv9-86vm')).toBe(false);
+  });
 });
 
 describe('choosing the targets a declared claim is judged on', () => {

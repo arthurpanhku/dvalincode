@@ -450,8 +450,17 @@ advisory id that way and none of the three was a claim about this project.
 about itself, so it reports `NOT DETERMINED` and passes. That is the honest
 answer, not a misconfiguration. For a real security bump's `GHSA-…` to match,
 an engine that reports dependency advisories has to be running — `osv-scanner`
-or `trivy`, via `scanners:` — because `builtin` reports code findings only, and
-an advisory nothing reports cannot be confirmed on base.
+or `trivy`, via `--scanners` (`referee-scanners:` in the action) — because
+`builtin` reports code findings only, and an advisory nothing reports cannot be
+confirmed on base.
+
+**One advisory, several ids.** Which id a change writes down is not its choice.
+OSV-Scanner reports `CVE-2026-137199`; the Dependabot pull request that fixes
+it says `GHSA-ghv9-86vm-4v8m`. So a finding also carries the other identifiers
+its own rule *links* to — an advisory page is the engine stating which advisory
+the finding is — and a claim matches any of them. An id the surrounding text
+merely mentions is not one of them, for the same reason the finding's message is
+not searched: advisory prose names neighbouring advisories constantly.
 
 Deliberately not implemented: inferring what was fixed from whatever the diff
 made disappear. That reads the answer off the change itself, which would verify

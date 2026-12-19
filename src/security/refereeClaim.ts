@@ -174,6 +174,12 @@ export function normalizeDeclaredIds(ids: readonly string[]): string[] {
  * advisories — "supersedes GHSA-…", "see also CVE-…" — so matching the message
  * would let a change claim credit for a neighbouring finding it never touched.
  * The fields below are the finding's own identity, not its prose.
+ *
+ * `aliases` is identity rather than prose because of where it comes from: the
+ * advisory pages the engine's own rule links to, nothing the text merely names
+ * (see `advisoryAliases`). One advisory has several ids, and which one a change
+ * writes down is not its choice — OSV-Scanner reports the CVE, a Dependabot
+ * pull request names the GHSA. Without aliases those never meet.
  */
 function identifiersOf(finding: SecurityFindingSnapshot): string[] {
   return [
@@ -181,6 +187,7 @@ function identifiersOf(finding: SecurityFindingSnapshot): string[] {
     finding.findingId,
     ...(finding.ruleName ? [finding.ruleName] : []),
     ...(finding.helpUri ? [finding.helpUri] : []),
+    ...(finding.aliases ?? []),
     ...finding.tags,
   ];
 }

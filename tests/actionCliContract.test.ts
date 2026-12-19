@@ -58,7 +58,7 @@ describe('the CLI contract action.yml depends on', () => {
     }
 
     const referee = resolvePath(program, ['security', 'referee'])!;
-    for (const flag of ['--base', '--executor', '--timeout', '--record', '--claims-from', '--declare', '--json']) {
+    for (const flag of ['--base', '--executor', '--timeout', '--record', '--claims-from', '--declare', '--scanners', '--json']) {
       expect(optionNames(referee), `security referee accepts ${flag}`).toContain(flag);
     }
   });
@@ -69,6 +69,22 @@ describe('the CLI contract action.yml depends on', () => {
     expect(actionYaml).toContain('"${cli[@]}" dvalin "${DVALIN_PATH}"');
     expect(actionYaml).toContain('"${cli[@]}" security verify-fix "${DVALIN_FIX_RECORD}" --json');
     expect(actionYaml).toContain('"${cli[@]}" security reverify "${DVALIN_FIX_RECORD}" "${DVALIN_PATH}"');
+    expect(actionYaml).toContain('"${cli[@]}" security referee "${DVALIN_PATH}"');
+  });
+
+  it('forwards referee-scanners, and only when the workflow set it', () => {
+    // The action carried a `scanners` input that the referee invocation never
+    // read, while an example in the docs told people to pair the two. A
+    // referee run therefore always used the base policy's engines, so a
+    // declared advisory could not be matched at all without a committed
+    // policy. The empty default still leaves the choice to the base policy: a
+    // pull request must not get to pick the engines that judge it.
+    expect(actionYaml).toContain('${DVALIN_REFEREE_SCANNERS:+--scanners "${DVALIN_REFEREE_SCANNERS}"}');
+    expect(actionYaml).toContain('DVALIN_REFEREE_SCANNERS: ${{ inputs.referee-scanners }}');
+    // Matched as text, not parsed: this repository keeps no YAML dependency.
+    const block = /\n  referee-scanners:\n([\s\S]*?)(?=\n  [a-z])/.exec(actionYaml)?.[1] ?? '';
+    expect(block, 'referee-scanners is declared').not.toBe('');
+    expect(block).toMatch(/^ {4}default: ''$/m);
   });
 
   it('declares every output the steps actually write', () => {
