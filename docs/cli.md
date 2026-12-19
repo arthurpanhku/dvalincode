@@ -446,12 +446,30 @@ quoted and collapsed regions are dropped before the identifiers are read. On
 this repository's own 80 Dependabot pull requests, three bodies carried an
 advisory id that way and none of the three was a claim about this project.
 
+**Read a body only when a bot wrote it.** A bot's body is a template that puts
+its claim in a fixed place. A person's is prose, and prose that *explains* an
+advisory cannot be told from prose that *claims* to have repaired one — the
+first run of this against a hand-written pull request failed it for naming a
+real advisory it was only describing. So point `--claims-from` at a bot's body,
+and for anything hand-written state the claim with `--declare` instead. Nothing
+is lost by that: an id named explicitly is a narrower statement than one found
+in prose, and `--declare` is the only form where a person said what they meant.
+
 **What to expect on a routine bump.** A grouped version bump declares nothing
 about itself, so it reports `NOT DETERMINED` and passes. That is the honest
 answer, not a misconfiguration. For a real security bump's `GHSA-…` to match,
 an engine that reports dependency advisories has to be running — `osv-scanner`
-or `trivy`, via `scanners:` — because `builtin` reports code findings only, and
-an advisory nothing reports cannot be confirmed on base.
+or `trivy`, via `--scanners` (`referee-scanners:` in the action) — because
+`builtin` reports code findings only, and an advisory nothing reports cannot be
+confirmed on base.
+
+**One advisory, several ids.** Which id a change writes down is not its choice.
+OSV-Scanner reports `CVE-2026-137199`; the Dependabot pull request that fixes
+it says `GHSA-ghv9-86vm-4v8m`. So a finding also carries the other identifiers
+its own rule *links* to — an advisory page is the engine stating which advisory
+the finding is — and a claim matches any of them. An id the surrounding text
+merely mentions is not one of them, for the same reason the finding's message is
+not searched: advisory prose names neighbouring advisories constantly.
 
 Deliberately not implemented: inferring what was fixed from whatever the diff
 made disappear. That reads the answer off the change itself, which would verify

@@ -26,6 +26,10 @@ name: Referee bot fixes
 
 on:
   pull_request:
+    # `labeled` is not a default type. It is here for the `referee` label
+    # below, which is how you ask for a verdict on a pull request this job
+    # would otherwise skip — including, on the day you add this file, your own.
+    types: [opened, synchronize, reopened, labeled]
 
 permissions:
   contents: read
@@ -33,8 +37,11 @@ permissions:
 
 jobs:
   referee:
-    # Only the bots that open fix PRs. Drop this to referee every PR.
-    if: contains(fromJSON('["dependabot[bot]", "github-actions[bot]", "snyk-bot", "Copilot"]'), github.event.pull_request.user.login)
+    # The bots that open fix PRs, plus any PR labelled `referee`. Drop the
+    # whole condition to referee every PR.
+    if: >-
+      contains(fromJSON('["dependabot[bot]", "github-actions[bot]", "snyk-bot", "Copilot"]'), github.event.pull_request.user.login)
+      || contains(github.event.pull_request.labels.*.name, 'referee')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5   # pin by commit digest in production
@@ -51,9 +58,29 @@ jobs:
       # but then nothing can verify, and the record will say so.
       - run: npm ci
 
+      # A bot's body is a template and says what it fixed in a fixed place. A
+      # person's is prose, and prose that *explains* an advisory cannot be told
+      # from prose that *claims* to have fixed one — a pull request describing a
+      # bug would be failed for describing it. So the body is read only when a
+      # bot wrote it; on the label path, name the claim with `referee-declare`.
+      - name: Collect the claim
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          FROM_BOT: ${{ contains(fromJSON('["dependabot[bot]", "github-actions[bot]", "snyk-bot", "Copilot"]'), github.event.pull_request.user.login) }}
+        run: |
+          set -euo pipefail
+          if [ "${FROM_BOT}" = "true" ]; then
+            # Through the environment, never interpolated: the body is untrusted.
+            node -e 'require("fs").writeFileSync("dvalin-claims.txt", process.env.PR_BODY ?? "")'
+          else
+            : > dvalin-claims.txt
+          fi
+
       - uses: arthurpanhku/dvalincode@v0.27.0
         with:
           referee: 'true'
+          # Always a file, so nothing falls back to reading the body.
+          referee-claims-from: dvalin-claims.txt
           # Who opened it, for the record: dependabot, renovate,
           # copilot-autofix, snyk, human or unknown.
           referee-executor: ${{ github.event.pull_request.user.login == 'dependabot[bot]' && 'dependabot' || 'unknown' }}
@@ -63,14 +90,28 @@ jobs:
           # the repository already carried.
           fail-on: none
 
-      # Dependency advisories need an engine that reports them. Without one, a
-      # declared GHSA matches nothing on base and the job says so — `builtin`
-      # reports code findings only. A routine grouped bump declares nothing
-      # about itself either way, and reports NOT DETERMINED.
+      # Dependency advisories need an engine that reports them: `builtin` reports code
+      # findings only, so without one a declared GHSA matches nothing on base. Add
+      # this step to the job above, before the `uses:` step, and `referee-scanners` to
+      # that step's inputs. One advisory has several ids and the engines
+      # disagree about which to report (OSV-Scanner reports the CVE, Dependabot names
+      # the GHSA), so the referee also matches the other ids each finding's own rule
+      # links to.
       #
-      # - run: |
-      #     curl -sSfL https://raw.githubusercontent.com/google/osv-scanner/main/scripts/install.sh | sh -s -- -b /usr/local/bin
-      # - uses: arthurpanhku/dvalincode@v0.27.0
-      #   with:
-      #     referee: 'true'
-      #     scanners: builtin,osv-scanner
+      #      - name: Install OSV-Scanner
+      #        env:
+      #          OSV_VERSION: v2.8.0
+      #          OSV_SHA256: 8ef2f8645e489d8801cfa658c6e7baca2a51e8972170a09e80bedd4ccb768494
+      #        run: |
+      #          set -euo pipefail
+      #          curl --fail --silent --show-error --location --retry 3 -o osv-scanner \
+      #            "https://github.com/google/osv-scanner/releases/download/${OSV_VERSION}/osv-scanner_linux_amd64"
+      #          echo "${OSV_SHA256}  osv-scanner" | sha256sum --check --strict -
+      #          chmod +x osv-scanner && sudo mv osv-scanner /usr/local/bin/osv-scanner
+      #
+      # and then, on the step above:
+      #
+      #          referee-scanners: builtin,osv-scanner
+      #
+      # This repository runs exactly that against its own bot pull requests:
+      # .github/workflows/referee.yml
