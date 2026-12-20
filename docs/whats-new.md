@@ -5,6 +5,46 @@
 Highlights of each release, newest first. Every change in every version is on
 the [releases page](https://github.com/arthurpanhku/dvalincode/releases).
 
+## ⭐ What's New in v0.28.0 — referee a fix that arrived with no evidence
+
+Most security fixes now arrive from a bot — Dependabot, Copilot Autofix, Snyk.
+Each says what it fixed, attaches nothing a reviewer can check, and gets merged
+on the strength of its own summary. DvalinCode can now act as the referee: take
+the claim, re-derive it, and answer.
+
+- **`dvalin referee`, and `referee: true` in the Action** — point it at a fix
+  that came with no Verified Fix Record. It reads what the change claims, scans
+  the base and the head, runs the project's own checks under the **base**
+  commit's policy, and returns one of three verdicts: `CONFIRMED`,
+  `NOT CONFIRMED` (the job fails), or `NOT DETERMINED` — it claims nothing and
+  passes. A referee that cannot tell says so rather than guessing.
+- **A claim is read only in the change's own voice** — quoted text is stripped,
+  so an advisory somebody pasted into a reply is never treated as something
+  this change says it fixed.
+- **An advisory is matched by every id it is known under** — a scanner may
+  report `CVE-2026-137199` as the rule and name `GHSA-ghv9-86vm-4v8m` only in
+  the message. Findings now carry both, read from the advisory pages the rule
+  links to, so a claim written with either id still matches the finding.
+- **`Dvalin-Declares:` for a fix a person wrote** — prose is not a claim. A
+  hand-written fix names its advisory ids in a trailer, and `--trailers-only`
+  reads nothing else, so a description that merely *mentions* an advisory is
+  never refereed as a claim about it.
+- **`dvalin review`, and the IDP-1 draft** — a first prototype for the other
+  half of the question: not whether a fix is real, but whether a change is what
+  a person expected. It reports **residue** — the changed regions nothing
+  examined — and never reports a class it did not evaluate as clean.
+  [IDP-1 draft →](spec/INTENT-DEVIATION.md)
+- **The Action gates by default** — `fail-on` now defaults to `high` rather than
+  reporting and passing, because a job that cannot fail tells a reviewer
+  nothing. A moving `v0` tag follows each release, so a workflow can name a
+  major version instead of a version that goes stale.
+- **The security-gate skill installs itself** — `dvalin agents connect` installs
+  it into Claude Code and Codex, so the agent fixing the finding is told to fix
+  the cause, never to suppress, and not to call a fix done before the verdict
+  passes.
+
+---
+
 ## ⭐ What's New in v0.27.0 — two products: the CLI and the desktop app
 
 DvalinCode now ships as two products over one engine, each released,

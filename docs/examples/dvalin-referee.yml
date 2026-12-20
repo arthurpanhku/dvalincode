@@ -68,7 +68,7 @@ jobs:
       #
       # Nobody writes one by accident, so reading it is a fact rather than a
       # guess about intent.
-      - uses: arthurpanhku/dvalincode@v0.27.0
+      - uses: arthurpanhku/dvalincode@v0
         with:
           referee: 'true'
           referee-trailers-only: ${{ !contains(fromJSON('["dependabot[bot]", "github-actions[bot]", "snyk-bot", "Copilot"]'), github.event.pull_request.user.login) }}

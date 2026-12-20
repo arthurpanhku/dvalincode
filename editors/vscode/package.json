@@ -2,7 +2,7 @@
   "name": "dvalincode-vscode",
   "displayName": "Dvalin Security Scan",
   "description": "Security findings from Dvalin in the Problems panel, with a governed fix-and-verify action. No API key needed to scan.",
-  "version": "0.27.0",
+  "version": "0.28.0",
   "publisher": "arthurpanhku",
   "license": "MIT",
   "homepage": "https://dvalincode.dev",
@@ -109,12 +109,12 @@
     "publish:ovsx": "ovsx publish dvalin-security-scan.vsix"
   },
   "devDependencies": {
-    "@types/node": "^26.1.0",
+    "@types/node": "^26.6.12",
     "@types/vscode": "^1.85.0",
-    "@vscode/vsce": "^3.6.0",
+    "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.0",
-    "ovsx": "^0.10.1",
+    "ovsx": "^1.5.0",
     "typescript": "^7.0.2",
-    "vitest": "^4.1.9"
+    "vitest": "^5.1.2"
   }
 }

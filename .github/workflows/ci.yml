@@ -172,3 +172,8 @@ jobs:
       # Proves the bundle esbuild ships is actually producible.
       - run: npm run build
         working-directory: editors/vscode
+      # vsce rejects a manifest whose @types/vscode sits above engines.vscode.
+      # Packaging only in the release workflow meant CI passed #363 and the
+      # release would have been the one to fail.
+      - run: npm run package
+        working-directory: editors/vscode

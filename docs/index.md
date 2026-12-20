@@ -170,7 +170,7 @@ the verdict passes.
 - uses: actions/checkout@v5
   with:
     fetch-depth: 0    # diff: true needs the base commit to compare against
-- uses: arthurpanhku/dvalincode@v0.27.0
+- uses: arthurpanhku/dvalincode@v0
   with:
     fail-on: high     # the default; 'none' reports without blocking
     diff: true        # gate only what this pull request adds

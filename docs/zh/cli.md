@@ -234,7 +234,7 @@ steps:
   - uses: actions/checkout@v5
     with:
       fetch-depth: 0        # 让扫描能取到 base commit
-  - uses: arthurpanhku/dvalincode@v0.27.0
+  - uses: arthurpanhku/dvalincode@v0
     with:
       fail-on: high
       diff: true            # 只报告这个 PR 改动的部分
@@ -257,7 +257,7 @@ steps:
 如果你的流水线产出了 fix record，把它交给同一个 action：
 
 ```yaml
-  - uses: arthurpanhku/dvalincode@v0.27.0
+  - uses: arthurpanhku/dvalincode@v0
     with:
       fix-record: fix-record.json
 ```
@@ -297,7 +297,7 @@ runner 会仅凭这个文件本身重新推导它 —— 重算哈希，并从�
     with:
       fetch-depth: 0              # 需要能拿到 base commit
   - run: npm ci                   # 项目自己的检查会在 runner 上执行
-  - uses: arthurpanhku/dvalincode@v0.27.0   # reverify 需要 v0.22.0 或更高版本
+  - uses: arthurpanhku/dvalincode@v0   # reverify 需要 v0.22.0 或更高版本
     with:
       fix-record: fix-record.json
       reverify: true
@@ -343,7 +343,7 @@ dvalin verify-fix record.json --trusted-key ci.pub
     with:
       fetch-depth: 0              # 必须能取到 base 提交
   - run: npm ci                   # 项目自己的检查要在 runner 上跑
-  - uses: arthurpanhku/dvalincode@v0.27.0
+  - uses: arthurpanhku/dvalincode@v0
     with:
       referee: 'true'
       referee-executor: dependabot
