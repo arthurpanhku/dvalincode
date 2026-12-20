@@ -157,7 +157,7 @@ permissions:
   pull-requests: write     # only when comment: 'true'
 steps:
   - uses: actions/checkout@v5
-  - uses: arthurpanhku/dvalincode@v0.28.0
+  - uses: arthurpanhku/dvalincode@v0
     with:
       fail-on: high        # the default | critical | medium | low | none
       scanners: builtin    # add semgrep,trivy,osv-scanner if on PATH

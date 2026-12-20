@@ -155,7 +155,7 @@ Claude Code 和 Codex 还可以加载 Dvalin 的**安全门禁 Skill**。它告�
 - uses: actions/checkout@v5
   with:
     fetch-depth: 0    # diff: true 需要 base 提交才能比较
-- uses: arthurpanhku/dvalincode@v0.28.0
+- uses: arthurpanhku/dvalincode@v0
   with:
     fail-on: high     # 默认值；设为 'none' 则只报告不拦截
     diff: true        # 只拦这个 PR 新增的问题
