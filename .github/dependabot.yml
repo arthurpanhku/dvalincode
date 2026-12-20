@@ -47,6 +47,13 @@ updates:
     labels:
       - dependencies
       - security
+    # @types/vscode must match engines.vscode, not npm's latest: vsce refuses
+    # to package when the declared range is above the engine floor, and the
+    # extension supports VS Code 1.85 and later on purpose. Dependabot rewrote
+    # the range to ^1.150.0 in #363 and CI stayed green because only the
+    # release packages the extension.
+    ignore:
+      - dependency-name: '@types/vscode'
     groups:
       vscode-extension:
         patterns:
