@@ -49,7 +49,7 @@ jobs:
         run: npm run site:build
 
       - name: Upload Pages artifact
-        # actions/upload-pages-artifact v5.0.0
+        # actions/upload-pages-artifact v5.0.1
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
         with:
           path: docs/.vitepress/dist
