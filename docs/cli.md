@@ -286,7 +286,7 @@ steps:
   - uses: actions/checkout@v5
     with:
       fetch-depth: 0        # so the scan can reach the base commit
-  - uses: arthurpanhku/dvalincode@v0.27.0
+  - uses: arthurpanhku/dvalincode@v0.28.0
     with:
       fail-on: high
       diff: true            # only report on what this PR changed
@@ -310,7 +310,7 @@ engines were missing is not the same answer as "no findings" from a complete one
 If your pipeline produced a fix record, hand it to the same action:
 
 ```yaml
-  - uses: arthurpanhku/dvalincode@v0.27.0
+  - uses: arthurpanhku/dvalincode@v0.28.0
     with:
       fix-record: fix-record.json
 ```
@@ -354,7 +354,7 @@ A repair that regressed says so in the same place, and fails the job with it:
     with:
       fetch-depth: 0              # the base commit has to be reachable
   - run: npm ci                   # the project's checks run on the runner
-  - uses: arthurpanhku/dvalincode@v0.27.0   # reverify needs v0.22.0 or later
+  - uses: arthurpanhku/dvalincode@v0.28.0   # reverify needs v0.22.0 or later
     with:
       fix-record: fix-record.json
       reverify: true
@@ -409,7 +409,7 @@ evidence, and is merged by someone with no way to check it.
     with:
       fetch-depth: 0              # the base commit has to be reachable
   - run: npm ci                   # the project's checks run on the runner
-  - uses: arthurpanhku/dvalincode@v0.27.0
+  - uses: arthurpanhku/dvalincode@v0.28.0
     with:
       referee: 'true'
       referee-executor: dependabot

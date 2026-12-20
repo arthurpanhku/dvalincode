@@ -5,6 +5,24 @@ All notable changes to the Dvalin Security Scan extension.
 The version tracks the `dvalincode` CLI it is built against, so a given
 extension version and CLI version always mean the same scanner.
 
+## 0.28.0
+
+No extension-facing changes: the only movement under `editors/vscode` since
+0.27.0 was a build-time dependency bump (`@types/node`, `@vscode/vsce`, `ovsx`,
+`vitest`), with `@types/vscode` held at `^1.85.0` to match `engines.vscode` --
+the extension still supports VS Code 1.85 and later. CI now packages the
+extension on every pull request, so a manifest that cannot be packaged is
+caught before a release rather than during one.
+
+The version tracks the `dvalincode` CLI this extension is built against, so it
+pairs with CLI 0.28.0. That release adds the fix referee: `dvalin referee`
+takes a fix that arrived with no Verified Fix Record -- a Dependabot, Copilot
+Autofix or Snyk pull request -- reads what the change claims in its own voice,
+re-derives it, and answers CONFIRMED, NOT CONFIRMED or NOT DETERMINED. It also
+adds `dvalin review` and the IDP-1 draft, a first prototype for whether a
+change matches what a person expected, and makes the GitHub Action gate at
+`high` by default.
+
 ## 0.27.0
 
 No extension-facing changes: nothing under `editors/vscode` moved since 0.26.0.
