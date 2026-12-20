@@ -115,6 +115,83 @@ function withoutQuotedText(text: string): string {
 }
 
 /**
+ * The trailer a change uses to state its claim outright.
+ *
+ *     Dvalin-Declares: GHSA-27r3-jxmh-p828, CVE-2026-111997, rule:dvalin/eval
+ *
+ * Prose has no reliable tell. A body that *explains* an advisory reads exactly
+ * like one that *claims* to have repaired it, and the difference decides
+ * whether a job passes. That is not a theory: the first run of the referee
+ * against a hand-written pull request failed it, because the body named a real
+ * advisory while describing a bug it was not fixing. Dropping prose entirely is
+ * safe but leaves a person no way to make a claim at all, so the only verdict
+ * such a run can ever reach is "not determined" — true, and useless.
+ *
+ * A trailer settles it. Nobody writes one by accident, so reading it is not a
+ * guess about intent; and a reader can see exactly what was claimed, on one
+ * line, without reconstructing it from paragraphs.
+ *
+ * It is still only a claim. Like every other source here it selects which of
+ * the base commit's findings the change is judged on, and nothing more.
+ */
+export const DECLARATION_TRAILER = 'Dvalin-Declares';
+
+/** The trailer line, anywhere in the text, with its value. */
+const TRAILER_PATTERN = new RegExp(`^[ \\t]*${DECLARATION_TRAILER}[ \\t]*:(.*)$`, 'gim');
+
+/**
+ * Fenced code blocks, dropped before trailers are read.
+ *
+ * A trailer inside a fence is being *shown*, not issued — which is the same
+ * explaining-versus-claiming problem the trailer exists to solve, one level up.
+ * It is not hypothetical either: the pull request that introduced the trailer
+ * documented it in a fenced block, and reading that body declared all three
+ * example identifiers, one of which was genuinely present on main. Documenting
+ * the feature would have failed the pull request that added it.
+ *
+ * Only the trailer reader does this. Prose keeps its fences, because a bot's
+ * body can name an advisory solely inside one — a commit list or a diff — and
+ * there the id is a mention like any other, not a line being issued.
+ */
+const FENCED_BLOCK = /^[ \t]*(`{3,}|~{3,})[^\n]*\n[\s\S]*?^[ \t]*\1[ \t]*$/gm;
+
+function withoutFencedBlocks(text: string): string {
+  const out = text.replace(FENCED_BLOCK, ' ');
+  // An unclosed fence would otherwise leave the rest of the text in scope.
+  const dangling = out.search(/^[ \t]*(?:`{3,}|~{3,})/m);
+  return dangling >= 0 ? out.slice(0, dangling) : out;
+}
+
+/**
+ * Identifiers from `Dvalin-Declares:` trailers, and nothing else.
+ *
+ * Quoted and collapsed regions are dropped first, exactly as for prose: a
+ * trailer quoted from another pull request is that pull request's claim, not
+ * this one's. Fenced code blocks go too — see `withoutFencedBlocks`.
+ *
+ * Entries are separated by commas or whitespace and are taken as written, not
+ * matched against the advisory patterns prose needs. Those patterns exist to
+ * keep an id out of a sentence that merely resembles one; a trailer is already
+ * a deliberate statement, and a finding's rule id can be any shape at all, so
+ * requiring GHSA-or-CVE here would silently ignore `Dvalin-Declares:
+ * dvalin/eval` while `--declare dvalin/eval` worked. The shape check is only
+ * what keeps a stray word from becoming an identifier.
+ */
+export function parseDeclarationTrailers(rawText: string): string[] {
+  const text = withoutFencedBlocks(withoutQuotedText(rawText));
+  const ids: string[] = [];
+  for (const match of text.matchAll(TRAILER_PATTERN)) {
+    for (const raw of (match[1] ?? '').split(/[,\s]+/)) {
+      // Trailing sentence punctuation, and the backticks a markdown body wraps
+      // an id in, are not part of it.
+      const token = raw.replace(/^[`'"(\[]+/, '').replace(/[`'")\].,;:]+$/, '');
+      if (/^[A-Za-z0-9][\w.\-/:]{0,127}$/.test(token)) ids.push(token);
+    }
+  }
+  return normalizeDeclaredIds(ids);
+}
+
+/**
  * Identifiers a change declares it repairs, read out of text it wrote itself —
  * a pull request body, a commit message, a bot's own description.
  *
@@ -133,6 +210,10 @@ function withoutQuotedText(text: string): string {
 export function parseDeclaredIds(rawText: string): string[] {
   const text = withoutQuotedText(rawText);
   const seen = new Map<string, string>();
+  // A trailer is the clearest thing the text can contain, so it is read here
+  // too, not only in trailers-only mode — a change that states its claim
+  // outright should not need the reader to be in the right mode to see it.
+  for (const id of parseDeclarationTrailers(rawText)) seen.set(id.toLowerCase(), id);
   for (const match of text.matchAll(ADVISORY_PATTERN)) {
     const id = match[0];
     if (!seen.has(id.toLowerCase())) seen.set(id.toLowerCase(), id);
@@ -174,6 +255,12 @@ export function normalizeDeclaredIds(ids: readonly string[]): string[] {
  * advisories — "supersedes GHSA-…", "see also CVE-…" — so matching the message
  * would let a change claim credit for a neighbouring finding it never touched.
  * The fields below are the finding's own identity, not its prose.
+ *
+ * `aliases` is identity rather than prose because of where it comes from: the
+ * advisory pages the engine's own rule links to, nothing the text merely names
+ * (see `advisoryAliases`). One advisory has several ids, and which one a change
+ * writes down is not its choice — OSV-Scanner reports the CVE, a Dependabot
+ * pull request names the GHSA. Without aliases those never meet.
  */
 function identifiersOf(finding: SecurityFindingSnapshot): string[] {
   return [
@@ -181,6 +268,7 @@ function identifiersOf(finding: SecurityFindingSnapshot): string[] {
     finding.findingId,
     ...(finding.ruleName ? [finding.ruleName] : []),
     ...(finding.helpUri ? [finding.helpUri] : []),
+    ...(finding.aliases ?? []),
     ...finding.tags,
   ];
 }

@@ -9,7 +9,9 @@ import { snapshotFinding, type SecurityFindingSnapshot } from '../src/security/c
 import { verifyFixRecord } from '../src/security/fixRecord.js';
 import { reverifyFixRecord } from '../src/security/reverify.js';
 import {
+  DECLARATION_TRAILER,
   findingDeclares,
+  parseDeclarationTrailers,
   normalizeDeclaredIds,
   parseDeclaredIds,
   recordExecutor,
@@ -218,6 +220,31 @@ describe('matching a declared identifier to a finding', () => {
     const neighbour = finding({ ruleId: 'GHSA-p6mc-m468-83gw', message: 'Supersedes GHSA-jf85-cpcp-j695' });
     expect(findingDeclares(neighbour, 'GHSA-jf85-cpcp-j695')).toBe(false);
   });
+
+  it('matches the other id the same advisory is known by', () => {
+    // The case the whole dependency path turns on, and it did not work: a
+    // Dependabot pull request names the GHSA, while OSV-Scanner reports the CVE
+    // as the rule id and links the GHSA. Nothing matched, so a real fix for a
+    // real advisory reported as naming no finding at all.
+    const dependency = finding({
+      ruleId: 'CVE-2026-137199',
+      ruleName: 'CVE-2026-137199',
+      source: 'osv-scanner',
+      path: 'package-lock.json',
+      message: "Package 'cross-spawn@7.0.6' is vulnerable to 'CVE-2026-137199'.",
+      aliases: ['GHSA-ghv9-86vm-4v8m'],
+    });
+    expect(findingDeclares(dependency, 'GHSA-ghv9-86vm-4v8m')).toBe(true);
+    expect(findingDeclares(dependency, 'ghsa-ghv9-86vm-4v8m')).toBe(true);
+    // The id it was reported under still matches, and a neighbour still does not.
+    expect(findingDeclares(dependency, 'CVE-2026-137199')).toBe(true);
+    expect(findingDeclares(dependency, 'GHSA-jf85-cpcp-j695')).toBe(false);
+  });
+
+  it('does not match a fragment of an alias', () => {
+    const dependency = finding({ ruleId: 'CVE-1', aliases: ['GHSA-ghv9-86vm-4v8m'] });
+    expect(findingDeclares(dependency, 'GHSA-ghv9-86vm')).toBe(false);
+  });
 });
 
 describe('choosing the targets a declared claim is judged on', () => {
@@ -417,5 +444,80 @@ describe('the referee command', () => {
     // A declared claim carries no signature. Offering the flag would imply one
     // could be checked.
     expect(referee()!.options.map(option => option.long)).not.toContain('--trusted-key');
+  });
+});
+
+describe('the Dvalin-Declares trailer', () => {
+  it('names the trailer it documents', () => {
+    expect(DECLARATION_TRAILER).toBe('Dvalin-Declares');
+  });
+
+  it('reads the identifiers on the line, however they are separated', () => {
+    expect(parseDeclarationTrailers('Fixes it.\nDvalin-Declares: GHSA-jf85-cpcp-j695, CVE-2020-8203\n'))
+      .toEqual(['GHSA-jf85-cpcp-j695', 'CVE-2020-8203']);
+    expect(parseDeclarationTrailers('Dvalin-Declares: GHSA-jf85-cpcp-j695 CVE-2020-8203'))
+      .toEqual(['GHSA-jf85-cpcp-j695', 'CVE-2020-8203']);
+  });
+
+  it('takes a rule id in any shape, which the prose patterns cannot', () => {
+    // The reason the trailer does not reuse ADVISORY_PATTERN / RULE_PATTERN: a
+    // finding's rule id is whatever its engine calls it, and requiring the
+    // prose shapes here would ignore a deliberate claim.
+    expect(parseDeclarationTrailers('Dvalin-Declares: dvalin/eval')).toEqual(['dvalin/eval']);
+    expect(parseDeclarationTrailers('Dvalin-Declares: `rule:dvalin/eval`, dvalin/secret.'))
+      .toEqual(['dvalin/eval', 'dvalin/secret']);
+  });
+
+  it('accepts the key in any case, on its own line only', () => {
+    expect(parseDeclarationTrailers('dvalin-declares: GHSA-jf85-cpcp-j695')).toEqual(['GHSA-jf85-cpcp-j695']);
+    expect(parseDeclarationTrailers('  Dvalin-Declares: GHSA-jf85-cpcp-j695')).toEqual(['GHSA-jf85-cpcp-j695']);
+    // Mid-sentence it is prose about a trailer, not a trailer.
+    expect(parseDeclarationTrailers('as in Dvalin-Declares: GHSA-jf85-cpcp-j695 above')).toEqual([]);
+  });
+
+  it('ignores a trailer the change is quoting from somewhere else', () => {
+    // Somebody else's claim, pasted in. Same rule as prose, same reason.
+    expect(parseDeclarationTrailers('<details><blockquote>\nDvalin-Declares: GHSA-jf85-cpcp-j695\n</blockquote></details>')).toEqual([]);
+    expect(parseDeclarationTrailers('> Dvalin-Declares: GHSA-jf85-cpcp-j695')).toEqual([]);
+  });
+
+  it('ignores a trailer that is being shown rather than issued', () => {
+    // Found on the pull request that added the trailer: its own body documented
+    // the feature in a fenced block, and reading that body declared all three
+    // example ids -- one of which was genuinely present on main. Documenting
+    // the feature would have failed the pull request that added it.
+    for (const fence of ['```', '~~~', '````', '```sh']) {
+      const close = fence.replace(/[^`~]/g, '');
+      expect(parseDeclarationTrailers(`${fence}\nDvalin-Declares: GHSA-jf85-cpcp-j695\n${close}`), fence).toEqual([]);
+    }
+    // A real trailer outside the fence is still read.
+    expect(parseDeclarationTrailers('```\nDvalin-Declares: GHSA-jf85-cpcp-j695\n```\n\nDvalin-Declares: CVE-2020-8203'))
+      .toEqual(['CVE-2020-8203']);
+    // An unclosed fence takes the rest of the text with it, and no more.
+    expect(parseDeclarationTrailers('Dvalin-Declares: CVE-2020-8203\n```\nDvalin-Declares: GHSA-jf85-cpcp-j695'))
+      .toEqual(['CVE-2020-8203']);
+  });
+
+  it('leaves fences alone when reading prose', () => {
+    // Deliberately asymmetric. A bot can name an advisory solely inside a fence
+    // -- a commit list, a diff -- where it is a mention like any other, not a
+    // line being issued. Dropping those would lose real claims.
+    expect(parseDeclaredIds('```\ndeps: GHSA-jf85-cpcp-j695\n```')).toEqual(['GHSA-jf85-cpcp-j695']);
+  });
+
+  it('reads nothing from an empty trailer, and nothing from prose', () => {
+    expect(parseDeclarationTrailers('Dvalin-Declares:')).toEqual([]);
+    expect(parseDeclarationTrailers('Dvalin-Declares:    \n')).toEqual([]);
+    // The whole point: prose naming a real advisory is not a claim.
+    expect(parseDeclarationTrailers('This explains CVE-2026-137199 at length.')).toEqual([]);
+  });
+
+  it('counts one identifier named twice, in either place, as one claim', () => {
+    expect(parseDeclarationTrailers('Dvalin-Declares: GHSA-JF85-CPCP-J695\nDvalin-Declares: ghsa-jf85-cpcp-j695'))
+      .toEqual(['GHSA-JF85-CPCP-J695']);
+  });
+
+  it('is also picked up by the prose reader, so a claim is never missed', () => {
+    expect(parseDeclaredIds('Dvalin-Declares: dvalin/eval')).toEqual(['dvalin/eval']);
   });
 });

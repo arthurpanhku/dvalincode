@@ -39,7 +39,7 @@ type SarifResult = {
   suppressions?: Array<{ kind?: string; status?: string }>;
 };
 
-type SarifRule = {
+export type SarifRule = {
   id?: string;
   name?: string;
   shortDescription?: {
@@ -47,6 +47,15 @@ type SarifRule = {
   };
   fullDescription?: {
     text?: string;
+  };
+  /**
+   * SARIF 2.1 §3.49.12. OSV-Scanner puts the advisory's other identifiers here
+   * and nowhere else structured: the rule id is the CVE, and the GHSA the same
+   * advisory is known by appears only as a link in this text.
+   */
+  help?: {
+    text?: string;
+    markdown?: string;
   };
   helpUri?: string;
   properties?: {
@@ -94,6 +103,11 @@ export type RemediationFinding = {
   startLine?: number;
   endLine?: number;
   helpUri?: string;
+  /**
+   * Other identifiers for the same advisory, read from the advisory pages the
+   * rule links to. Absent when the rule links to none. See `advisoryAliases`.
+   */
+  aliases?: string[];
   tags: string[];
   snippet?: string;
   /** Portable identity retained from a supported external evidence producer. */
@@ -131,6 +145,60 @@ function stableFindingId(parts: string[]): string {
     .replace(/[^a-zA-Z0-9._:-]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 180);
+}
+
+/**
+ * Advisory pages. A link to one of these is the tool stating which advisory the
+ * finding *is*, which is why an id read from one counts as the finding's own
+ * identity. An id merely mentioned in the surrounding prose does not: advisory
+ * text routinely names neighbouring advisories, and `identifiersOf` in the
+ * referee excludes the message for exactly that reason.
+ *
+ * OSV-Scanner is the engine this exists for. Its SARIF reports
+ * `CVE-2026-137199` as the rule id and links `https://osv.dev/GHSA-ghv9-86vm-4v8m`
+ * for the same advisory; a Dependabot pull request names the GHSA. Without this
+ * the two never meet, and every Dependabot claim this project could check
+ * reports as naming no finding at all.
+ */
+const ADVISORY_PAGE_PATTERNS: RegExp[] = [
+  // OSV ids are not only GHSA and CVE — PYSEC, GO, RUSTSEC and others resolve
+  // here too, so the id is taken as the path segment's own shape.
+  /https?:\/\/osv\.dev\/(?:vulnerability\/)?([A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)+)/g,
+  /https?:\/\/github\.com\/advisories\/(GHSA(?:-[A-Za-z0-9]{4}){3})/g,
+  /https?:\/\/nvd\.nist\.gov\/vuln\/detail\/(CVE-\d{4}-\d{4,7})/g,
+  /https?:\/\/(?:www\.)?cve\.org\/CVERecord\?id=(CVE-\d{4}-\d{4,7})/g,
+];
+
+/**
+ * A cap, because the aliases travel into fix records and a help text is written
+ * upstream. Sixteen is far above what any real advisory carries — the 89 rules
+ * OSV-Scanner reported for this repository carried at most two.
+ */
+const MAX_ALIASES = 16;
+
+/**
+ * Identifiers for the same advisory, read from the advisory pages a rule links
+ * to. The rule's own id is left out: it is already the finding's `ruleId`.
+ */
+export function advisoryAliases(rule: SarifRule | undefined): string[] {
+  if (!rule) return [];
+  const own = (rule.id ?? '').toLowerCase();
+  const seen = new Map<string, string>();
+  for (const text of [rule.helpUri, rule.help?.markdown, rule.help?.text]) {
+    if (!text) continue;
+    for (const pattern of ADVISORY_PAGE_PATTERNS) {
+      // Fresh lastIndex per text: these are module-level /g patterns.
+      pattern.lastIndex = 0;
+      for (let match = pattern.exec(text); match; match = pattern.exec(text)) {
+        const id = match[1];
+        const key = id.toLowerCase();
+        if (key === own || seen.has(key)) continue;
+        seen.set(key, id);
+        if (seen.size >= MAX_ALIASES) return [...seen.values()];
+      }
+    }
+  }
+  return [...seen.values()];
 }
 
 function ruleMap(run: SarifRun): Map<string, SarifRule> {
@@ -278,6 +346,7 @@ export async function parseSarifForRemediation(report: unknown, opts: { cwd?: st
       const startLine = physical?.region?.startLine;
       const endLine = physical?.region?.endLine;
       const snippet = await readSnippet(opts.cwd, findingPath, startLine);
+      const aliases = advisoryAliases(rule);
       const fingerprint = result.partialFingerprints?.primaryLocationLineHash
         ?? result.partialFingerprints?.primaryLocationStartColumnFingerprint
         ?? result.fingerprints?.primaryLocationLineHash
@@ -295,6 +364,9 @@ export async function parseSarifForRemediation(report: unknown, opts: { cwd?: st
         startLine,
         endLine,
         helpUri: rule?.helpUri,
+        // Omitted when there is none, so a finding without aliases snapshots
+        // byte-for-byte as it did before this field existed.
+        ...(aliases.length ? { aliases } : {}),
         tags: rule?.properties?.tags ?? [],
         snippet,
       } satisfies Omit<RemediationFinding, 'prompt'>;

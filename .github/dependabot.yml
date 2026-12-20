@@ -32,6 +32,26 @@ updates:
         patterns:
           - '*'
 
+  # The VS Code extension keeps its own lockfile. It declares no runtime
+  # dependencies and esbuild bundles what it ships, so everything here is a
+  # build-time dependency -- but it is still the largest advisory surface in
+  # the repository, and nothing watched it until now.
+  - package-ecosystem: npm
+    directory: /editors/vscode
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:45'
+      timezone: Asia/Hong_Kong
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - security
+    groups:
+      vscode-extension:
+        patterns:
+          - '*'
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

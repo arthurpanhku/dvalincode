@@ -42,6 +42,13 @@ export type SecurityFindingSnapshot = {
   startLine?: number;
   endLine?: number;
   helpUri?: string;
+  /**
+   * Other identifiers the same advisory is known by, as the engine linked them.
+   * Absent on records written before the field existed, and on every finding
+   * whose rule links to no advisory page — which is all of them outside the
+   * dependency engines.
+   */
+  aliases?: string[];
   tags: string[];
 };
 
@@ -182,6 +189,10 @@ export function snapshotFinding(finding: RemediationFinding): SecurityFindingSna
     startLine: finding.startLine,
     endLine: finding.endLine,
     helpUri: finding.helpUri,
+    // Only when there is one: a finding with no aliases must canonicalize
+    // exactly as it did before the field existed, or every record issued
+    // before this change stops re-deriving.
+    ...(finding.aliases?.length ? { aliases: [...finding.aliases] } : {}),
     tags: [...finding.tags],
   };
 }

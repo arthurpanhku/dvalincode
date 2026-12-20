@@ -16,7 +16,9 @@ inputs:
       snyk-oss, codeql. Only `builtin` runs with no extra setup; the others must
       already be on PATH. The Snyk engines need the `snyk` CLI and a SNYK_TOKEN in the
       job's environment, and Snyk Code uploads source to Snyk. With `reverify`,
-      the base commit's dvalin.security.json chooses the engines instead.
+      the base commit's dvalin.security.json chooses the engines instead, and
+      with `referee` so does `referee-scanners`. This input is read by the scan
+      only.
     required: false
     default: 'builtin'
   fail-on:
@@ -153,6 +155,16 @@ inputs:
       only ever used to select from findings the base commit already had.
     required: false
     default: ''
+  referee-trailers-only:
+    description: >-
+      Read only `Dvalin-Declares:` lines out of the claim text, not its prose.
+      Set this whenever a person may have written the text. A body that
+      *explains* an advisory reads exactly like one that *claims* to have
+      repaired it, and guessing wrong fails a pull request for describing a bug;
+      a trailer is written on purpose, so reading it is not a guess. A bot's
+      body is a template and can be read whole, so leave this off for bots.
+    required: false
+    default: 'false'
   referee-declare:
     description: >-
       Identifiers the change claims to repair, in addition to any read from the
@@ -160,6 +172,20 @@ inputs:
       A `rule:` prefix is accepted and stripped, so an id means the same thing
       here as it does in the text. Use this when the claim lives somewhere this
       action cannot read.
+    required: false
+    default: ''
+  referee-scanners:
+    description: >-
+      Engines the referee runs, replacing the ones the base commit's
+      dvalin.security.json chooses. Empty, the default, leaves that choice to
+      the base policy — a pull request never gets to pick the engines that
+      judge it, so set this in the workflow, not per change.
+      Set it when a declared identifier is an advisory rather than a code rule:
+      `builtin` reports code findings only, so a declared GHSA matches nothing
+      on base without `osv-scanner` or `trivy` on PATH. One advisory has several
+      ids and the engines disagree about which to report — OSV-Scanner reports
+      the CVE, Dependabot names the GHSA — so the referee also matches the other
+      ids each finding's own rule links to.
     required: false
     default: ''
   referee-executor:
@@ -259,8 +285,10 @@ runs:
         DVALIN_REVERIFIED: ${{ inputs.reverified-record }}
         DVALIN_REFEREE: ${{ inputs.referee }}
         DVALIN_REFEREE_CLAIMS_FROM: ${{ inputs.referee-claims-from }}
+        DVALIN_REFEREE_TRAILERS_ONLY: ${{ inputs.referee-trailers-only }}
         DVALIN_REFEREE_DECLARE: ${{ inputs.referee-declare }}
         DVALIN_REFEREE_EXECUTOR: ${{ inputs.referee-executor }}
+        DVALIN_REFEREE_SCANNERS: ${{ inputs.referee-scanners }}
         DVALIN_REFEREE_RECORD: ${{ inputs.referee-record }}
         # The body is untrusted text from whoever opened the pull request. It is
         # written to a file through the environment, never interpolated into a
@@ -414,6 +442,11 @@ runs:
             echo "::error::referee needs a base revision: set the 'base' input, or run on pull_request or push."
             exit 1
           fi
+          # An empty array expands to nothing, so the flag is simply absent
+          # unless the workflow asked for it. A conditional ${VAR:+--flag} would
+          # pass --trailers-only for the string "false" as readily as "true".
+          trailers=()
+          if [ "${DVALIN_REFEREE_TRAILERS_ONLY}" = "true" ]; then trailers=(--trailers-only); fi
           declared=()
           if [ -n "${DVALIN_REFEREE_DECLARE}" ]; then
             while IFS= read -r id; do
@@ -425,6 +458,8 @@ runs:
             --executor "${DVALIN_REFEREE_EXECUTOR}" \
             --timeout "${DVALIN_TIMEOUT}" \
             --record "${DVALIN_REFEREE_RECORD}" \
+            ${DVALIN_REFEREE_SCANNERS:+--scanners "${DVALIN_REFEREE_SCANNERS}"} \
+            "${trailers[@]+"${trailers[@]}"}" \
             ${claims_file:+--claims-from "${claims_file}"} \
             "${declared[@]+"${declared[@]}"}" \
             --json > dvalin-referee.json || referee_exit=$?
@@ -613,7 +648,9 @@ runs:
             const ids = (c.declaredIds || []);
             lines.push(
               "",
-              `### ⚖️ Refereed: a ${c.executor || "unknown"} fix with no record`,
+              // "a unknown fix" showed up in a real comment. The executor is
+              // one of a closed set, so a vowel test is enough here.
+              `### ⚖️ Refereed: ${/^[aeiou]/i.test(c.executor || "unknown") ? "an" : "a"} ${c.executor || "unknown"} fix with no record`,
               "",
               `${icon} **${word}** · base \`${rf.base.ref}\` @ \`${rf.base.commit.slice(0, 12)}\``,
               "",

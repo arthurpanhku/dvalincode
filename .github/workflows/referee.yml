@@ -1,0 +1,132 @@
+# Referee the fix pull requests that bots open against this repository.
+#
+# The other jobs in CI judge a change by scanning it. This one judges the
+# *claim* a change makes about itself: Dependabot, Copilot Autofix and Snyk each
+# state which advisory they repaired and attach no evidence for it, and whoever
+# merges has no way to check. So this job reads the identifiers the pull request
+# declares in its own body, scans the base commit to see whether those findings
+# were ever there, scans the head to see whether they are gone, runs this
+# project's own checks, and issues a Verified Fix Record anyone can re-derive.
+#
+# Three outcomes. CONFIRMED: declared, present on base, gone on head, nothing
+# introduced, checks pass. NOT CONFIRMED: something it declared did not hold up,
+# and the job fails. NOT DETERMINED: it declared nothing checkable, so nothing
+# about a repair was shown — the job passes and claims nothing, which is the
+# honest answer for a routine version bump. All 80 Dependabot pull requests this
+# repository has had so far would report that third outcome.
+#
+# This is also the smoke test for `referee` itself. It broke the first time it
+# met a real pull request (it read advisory ids out of the upstream release
+# notes Dependabot quotes, and failed a bump that was fine), and that is the
+# kind of bug only real traffic finds.
+
+name: Referee bot fixes
+
+on:
+  pull_request:
+    # `labeled` is not among the default types, and the `referee` label below
+    # needs it: adding the label is how a maintainer asks for a verdict on a
+    # pull request this job would otherwise skip.
+    types: [opened, synchronize, reopened, labeled]
+
+permissions:
+  contents: read
+
+jobs:
+  referee:
+    name: Referee the claim
+    # The bots that open fix pull requests and say what they fixed — plus any
+    # pull request labelled `referee`, which is both how a maintainer asks for a
+    # verdict on a hand-written fix and the only way to exercise this job
+    # without waiting for a bot. It was added because the first run of anything
+    # here is the one that finds the bugs, and a job that cannot be run on
+    # purpose has its first run in production.
+    if: >-
+      contains(fromJSON('["dependabot[bot]", "github-actions[bot]", "snyk-bot", "Copilot"]'), github.event.pull_request.user.login)
+      || contains(github.event.pull_request.labels.*.name, 'referee')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # The verdict belongs on the pull request, where the person merging reads
+      # it. A fork cannot get this, and the step is skipped there rather than
+      # failing the job.
+      pull-requests: write
+    steps:
+      # actions/checkout v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          # Required: the base commit is checked out into a worktree and
+          # scanned, so its history has to be here.
+          fetch-depth: 0
+      # actions/setup-node v7.2.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+          cache: npm
+
+      # The checks the referee runs are this project's own `npm run test`, so
+      # the dependencies have to be installed — including the ones the pull
+      # request is bumping, which is the point.
+      - run: npm ci
+      # `version: local` runs the build from this checkout rather than the
+      # published package, so a bot's pull request is refereed by the code in
+      # it. The same choice the self-scan job makes, for the same reason.
+      - run: npm run build
+
+      # `builtin` reports code findings only, so without a dependency engine a
+      # declared GHSA matches nothing on base and every Dependabot claim reports
+      # as naming no finding. Pinned by digest and checked against it: a release
+      # asset can be replaced, and upstream's own checksums file would be
+      # replaced along with it.
+      - name: Install OSV-Scanner
+        env:
+          OSV_VERSION: v2.8.0
+          OSV_SHA256: 8ef2f8645e489d8801cfa658c6e7baca2a51e8972170a09e80bedd4ccb768494
+        run: |
+          set -euo pipefail
+          url="https://github.com/google/osv-scanner/releases/download/${OSV_VERSION}/osv-scanner_linux_amd64"
+          curl --fail --silent --show-error --location --retry 3 -o osv-scanner "${url}"
+          echo "${OSV_SHA256}  osv-scanner" | sha256sum --check --strict -
+          chmod +x osv-scanner
+          sudo mv osv-scanner /usr/local/bin/osv-scanner
+          osv-scanner --version
+
+      # A bot's body is a template that states its claim in a fixed place. A
+      # person's is prose, and prose that *explains* an advisory reads exactly
+      # like prose that *claims* to have repaired one. That is not a theory:
+      # the first run of this job failed its own pull request, whose body named
+      # CVE-2026-137199 while describing the bug it was not fixing.
+      #
+      # So a person's body is read for `Dvalin-Declares:` trailers only. Nobody
+      # writes one of those by accident, which is what makes reading it a fact
+      # rather than a guess — and it leaves a maintainer a way to actually claim
+      # something, which simply ignoring the body did not.
+      - uses: ./
+        with:
+          version: local
+          referee: 'true'
+          referee-trailers-only: ${{ !contains(fromJSON('["dependabot[bot]", "github-actions[bot]", "snyk-bot", "Copilot"]'), github.event.pull_request.user.login) }}
+          # Advisory matching needs the dependency engine; `builtin` stays on so
+          # a declared `rule:<id>` — the Copilot Autofix shape — still matches.
+          # OSV-Scanner reports the CVE while a bot names the GHSA, so the
+          # referee matches the other ids each rule links to as well.
+          referee-scanners: builtin,osv-scanner
+          referee-executor: ${{ github.event.pull_request.user.login == 'dependabot[bot]' && 'dependabot' || 'unknown' }}
+          comment: 'true'
+          # Judge this pull request on the claim it made, not on the findings the
+          # repository already carried before it. The referee gate is separate
+          # and still fails the job when a declared repair does not hold up.
+          fail-on: none
+          # Nothing to upload: the scan this job runs is the referee's own, over
+          # the base commit as well as the head, and code scanning would read
+          # the pair as the state of the branch.
+          upload-sarif: 'false'
+
+      - name: Keep the record
+        if: always()
+        # actions/upload-artifact v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: referee-record
+          path: dvalin-referee-record.json
+          if-no-files-found: ignore
