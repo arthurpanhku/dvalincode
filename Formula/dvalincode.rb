@@ -6,28 +6,28 @@
 class Dvalincode < Formula
   desc "Approvable, local-first AI coding agent with a governed security scanner"
   homepage "https://github.com/arthurpanhku/dvalincode"
-  version "0.27.0"
+  version "0.28.0"
   license "MIT"
 
   on_macos do
     on_arm do
-      url "https://github.com/arthurpanhku/dvalincode/releases/download/v0.27.0/dvalincode-v0.27.0-macos-arm64.tar.gz"
-      sha256 "6371d966451f9f24cf981edb5a085620efd9e27f0a76e35879ddebfed1b41b1e"
+      url "https://github.com/arthurpanhku/dvalincode/releases/download/v0.28.0/dvalincode-v0.28.0-macos-arm64.tar.gz"
+      sha256 "411f5a37113cace2195fe949f4dd0e0460ef5317d0399d4c7319caba233ac7ad"
     end
     on_intel do
-      url "https://github.com/arthurpanhku/dvalincode/releases/download/v0.27.0/dvalincode-v0.27.0-macos-x64.tar.gz"
-      sha256 "5524cc4f99070a4e3a5c0ad206455a56883dd180ce128c91bdbb41ebf4061eb7"
+      url "https://github.com/arthurpanhku/dvalincode/releases/download/v0.28.0/dvalincode-v0.28.0-macos-x64.tar.gz"
+      sha256 "92ad1b14c1cb04e54e2ef475b852f322d24f4a29303409fed182581aa39a1e19"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/arthurpanhku/dvalincode/releases/download/v0.27.0/dvalincode-v0.27.0-linux-arm64.tar.gz"
-      sha256 "a496eef609ba14a5e27714a6402d780113b948490029ab74707ef8bfe809fd7c"
+      url "https://github.com/arthurpanhku/dvalincode/releases/download/v0.28.0/dvalincode-v0.28.0-linux-arm64.tar.gz"
+      sha256 "e67a66264369a1dcc552c9c9e12ecdedb25191511e0ebd5b1938f8f00115d416"
     end
     on_intel do
-      url "https://github.com/arthurpanhku/dvalincode/releases/download/v0.27.0/dvalincode-v0.27.0-linux-x64.tar.gz"
-      sha256 "860d4c20b997abd8b68db1c4c496d7cd1d331c34c3dbbdb7e1295acde84242f1"
+      url "https://github.com/arthurpanhku/dvalincode/releases/download/v0.28.0/dvalincode-v0.28.0-linux-x64.tar.gz"
+      sha256 "6b3ddf2c7eb9f7b678a7dcdc86ded70280e7989cd28728a9edd629d8f1da8b57"
     end
   end
 
