@@ -304,6 +304,8 @@ describe('POST /verify-fix contract', () => {
     expect(result.status).toBe(200);
     expect(result.body).toEqual({
       ok: false,
+      // Nothing re-derived, so nothing can be attributed to the repair.
+      verdict: 'failed',
       reasons: ['Not a Dvalin fix record, or written by an unsupported schema version.'],
       record: null,
     });

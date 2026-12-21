@@ -84,6 +84,7 @@ describe('re-executing a fix record against its base', () => {
     expect(report.record.gate).toEqual({ threshold: 'high', mode: 'new' });
     expect(report.record.changes?.files).toEqual(['src/app.js']);
     expect(verifyFixRecord(report.record).ok).toBe(true);
+    expect(report.verdict).toBe('verified');
   });
 
   it('rejects a claim to have fixed a finding the base never had', async () => {
@@ -109,6 +110,35 @@ describe('re-executing a fix record against its base', () => {
     expect(report.ok).toBe(false);
     expect(report.targets.unreproduced).toHaveLength(1);
     expect(report.reasons.join('\n')).toMatch(/does not exist on base/);
+    // A claim about a finding the base demonstrably never had is false, not
+    // unweighed: the engine that would have reported it did run.
+    expect(report.verdict).toBe('failed');
+  });
+
+  it('does not call a claim failed when the engine behind it never ran', async () => {
+    // The other half of the test above, and the reason the verdict is not just
+    // `ok`. Both arrive as a target that could not be reproduced on base, and
+    // one of them means "this claim is false" while the other means "nothing
+    // here could weigh it". Reporting the second as a failure trains reviewers
+    // to override the first.
+    const targets = await baseTargets();
+    write('src/app.js', FIXED);
+    commit('fix');
+    const unscanned: SecurityFindingSnapshot = {
+      ...targets[0]!,
+      fingerprint: 'fp-osv',
+      targetFingerprint: 'tfp-osv',
+      findingId: 'osv',
+      source: 'osv-scanner',
+      scanner: 'osv-scanner',
+      ruleId: 'GHSA-jf85-cpcp-j695',
+    };
+
+    const report = await reverifyFixRecord({ claim: claimFor([unscanned]), root: repo, base: 'base', runChecks: passing });
+    expect(report.ok).toBe(false);
+    expect(report.determined).toBe(true);
+    expect(report.reasons.join('\n')).toMatch(/did not complete on this runner/);
+    expect(report.verdict).toBe('not-determined');
   });
 
   it('rejects a claimed repair whose target is still on head', async () => {
@@ -118,6 +148,7 @@ describe('re-executing a fix record against its base', () => {
     const report = await reverifyFixRecord({ claim: claimFor(targets), root: repo, base: 'base', runChecks: passing });
     expect(report.ok).toBe(false);
     expect(report.record.outcome).toBe('target-remains');
+    expect(report.verdict).toBe('failed');
     expect(report.notes.join('\n')).toMatch(/claimed record said VERIFIED/);
   });
 

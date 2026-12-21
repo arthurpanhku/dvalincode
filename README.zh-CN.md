@@ -20,9 +20,28 @@
 亲自运行你项目自己的测试，看退出码。判定里没有任何模型的意见，写修复的那个模型更没有。
 你拿到的是一份 **Verified Fix Record**：一个很小的 JSON 文件，任何人都能离线复验。
 
+把它指向这个改动，问那个唯一要紧的问题：
+
 ```sh
-npx dvalincode security scan .    # 30 秒：不用安装，不用账号，不用 API Key
+npx dvalincode verify-pr    # 不用安装，不用账号，不用 API Key，不用配置
 ```
+
+它会先自己弄清楚要判的是什么——这个改动是从哪个 base 切出来的、它声称修复了哪些
+漏洞、是谁写的——然后确认那些 finding 当初确实存在，重新扫描修复后的代码，运行你项目
+自己的检查，查这个改动有没有在让扫描器闭嘴而不是修代码，最后用一个词回答：
+
+```
+✅ DVALIN VERDICT: VERIFIED
+   The repair held up here. Merge on the evidence below, not on this word alone.
+
+   base: main @ 737645e33900 (merge base) · found via default-branch
+   head: fix/eval @ 560bf5ba1055
+   executor: dependabot (github-actions-event, recorded and not consulted)
+   claim read from: pull request body (workflow event)
+```
+
+在 workflow 里它一个参数都不需要：PR 的信息直接读 GitHub 已经写好的 event 文件。
+下面所有内容，都是同一套机器，只是每个部件改成手工指定。
 
 ## 它要终结的循环
 
@@ -131,6 +150,11 @@ runner 会亲自重新执行一遍验证。GitLab CI 和 pre-commit 的用法见
 `referee: 'true'` 会读出 PR 自己声明的漏洞编号，确认这些问题在 base 提交上真的存在、
 在 head 上确实消失，跑一遍你自己的检查，然后签发一份记录——
 而当 PR 根本没有声明任何可核实的内容时，它报告的是 **NOT DETERMINED**，不是「已确认」。
+
+所有表面（CLI、Agent 调用的 MCP 工具、GitHub Action 的输出、桌面端）都只用同一套
+三态和同一组退出码：**VERIFIED**（0）、**FAILED**（5）、**NOT DETERMINED**（6）。
+第三态才是关键——「没发现问题」和「已证明修复成立」是两句不同的话，把它们写成同一个词
+的工具，比没有工具更糟。
 [原理 →](docs/zh/cli.md) · [工作流示例 →](docs/examples/dvalin-referee.yml)
 
 **在终端里。** 让 Dvalin 驱动修复方，直到门禁能够通过：

@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import {
   buildFixRecord,
+  fixRecordVerdict,
   verifyFixRecord,
   type FixRecordGate,
   type FixRecordInput,
@@ -106,9 +107,15 @@ function renderComment(recordInput: FixRecordInput | null): string {
     }),
   );
   if (recordInput) {
-    const verification = verifyFixRecord(buildFixRecord(recordInput));
+    const built = buildFixRecord(recordInput);
+    const verification = verifyFixRecord(built);
     expect(verification.ok, 'the fixture record re-derives').toBe(true);
-    writeFileSync(path.join(dir, 'dvalin-fix-record.json'), JSON.stringify(verification));
+    // Shaped like `security verify-fix --json`, which is what the action reads:
+    // the three-state verdict at the top level, beside the re-derivation.
+    writeFileSync(path.join(dir, 'dvalin-fix-record.json'), JSON.stringify({
+      verdict: fixRecordVerdict(built),
+      ...verification,
+    }));
   }
   execFileSync(process.execPath, ['-e', summaryScript], { cwd: dir, env: { ...process.env, GITHUB_STEP_SUMMARY: '' } });
   return readFileSync(path.join(dir, 'dvalin-summary.md'), 'utf8');
@@ -129,7 +136,7 @@ describe('the pull-request comment the action posts', () => {
 
   it('names what a regressed repair introduced, and where', () => {
     const body = renderComment(input({ regression: { gate, introduced: [sqlInjection] } }));
-    expect(body).toContain('**NOT VERIFIED**');
+    expect(body).toContain('**FAILED**');
     expect(body).toContain('- introduced: **1** finding(s) the first scan did not report (gate high/new)');
     // Graded the way the gate read it (securitySeverity 9.1), not as raw SARIF
     // `error` — a listed finding must not look milder than the rule that blocked it.
@@ -183,8 +190,9 @@ describe('the pull-request comment the action posts', () => {
       kind: 'dvalin-fix-reverification',
       schemaVersion: 1,
       ok: false,
+      verdict: 'failed',
       reasons: ['re-executed verification did not pass (regressed)'],
-      notes: ['the claimed record said VERIFIED; re-execution says NOT VERIFIED'],
+      notes: ['the claimed record said VERIFIED; re-execution says FAILED'],
       claimed: { kind: 'record', recordHash: 'a'.repeat(64), rederived: true, reasons: [], verified: true, signatures: [] },
       base: { ref: 'origin/main', commit: 'b'.repeat(40), scanId: 's1', coverage: complete, policy: 'base' },
       head: { commit: 'c'.repeat(40), scanId: 's2', coverage: complete },
@@ -194,7 +202,7 @@ describe('the pull-request comment the action posts', () => {
     execFileSync(process.execPath, ['-e', summaryScript], { cwd: dir, env: { ...process.env, GITHUB_STEP_SUMMARY: '' } });
     const body = readFileSync(path.join(dir, 'dvalin-summary.md'), 'utf8');
     expect(body).toContain('### 🔁 Re-executed on this runner');
-    expect(body).toContain('**NOT CONFIRMED** · base `origin/main` @ `bbbbbbbbbbbb`');
+    expect(body).toContain('**FAILED** · base `origin/main` @ `bbbbbbbbbbbb`');
     expect(body).toContain('- targets: 1 claimed → 1 reproduced on base → 0 remaining on head');
     expect(body).toContain('- introduced: **1** (gate high/new)');
     expect(body).toContain('- ✓ test: `npm run test` (exit 0) — run here');

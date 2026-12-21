@@ -24,7 +24,7 @@ import {
 import { resolveDiffScope, type DiffScope, type DiffScopeOptions } from '../remediation/diffScope.js';
 import { deriveCoverage, evaluateSecurityGate, findingFingerprint, type SecurityThreshold } from '../security/contracts.js';
 import { loadSecurityConfig } from '../security/config.js';
-import { verifyFixRecord, type FixExecutor, FIX_EXECUTORS } from '../security/fixRecord.js';
+import { fixRecordVerdict, verifyFixRecord, type FixExecutor, FIX_EXECUTORS } from '../security/fixRecord.js';
 import { runWorkflowVerification } from '../security/verifyRun.js';
 import {
   createSecurityWorkflow,
@@ -482,6 +482,12 @@ async function callTool(
       score: updated.latestScan.score,
       grade: updated.latestScan.grade,
       findings: updated.latestScan.findings.length,
+      // The word the agent is told to act on. A bare `record` left each client
+      // to read `verdict.verified` and spell the result itself, which is how a
+      // record that established nothing came back to an agent as "not verified"
+      // — a sentence it can argue with — instead of "NOT DETERMINED", which
+      // names what is missing.
+      verdict: updated.verification?.record ? fixRecordVerdict(updated.verification.record) : 'not-determined',
       record: updated.verification?.record,
     };
     // A failing security gate is a successful tool execution with a negative
@@ -495,6 +501,10 @@ async function callTool(
       schemaVersion: 1,
       ok: check.ok,
       reasons: check.reasons,
+      // `ok` is integrity, `verdict` is the repair. Both, because a record that
+      // re-derives perfectly can still say the repair failed, and a caller that
+      // reads only one of them gets the wrong half.
+      verdict: check.record ? fixRecordVerdict(check.record) : 'not-determined',
       verified: check.record?.verdict.verified ?? false,
       assurance: check.record?.assurance,
       recordHash: check.record?.recordHash,

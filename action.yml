@@ -73,8 +73,10 @@ inputs:
       `dvalincode dvalin . --fix --verify --record`, or by any agent that called the
       `dvalin_verify_findings` MCP tool. The record is re-derived offline on
       this runner — nothing is taken on the word of whoever issued it — and a
-      record that does not re-derive, or that says the repair was not verified,
-      fails the job.
+      record that does not re-derive, or whose verdict is anything but
+      'verified', fails the job: a workflow that asks for a record and accepts
+      one establishing nothing has made the request decorative. The verdict is
+      published as `fix-record-verdict`.
     required: false
     default: ''
   reverify:
@@ -217,30 +219,53 @@ outputs:
   coverage:
     description: 'What the scan actually covered: complete, partial, or unknown.'
     value: ${{ steps.scan.outputs.coverage }}
+  fix-record-verdict:
+    description: >-
+      The supplied record's verdict as this runner re-derived it: 'verified',
+      'failed' or 'not-determined'. Empty when no record was supplied. This is
+      the output to branch on; the booleans below are kept for workflows that
+      already read them and cannot express the third state.
+    value: ${{ steps.scan.outputs.fix-record-verdict }}
   fix-record-verified:
     description: >-
       'true' when a fix record was supplied, re-derived on this runner, and
       reported the repair verified. Empty when no record was supplied.
+      Superseded by `fix-record-verdict`: 'false' here means either 'failed' or
+      'not-determined', which are different answers.
     value: ${{ steps.scan.outputs.fix-record-verified }}
   fix-record-hash:
     description: 'Hash of the supplied fix record, empty when none was supplied.'
     value: ${{ steps.scan.outputs.fix-record-hash }}
+  reverify-verdict:
+    description: >-
+      The verdict of re-executing the record here: 'verified', 'failed' or
+      'not-determined'. Empty when `reverify` was off.
+    value: ${{ steps.scan.outputs.reverify-verdict }}
   fix-record-reverified:
     description: >-
       'true' when `reverify` re-executed the record on this runner and the
       fresh record verified; 'false' when it did not. Empty when `reverify`
       was off.
     value: ${{ steps.scan.outputs.fix-record-reverified }}
+  referee-verdict:
+    description: >-
+      The refereed change's verdict: 'verified', 'failed' or 'not-determined'.
+      One output instead of two booleans a reader had to combine — and
+      combining them wrongly is how `referee-confirmed: true` beside
+      `referee-determined: false` came to read as a passing fix.
+    value: ${{ steps.scan.outputs.referee-verdict }}
   referee-confirmed:
     description: >-
       'true' when `referee` ran and every identifier the change declared was
       confirmed repaired here; 'false' when it was not. Empty when it did not run.
+      Superseded by `referee-verdict`: this is 'true' both for a confirmed
+      repair and for a change that claimed nothing.
     value: ${{ steps.scan.outputs.referee-confirmed }}
   referee-determined:
     description: >-
       'false' when the change declared no finding it repairs, so nothing about a
       repair was determined. Read this before treating `referee-confirmed` as a
-      statement that a fix is good.
+      statement that a fix is good. Superseded by `referee-verdict`.
     value: ${{ steps.scan.outputs.referee-determined }}
   referee-record-hash:
     description: 'Hash of the record `referee` issued, empty when it did not run.'
@@ -380,6 +405,10 @@ runs:
             const out = process.env.GITHUB_OUTPUT;
             const append = (k, val) => fs.appendFileSync(out, `${k}=${val}\n`);
             const verified = Boolean(v.ok && v.record && v.record.verdict.verified);
+            // `verify-fix` answers two questions: did the record re-derive, and
+            // what does its evidence say about the repair. A record that does
+            // not re-derive has told us nothing we can attribute to the repair.
+            append("fix-record-verdict", v.ok && v.verdict ? v.verdict : "failed");
             append("fix-record-verified", String(verified));
             append("fix-record-hash", v.record ? v.record.recordHash : "");
           '
@@ -414,6 +443,7 @@ runs:
             const r = JSON.parse(fs.readFileSync("dvalin-reverify.json", "utf8"));
             const out = process.env.GITHUB_OUTPUT;
             const append = (k, val) => fs.appendFileSync(out, `${k}=${val}\n`);
+            append("reverify-verdict", r.verdict || "failed");
             append("fix-record-reverified", String(Boolean(r.ok)));
             append("reverified-record-hash", r.record ? r.record.recordHash : "");
           '
@@ -472,6 +502,7 @@ runs:
             const r = JSON.parse(fs.readFileSync("dvalin-referee.json", "utf8"));
             const out = process.env.GITHUB_OUTPUT;
             const append = (k, val) => fs.appendFileSync(out, `${k}=${val}\n`);
+            append("referee-verdict", r.verdict || "failed");
             append("referee-confirmed", String(Boolean(r.ok)));
             append("referee-determined", String(Boolean(r.determined)));
             append("referee-record-hash", r.record ? r.record.recordHash : "");
@@ -536,9 +567,14 @@ runs:
               for (const reason of (v.reasons || []).slice(0, 6)) lines.push(`- ${reason}`);
             } else {
               const ok = rec.verdict.verified;
+              // The word the CLI derived, not one rebuilt from a boolean here:
+              // a second spelling of the same judgement is a second chance to
+              // spell it differently.
+              const word = (v.verdict || (ok ? "verified" : "failed")).toUpperCase().replace("-", " ");
+              const icon = v.verdict === "verified" ? "✅" : v.verdict === "not-determined" ? "➖" : "❌";
               lines.push(
                 "",
-                `${ok ? "✅" : "❌"} \`${rec.recordHash.slice(0, 12)}\` · **${ok ? "VERIFIED" : "NOT VERIFIED"}** · ${rec.assurance}`,
+                `${icon} \`${rec.recordHash.slice(0, 12)}\` · **${word}** · ${rec.assurance}`,
                 "",
                 `- repaired by **${rec.executor}** — recorded, and not consulted for this verdict`,
                 `- targets: ${rec.before.targets.length} before → ${rec.after.remainingTargets.length} remaining`,
@@ -606,13 +642,16 @@ runs:
           if (fs.existsSync("dvalin-reverify.json")) {
             const rv = JSON.parse(fs.readFileSync("dvalin-reverify.json", "utf8"));
             const fresh = rv.record;
+            const rvVerdict = rv.verdict || (!rv.ok ? "failed" : rv.determined === false ? "not-determined" : "verified");
+            const rvIcon = rvVerdict === "verified" ? "✅" : rvVerdict === "not-determined" ? "➖" : "❌";
+            const rvWord = rvVerdict.toUpperCase().replace("-", " ");
             lines.push(
               "",
               "### 🔁 Re-executed on this runner",
               "",
               // Three states: a run with nothing to look for confirmed nothing,
               // and the summary is the only part most reviewers read.
-              `${!rv.ok ? "❌" : rv.determined === false ? "➖" : "✅"} **${!rv.ok ? "NOT CONFIRMED" : rv.determined === false ? "NOT DETERMINED" : "CONFIRMED"}** · base \`${rv.base.ref}\` @ \`${rv.base.commit.slice(0, 12)}\` (policy: ${rv.base.policy === "base" ? "dvalin.security.json at base" : "defaults"})`,
+              `${rvIcon} **${rvWord}** · base \`${rv.base.ref}\` @ \`${rv.base.commit.slice(0, 12)}\` (policy: ${rv.base.policy === "base" ? "dvalin.security.json at base" : "defaults"})`,
               "",
               `- targets: ${rv.targets.claimed} claimed → ${rv.targets.reproduced} reproduced on base → ${fresh.after.remainingTargets.length} remaining on head`,
               `- coverage: ${fresh.before.coverage.status} → ${fresh.after.coverage.status}`,
@@ -643,8 +682,9 @@ runs:
           if (fs.existsSync("dvalin-referee.json")) {
             const rf = JSON.parse(fs.readFileSync("dvalin-referee.json", "utf8"));
             const c = rf.claimed || {};
-            const icon = !rf.ok ? "❌" : rf.determined === false ? "➖" : "✅";
-            const word = !rf.ok ? "NOT CONFIRMED" : rf.determined === false ? "NOT DETERMINED" : "CONFIRMED";
+            const verdict = rf.verdict || (!rf.ok ? "failed" : rf.determined === false ? "not-determined" : "verified");
+            const icon = verdict === "verified" ? "✅" : verdict === "not-determined" ? "➖" : "❌";
+            const word = verdict.toUpperCase().replace("-", " ");
             const ids = (c.declaredIds || []);
             lines.push(
               "",
@@ -721,10 +761,13 @@ runs:
         GATE_EXIT: ${{ steps.scan.outputs.gate-exit }}
         RECORD_EXIT: ${{ steps.scan.outputs.record-exit }}
         RECORD_VERIFIED: ${{ steps.scan.outputs.fix-record-verified }}
+        RECORD_VERDICT: ${{ steps.scan.outputs.fix-record-verdict }}
         REVERIFY_EXIT: ${{ steps.scan.outputs.reverify-exit }}
         RECORD_REVERIFIED: ${{ steps.scan.outputs.fix-record-reverified }}
+        REVERIFY_VERDICT: ${{ steps.scan.outputs.reverify-verdict }}
         REFEREE_CONFIRMED: ${{ steps.scan.outputs.referee-confirmed }}
         REFEREE_DETERMINED: ${{ steps.scan.outputs.referee-determined }}
+        REFEREE_VERDICT: ${{ steps.scan.outputs.referee-verdict }}
         REFEREE_EXIT: ${{ steps.scan.outputs.referee-exit }}
         DVALIN_FAIL_ON: ${{ inputs.fail-on }}
       run: |
@@ -738,17 +781,31 @@ runs:
         # Declaring nothing is not a failure: there was nothing to disprove, and
         # blocking every bot PR that names no advisory would get this action
         # removed within a week. The summary says NOT DETERMINED instead.
-        if [ -n "${REFEREE_CONFIRMED}" ] && [ "${REFEREE_CONFIRMED}" != "true" ]; then
+        #
+        # But a change that *did* declare something and could not be weighed —
+        # an engine that never completed, a target unknown on head — is not the
+        # same event, and used to block only because both arrived as
+        # `referee-confirmed: false`. With a three-state verdict the two are
+        # separable, so each gets the answer it deserves.
+        if [ "${REFEREE_VERDICT}" = "failed" ]; then
           echo "::error::This change's own claim did not hold up here (exit ${REFEREE_EXIT}). See the job summary."
           exit 1
         fi
-        if [ -n "${RECORD_REVERIFIED}" ]; then
-          if [ "${RECORD_REVERIFIED}" != "true" ]; then
-            echo "::error::Re-executing the fix record on this runner did not confirm the repair (exit ${REVERIFY_EXIT})."
+        if [ "${REFEREE_VERDICT}" = "not-determined" ] && [ "${REFEREE_DETERMINED}" = "true" ]; then
+          echo "::error::This change declared a repair that could not be weighed here (exit ${REFEREE_EXIT}). See the job summary."
+          exit 1
+        fi
+        # A record the workflow went out of its way to attach is held to the
+        # strong reading: anything but 'verified' blocks, 'not-determined'
+        # included. Asking for a record and accepting one that establishes
+        # nothing would make the request decorative.
+        if [ -n "${REVERIFY_VERDICT}" ]; then
+          if [ "${REVERIFY_VERDICT}" != "verified" ]; then
+            echo "::error::Re-executing the fix record on this runner returned ${REVERIFY_VERDICT} (exit ${REVERIFY_EXIT})."
             exit 1
           fi
-        elif [ -n "${RECORD_VERIFIED}" ] && [ "${RECORD_VERIFIED}" != "true" ]; then
-          echo "::error::The supplied fix record did not re-derive, or reports the repair as not verified (exit ${RECORD_EXIT})."
+        elif [ -n "${RECORD_VERDICT}" ] && [ "${RECORD_VERDICT}" != "verified" ]; then
+          echo "::error::The supplied fix record did not re-derive, or its verdict is ${RECORD_VERDICT} (exit ${RECORD_EXIT})."
           exit 1
         fi
         if [ "${GATE_EXIT}" != "0" ]; then

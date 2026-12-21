@@ -6,8 +6,27 @@
 import { spawn } from 'node:child_process';
 import { commandToArgv } from './scan.js';
 
+/**
+ * The three-state verdict the CLI emits. Defined here rather than imported
+ * because the extension ships as its own package; the canonical definition,
+ * with the reasoning, is `src/security/verdict.ts` in the CLI.
+ */
+export type Verdict = 'verified' | 'failed' | 'not-determined';
+
+export const VERDICT_LABEL: Record<Verdict, string> = {
+  verified: 'VERIFIED',
+  failed: 'FAILED',
+  'not-determined': 'NOT DETERMINED',
+};
+
 export type FixRecordVerification = {
   schemaVersion?: number;
+  /**
+   * Present from CLI 0.29.0 on. Older CLIs emit only `record.verdict.verified`,
+   * which cannot say "nothing was determined", so a reader of an old record
+   * falls back to the two-state reading rather than inventing a third state.
+   */
+  verdict?: Verdict;
   path: string;
   ok: boolean;
   reasons: string[];
@@ -85,12 +104,24 @@ export function runFixRecordVerification(input: {
   });
 }
 
+/**
+ * The verdict to show for a record, from the CLI when it said one.
+ *
+ * A record that did not re-derive is reported as `failed`: whatever its stored
+ * verdict claims, nothing in it can be attributed to the repair.
+ */
+export function fixRecordVerdictOf(value: FixRecordVerification): Verdict {
+  if (!value.record) return 'failed';
+  if (!value.ok) return 'failed';
+  return value.verdict ?? (value.record.verdict.verified ? 'verified' : 'failed');
+}
+
 export function renderFixRecordVerification(value: FixRecordVerification): string {
   if (!value.record) {
     return `Dvalin fix record: INVALID\n${value.reasons.map(reason => `Reason: ${reason}`).join('\n')}`;
   }
   const integrity = value.ok ? 'integrity verified' : 'integrity failed';
-  const verdict = value.record.verdict.verified ? 'VERIFIED' : 'NOT VERIFIED';
+  const verdict = VERDICT_LABEL[fixRecordVerdictOf(value)];
   return [
     `Dvalin fix record ${value.record.recordHash.slice(0, 12)} · ${verdict} · ${integrity}`,
     `Assurance: ${value.record.assurance}`,

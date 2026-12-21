@@ -241,7 +241,17 @@ They live in `src/core/exitCodes.ts`; nothing should write a bare number.
 | 2 | the invocation was wrong | bad flag, missing argument, unknown session, unreadable input file |
 | 3 | org policy said no | `PolicyViolationError` — denied provider, model, mode, tool, command, or path |
 | 4 | timeout or interrupt | wall-clock limit, SIGINT, aborted run |
-| 5 | it ran correctly and the answer was no | findings at or above `--fail-on`, an Evidence Pack that did not verify, a broken audit chain, an invalid policy |
+| 5 | it ran correctly and the answer was no | findings at or above `--fail-on`, an Evidence Pack that did not verify, a broken audit chain, an invalid policy, a fix record whose verdict is `failed` |
+| 6 | it ran correctly and there was no answer to give | a verdict of `not-determined`: a refereed change that declared nothing checkable, a repair no runnable check could weigh |
+
+**6 exists for the same reason 5 does.** `security referee`, `security
+reverify` and `security verify-fix` answer in three states — `verified`,
+`failed`, `not-determined` (see `src/security/verdict.ts`) — and the third used
+to exit 0, so a pipeline that ran the referee and merged when it exited 0
+merged on the strength of a run that judged nothing. A workflow that wants those through treats 6 as a
+pass, which is then a decision someone made rather than one the exit code made
+for them. The Action's own gate does exactly that for a bot PR that declared no
+advisory, and blocks when a declared repair could not be weighed.
 
 **5 exists so a pipeline can tell three different things apart.** "We found
 security problems", "the scanner crashed", and "you typed the flag wrong" are

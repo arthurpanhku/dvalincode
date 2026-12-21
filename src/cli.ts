@@ -24,6 +24,7 @@ import { registerMcpServeCommand } from './commands/mcpServe.js';
 import { registerMcpInstallCommand } from './commands/mcpInstall.js';
 import { registerAgentsCommand } from './commands/agents.js';
 import { registerSecurityCommand } from './commands/security.js';
+import { registerVerifyPrCommand } from './commands/verifyPr.js';
 import { createDefaultToolRegistry } from './tools/registry.js';
 
 export function buildProgram(): Command {
@@ -35,6 +36,7 @@ export function buildProgram(): Command {
     .description('Local-first coding agent — terminal UI by default, `serve` for the web GUI')
     .version(VERSION);
 
+  registerVerifyPrCommand(program);
   registerScanCommand(program);
   registerDvalinCommand(program);
   registerSecurityCommand(program);
