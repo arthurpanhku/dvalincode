@@ -22,9 +22,31 @@ itself, and reads the exit codes. No model has a say in the verdict, least of
 all the one that wrote the fix. You get a **Verified Fix Record**: a small JSON
 file anyone can re-check offline.
 
+Point it at the change and ask the only question that matters:
+
 ```sh
-npx dvalincode security scan .    # 30 seconds: no install, no account, no API key
+npx dvalincode verify-pr    # no install, no account, no API key, no configuration
 ```
+
+It works out what it is judging — the base the change was cut from, the
+advisories the change claims to repair, who wrote it — then confirms those
+findings were really there, re-scans the fixed code, runs your project's checks,
+looks for the change silencing a scanner instead of fixing it, and answers in
+one word:
+
+```
+✅ DVALIN VERDICT: VERIFIED
+   The repair held up here. Merge on the evidence below, not on this word alone.
+
+   base: main @ 737645e33900 (merge base) · found via default-branch
+   head: fix/eval @ 560bf5ba1055
+   executor: dependabot (github-actions-event, recorded and not consulted)
+   claim read from: pull request body (workflow event)
+```
+
+In a workflow it needs no inputs at all: it reads the pull request from the
+event GitHub already wrote ([example →](docs/examples/dvalin-verify-pr.yml)).
+Everything below is the same machinery with the pieces named by hand.
 
 ## The loop it ends
 
@@ -98,6 +120,23 @@ Fix record 2c9d71ac03e0 · VERIFIED · scan-and-checks
   ✓ test: npm run test (exit 0)
   audit: run verify-36509f42 @ 414644c75af0
 ```
+
+### Three answers, one vocabulary
+
+Every surface — the CLI, the MCP tools your agent calls, the GitHub Action's
+outputs, the desktop app — answers in the same three words, with the same exit
+codes:
+
+| | exit | when |
+| --- | :---: | --- |
+| **VERIFIED** | 0 | the findings were there, a re-scan no longer reports them, the checks Dvalin ran passed, and nothing looks like evasion |
+| **FAILED** | 5 | a target remains, the change introduced one, a check failed, the change hid a finding, or a claim it made about itself was false |
+| **NOT DETERMINED** | 6 | there was nothing checkable to judge, or what would have judged it could not run |
+
+The third one is the point. "No problem was found" and "the repair was shown to
+work" are different sentences, and a tool that spells them the same way is
+worse than no tool. A record that names no target never reads VERIFIED,
+whatever its own evidence says about regressions.
 
 ### What "verified" means, and what it doesn't
 

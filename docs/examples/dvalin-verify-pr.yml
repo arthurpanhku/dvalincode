@@ -1,0 +1,89 @@
+# Ask one question about every pull request — copy this into .github/workflows/.
+#
+# `verify-pr` is the front door: it needs no inputs, because everything it needs
+# is already in the workflow event GitHub wrote. It finds the base the change
+# was cut from, reads what the change declares about itself, confirms those
+# findings were really on the base, re-scans the head, runs your project's own
+# checks under the policy at the base commit, looks for the change silencing a
+# scanner instead of fixing it, and issues a Verified Fix Record.
+#
+# The verdict is one of three words, and the exit code says which:
+#
+#   0  VERIFIED        the declared repair held up here
+#   5  FAILED          something concrete did not hold up — block the merge
+#   6  NOT DETERMINED  nothing checkable was claimed, or nothing could weigh it
+#   2  (not a verdict) the comparison could not be set up; the message says what
+#                      is missing and the one thing that would fix it
+#
+# This job blocks on 5 and reports on 6, which is the right default for a
+# repository where most pull requests declare no advisory at all. Flip the
+# `continue-on-error` below if you would rather hold those too.
+#
+# No API key, no model, no account.
+
+name: Verify security fixes
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write   # only for the comment step
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # The base commit has to be reachable, or there is nothing to compare
+          # against and the run exits 2 saying exactly that.
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # The project's own checks run on the runner, so its dependencies have to
+      # be here. Replace with whatever your project needs.
+      - run: npm ci
+
+      - name: Dvalin verdict
+        id: verdict
+        run: |
+          set +e
+          npx -y dvalincode verify-pr \
+            --record dvalin-fix-record.json \
+            --json > dvalin-verify-pr.json
+          code=$?
+          set -e
+          node -e '
+            const r = require("./dvalin-verify-pr.json");
+            const verdict = r.verdict ?? "unresolved";
+            console.log(`::notice::Dvalin verdict: ${verdict.toUpperCase()}`);
+            require("fs").appendFileSync(process.env.GITHUB_OUTPUT, `verdict=${verdict}\n`);
+            if (!r.resolved) console.log(`::error::${r.reason}\n${r.remedy}`);
+          '
+          exit $code
+        # 6 (NOT DETERMINED) is not a failure for most pull requests; 5 and 2
+        # are. The gate below turns that into the job's result.
+        continue-on-error: true
+
+      # The evidence travels even when the verdict does not pass.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dvalin-fix-record
+          path: |
+            dvalin-fix-record.json
+            dvalin-verify-pr.json
+          if-no-files-found: ignore
+
+      - name: Block on a failed verdict
+        if: always()
+        run: |
+          case "${{ steps.verdict.outputs.verdict }}" in
+            verified)       echo "Verified.";;
+            not-determined) echo "::warning::Nothing about a repair was established. Merge on review.";;
+            *)              echo "::error::Do not merge on this evidence."; exit 1;;
+          esac
