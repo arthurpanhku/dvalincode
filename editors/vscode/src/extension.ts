@@ -10,7 +10,7 @@ import {
   type EditorFinding,
 } from './findings.js';
 import { runScan } from './scan.js';
-import { renderFixRecordVerification, runFixRecordVerification } from './verification.js';
+import { fixRecordVerdictOf, renderFixRecordVerification, runFixRecordVerification } from './verification.js';
 
 const SOURCE = 'Dvalin';
 
@@ -167,7 +167,7 @@ async function verifyFixRecord(folder?: vscode.WorkspaceFolder): Promise<void> {
   }
 
   const report = renderFixRecordVerification(outcome.verification);
-  const verified = outcome.verification.ok && outcome.verification.record?.verdict.verified === true;
+  const verified = fixRecordVerdictOf(outcome.verification) === 'verified';
   status.text = verified ? '$(verified-filled) Dvalin proof' : '$(warning) Dvalin proof';
   status.tooltip = report;
   status.backgroundColor = verified ? undefined : new vscode.ThemeColor('statusBarItem.warningBackground');
@@ -175,7 +175,11 @@ async function verifyFixRecord(folder?: vscode.WorkspaceFolder): Promise<void> {
   verificationOutput.appendLine(report);
   verificationOutput.show(true);
   if (verified) vscode.window.showInformationMessage(`Dvalin: fix record ${outcome.verification.record!.recordHash.slice(0, 12)} verified offline.`);
-  else vscode.window.showWarningMessage('Dvalin: this fix record does not attest to a verified repair. See the verification output.');
+  else if (fixRecordVerdictOf(outcome.verification) === 'not-determined') {
+    vscode.window.showWarningMessage('Dvalin: this fix record establishes nothing about the repair (NOT DETERMINED). See the verification output.');
+  } else {
+    vscode.window.showWarningMessage('Dvalin: this fix record does not attest to a verified repair (FAILED). See the verification output.');
+  }
 }
 
 /**

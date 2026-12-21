@@ -8,7 +8,8 @@ import {
   type SecurityCoverage,
   type SecurityCoverageStatus,
 } from '../security/contracts.js';
-import type { VerifiedFixRecord } from '../security/fixRecord.js';
+import { fixRecordVerdict, type VerifiedFixRecord } from '../security/fixRecord.js';
+import type { Verdict } from '../security/verdict.js';
 import { defaultFixRecordDir, listFixRecords } from '../security/fixRecordStore.js';
 
 /**
@@ -42,6 +43,8 @@ export type HarnessFixRecordRef = {
   /** Who edited the code. Recorded here as it is in the record: never consulted. */
   executor: string;
   assurance: VerifiedFixRecord['assurance'];
+  /** The three-state verdict every surface shares; see `security/verdict.ts`. */
+  verdict: Verdict;
   verified: boolean;
   coverage: { before: SecurityCoverageStatus; after: SecurityCoverageStatus };
 };
@@ -147,6 +150,7 @@ export function createVerificationCollector(
         path: path.join(dir, `${record.recordHash}.json`),
         executor: record.executor,
         assurance: record.assurance,
+        verdict: fixRecordVerdict(record),
         verified: record.verdict.verified,
         coverage: { before: record.before.coverage.status, after: record.after.coverage.status },
       }));

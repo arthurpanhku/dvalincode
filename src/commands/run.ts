@@ -4,6 +4,7 @@ import path from 'node:path';
 import type { Command } from 'commander';
 
 import type { AgentEvent } from '../agent/types.js';
+import { VERDICT_LABEL } from '../security/verdict.js';
 import type { AgentMode, CodePermissionMode } from '../agent/modes.js';
 import { fingerprint } from '../audit/minimize.js';
 import { redactToolText } from '../core/redactSecrets.js';
@@ -318,7 +319,7 @@ function writeVerificationLines(verification: HarnessRunResult['verification'], 
   }
   for (const record of verification.fixRecords) {
     io.stdout.write(
-      `📄 Fix record ${record.recordHash.slice(0, 12)} (${record.verified ? 'verified' : 'not verified'}, ${record.assurance}) — \`dvalincode security verify-fix ${record.path}\`\n`,
+      `📄 Fix record ${record.recordHash.slice(0, 12)} (${VERDICT_LABEL[record.verdict]}, ${record.assurance}) — \`dvalincode security verify-fix ${record.path}\`\n`,
     );
   }
 }

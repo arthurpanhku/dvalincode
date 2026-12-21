@@ -31,12 +31,26 @@ directory. If the MCP server is absent, use the local CLI fallback below.
 6. Call `dvalin_verify_findings` with the workflow ID. This re-scans
    and runs the repository's configured checks before issuing a Verified Fix
    Record.
-7. Report success only when the returned gate passes. Include coverage,
-   remaining findings, check outcomes, and the fix-record hash.
+7. Read the `verdict` field. It is one of three values, and only one of them
+   lets you call the repair done:
+   - `verified` — report success. Include coverage, remaining findings, check
+     outcomes, and the fix-record hash.
+   - `failed` — something concrete did not hold up. Fix what the reasons name
+     and verify again. Do not report the repair as complete.
+   - `not-determined` — nothing was established either way, usually because no
+     check could run or the scan did not cover the question. Tell the user
+     which evidence is missing. Never present this as a clean result, and
+     never restate it as "no problems found".
+
+Never change a verification command, a test, a scanner configuration or an
+ignore file in order to move a verdict. The verdict is reached from what Dvalin
+observed, and editing what it observes is the one thing that makes it worthless.
 
 Use `dvalin_verify_fix` when the user provides an existing fix record. It
 recomputes the record hash and verdict offline; it does not read the workspace
-or use the network.
+or use the network. It answers two questions: `ok` says whether the record
+re-derived, and `verdict` says what its evidence shows about the repair — a
+record can re-derive perfectly and still carry a `failed` verdict.
 
 If MCP is unavailable, use the local fallback:
 

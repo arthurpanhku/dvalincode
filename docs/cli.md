@@ -94,6 +94,68 @@ Your config and sessions live in `~/.dvalincode/`, shared with `dvalincode serve
 
 ---
 
+## ⚖️ Can I merge this? — `verify-pr`
+
+One command, no flags, and the only question most people arrive with:
+
+```sh
+npx dvalincode verify-pr
+# After installing the package: dvalin verify-pr
+```
+
+It works out what it is judging before it judges anything:
+
+- **the base** — the pull request's base from the workflow event in CI, else
+  from `gh` if it is installed and signed in, else the branch this one tracks,
+  else the default branch. It uses the **merge base**, not the base branch's
+  tip, so a change is never charged for what somebody else landed on main after
+  it was cut.
+- **the claim** — the pull request body in CI or via `gh`, else this branch's
+  commit messages. A bot's body is a template and is read whole; anything a
+  person may have written is read for `Dvalin-Declares:` trailers only, because
+  prose that *explains* an advisory is indistinguishable from prose that
+  *claims* to have repaired one.
+- **who wrote it** — from the pull request author. A known bot login maps to
+  that executor; anything else counts as a person. It is recorded, and it is
+  never consulted for the verdict.
+
+Then it runs the referee: base scanned, head scanned, your project's checks run
+under the **base commit's** policy, evasion looked for, and a Verified Fix
+Record issued. Every one of those decisions is printed above the evidence, so a
+verdict reached against the wrong base is visible rather than silent.
+
+```
+✅ DVALIN VERDICT: VERIFIED
+   The repair held up here. Merge on the evidence below, not on this word alone.
+
+   base: main @ 737645e33900 (merge base) · found via default-branch
+   head: fix/eval @ 560bf5ba1055
+   executor: dependabot (github-actions-event, recorded and not consulted)
+   claim read from: pull request body (workflow event)
+```
+
+`--base`, `--claims-from`, `--declare`, `--executor`, `--scanners`, `--fail-on`
+and `--record` override any piece of that; `--json` prints the context it found
+beside the full report. When it cannot set the comparison up at all it says
+which piece is missing and the one thing that would fix it, and exits **2** —
+not 6 — so a workflow that deliberately tolerates `NOT DETERMINED` does not also
+tolerate a job that has been misconfigured since the day it was added:
+
+```
+dvalincode: The base revision origin/main is not in this checkout.
+  → Fetch it — `git fetch origin` locally, or `fetch-depth: 0` on
+    actions/checkout in CI — or name one that is present with --base.
+```
+
+[Workflow example →](./examples/dvalin-verify-pr.yml)
+
+`verify-pr` is the front door; everything under `security` is the same
+machinery with each piece named by hand. The verdict is reached by the same
+`referee` code either way, so a local answer and a CI answer are the same
+answer.
+
+---
+
 ## ⏱️ 30 seconds, no install, no API key
 
 ```sh
@@ -341,7 +403,7 @@ runner, and sign what the runner observed.
 A repair that regressed says so in the same place, and fails the job with it:
 
 ```
-❌ 916e2eeaf065 · NOT VERIFIED · scan-and-checks
+❌ 916e2eeaf065 · FAILED · scan-and-checks
 - introduced: 1 finding(s) the first scan did not report (gate high/new)
   - critical dvalin/sql-injection — src/db.ts:31
 - outcome: regressed
@@ -427,18 +489,31 @@ Everything that decides the outcome is observed on the runner, exactly as with
 `reverify`: base scanned, head scanned, checks run under the base commit's
 policy, a fresh record issued from what was seen.
 
-There are three outcomes, and the third is why this is worth having:
+There are three outcomes, and the third is why this is worth having. They are
+the same three every Dvalin surface reports — `security verify-fix`, `security
+reverify`, the MCP tools, the Action's outputs, the desktop app — with the same
+words and the same exit codes:
 
-| | what it means | the job |
-| --- | --- | --- |
-| **CONFIRMED** | the declared findings were on base, are gone on head, nothing was introduced, the checks passed | passes |
-| **NOT CONFIRMED** | something the change declared did not hold up here — the finding was never on base, is still there, or the checks fail | **fails** |
-| **NOT DETERMINED** | the change declared nothing checkable, so nothing about a repair was shown | passes, and says so |
+| | exit | what it means | the job |
+| --- | :---: | --- | --- |
+| **VERIFIED** | 0 | the declared findings were on base, are gone on head, nothing was introduced, the checks passed, and nothing looks like evasion | passes |
+| **FAILED** | 5 | something concrete did not hold up — the finding was never on base, is still there, the change introduced one, a check failed, or the claim was false | **fails** |
+| **NOT DETERMINED** | 6 | there was nothing checkable to judge, or what would have judged it could not run | passes for a change that declared nothing; **fails** when a declared repair could not be weighed |
 
 A bot PR that names no advisory is not a failure — blocking those would make
 this unusable, and nobody would keep the job. It is simply not evidence of a
 repair, and the summary says `NOT DETERMINED` rather than borrowing the word
-that means it was checked.
+that means it was checked. A change that *did* declare a repair and could not
+be weighed here — an engine that never completed, a target unknown on head — is
+a different event, and the job fails on it: the workflow asked a question that
+went unanswered.
+
+`referee-verdict`, `fix-record-verdict` and `reverify-verdict` are the action
+outputs to branch on. The older booleans (`referee-confirmed` beside
+`referee-determined`, `fix-record-verified`) still work and are kept for
+workflows that read them, but two booleans cannot say three things: `confirmed:
+true, determined: false` is a change that claimed nothing, and reading only the
+first is how that came to look like a passing fix.
 
 Only the change's own voice counts. A Dependabot body embeds the upstream
 project's release notes, and those name the advisories *upstream* fixed —
@@ -462,7 +537,7 @@ Dvalin-Declares: GHSA-27r3-jxmh-p828, CVE-2026-111997, rule:dvalin/eval
 Nobody writes that line by accident, which is what makes reading it a fact
 rather than a guess about intent — and unlike ignoring the body altogether, it
 leaves a person a way to actually make a claim, so a hand-written fix can reach
-`CONFIRMED` instead of only ever `NOT DETERMINED`. The line is still just a
+`VERIFIED` instead of only ever `NOT DETERMINED`. The line is still just a
 claim: it selects which of the base commit's findings the change is judged on,
 and decides nothing. A trailer quoted from somewhere else is dropped like any
 other quoted text, and `--declare` on the command line does the same job when

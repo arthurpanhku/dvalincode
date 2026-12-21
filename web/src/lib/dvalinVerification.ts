@@ -44,6 +44,8 @@ export function dvalinVerificationSummary(input: {
   }
   if (input.fixRecordVerification && !input.fixRecordVerification.ok) {
     notices.push('The attached Verified Fix Record failed offline integrity verification.');
+  } else if (input.fixRecordVerification?.verdict === 'not-determined') {
+    notices.push('The attached Verified Fix Record is intact, and establishes nothing about whether the repair worked.');
   } else if (input.fixRecordVerification?.record && !input.fixRecordVerification.record.verdict.verified) {
     notices.push('The attached Verified Fix Record is intact, but its recorded repair verdict is not verified.');
   }

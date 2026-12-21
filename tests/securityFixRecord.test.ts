@@ -134,12 +134,26 @@ describe('fix record hashing', () => {
       expect(renderFixRecordVerification(tampered)).toContain('did not re-derive');
       expect(renderFixRecordVerification(tampered)).toContain('recordHash mismatch');
 
-      const notVerifiedRecord = buildFixRecord(input({ checks: [] }));
-      writeFileSync(path.join(directory, 'not-verified.json'), JSON.stringify(notVerifiedRecord));
-      const notVerified = await verifyFixRecordFile('not-verified.json', directory);
-      expect(notVerified.ok).toBe(true);
-      expect(renderFixRecordVerification(notVerified)).toContain('NOT VERIFIED verdict and caveats are intact');
-      expect(renderFixRecordVerification(notVerified)).not.toContain('checks were observed to pass');
+      // A project whose checks could not run has established nothing, which is
+      // the third state and not the same sentence as a repair that failed.
+      const notDeterminedRecord = buildFixRecord(input({ checks: [] }));
+      writeFileSync(path.join(directory, 'not-determined.json'), JSON.stringify(notDeterminedRecord));
+      const notDetermined = await verifyFixRecordFile('not-determined.json', directory);
+      expect(notDetermined.ok).toBe(true);
+      expect(renderFixRecordVerification(notDetermined)).toContain('NOT DETERMINED verdict and caveats are intact');
+      expect(renderFixRecordVerification(notDetermined)).toContain('nothing here establishes whether the repair worked');
+      expect(renderFixRecordVerification(notDetermined)).not.toContain('checks were observed to pass');
+
+      // A check that ran and failed is a finding about the repair, not an
+      // absence of evidence, so it gets the other word.
+      const failedRecord = buildFixRecord(input({
+        checks: [{ kind: 'test', command: 'npm run test', exitCode: 1, passed: false, durationMs: 10 }],
+      }));
+      writeFileSync(path.join(directory, 'failed.json'), JSON.stringify(failedRecord));
+      const failed = await verifyFixRecordFile('failed.json', directory);
+      expect(failed.ok).toBe(true);
+      expect(renderFixRecordVerification(failed)).toContain('FAILED verdict and caveats are intact');
+      expect(renderFixRecordVerification(failed)).not.toContain('NOT DETERMINED');
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }

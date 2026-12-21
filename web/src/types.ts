@@ -294,9 +294,20 @@ export type DvalinVerifiedFixRecord = {
   recordHash: string;
 };
 
+/** The three-state verdict; canonical definition in `src/security/verdict.ts`. */
+export type DvalinVerdict = 'verified' | 'failed' | 'not-determined';
+
+export const DVALIN_VERDICT_LABEL: Record<DvalinVerdict, string> = {
+  verified: 'Verified repair',
+  failed: 'Repair failed',
+  'not-determined': 'Not determined',
+};
+
 export type DvalinFixRecordVerification = {
   ok: boolean;
   reasons: string[];
+  /** Absent only when talking to a server older than 0.29.0. */
+  verdict?: DvalinVerdict;
   record: DvalinVerifiedFixRecord | null;
 };
 
