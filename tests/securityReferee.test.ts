@@ -321,7 +321,8 @@ describe('refereeing a change that issued no record', () => {
     expect(report.record.executor).toBe('copilot');
     expect(verifyFixRecord(report.record).ok).toBe(true);
     expect(report.determined).toBe(true);
-    expect(renderReverification(report)).toContain('· CONFIRMED');
+    expect(renderReverification(report)).toContain('· VERIFIED');
+    expect(report.verdict).toBe('verified');
   });
 
   it('refuses to credit an identifier the base commit never had', async () => {
@@ -365,7 +366,10 @@ describe('refereeing a change that issued no record', () => {
     expect(report.targets).toMatchObject({ claimed: 0, reproduced: 0 });
     // The headline a reviewer skims must not say CONFIRMED.
     expect(renderReverification(report)).toContain('NOT DETERMINED');
-    expect(renderReverification(report)).not.toContain('· CONFIRMED');
+    // Not anywhere in the output, headline included: the fresh record names no
+    // target, so the line a reviewer skims must not carry the word either.
+    expect(renderReverification(report)).not.toContain('· VERIFIED');
+    expect(report.verdict).toBe('not-determined');
   });
 
   it('does not confirm a declared repair that left the finding in place', async () => {

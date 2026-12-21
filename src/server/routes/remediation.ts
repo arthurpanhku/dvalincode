@@ -12,7 +12,7 @@ import {
   listDvalinScanners,
   type DvalinScannerId,
 } from '../../remediation/scannerSuite.js';
-import { verifyFixRecord } from '../../security/fixRecord.js';
+import { fixRecordVerdict, verifyFixRecord } from '../../security/fixRecord.js';
 import { allowWorkspaceRoot, resolveAllowedCwd } from '../security.js';
 import { consumeScannerWorkspaceGrant, issueScannerWorkspaceGrant } from '../scannerWorkspaceGrants.js';
 
@@ -104,6 +104,12 @@ export function handleVerifyFixRequest(req: Request, res: Response): void {
   res.json({
     ok: verification.ok,
     reasons: verification.reasons,
+    // Derived on the server, so the web and desktop surfaces render the word
+    // the CLI would print rather than rebuilding it from `verdict.verified`
+    // and arriving at two states where there are three.
+    verdict: verification.record
+      ? verification.ok ? fixRecordVerdict(verification.record) : 'failed'
+      : 'failed',
     record: verification.record ?? null,
   });
 }

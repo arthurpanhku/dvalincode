@@ -3,7 +3,8 @@ import { constants } from 'node:fs';
 import path from 'node:path';
 import type { Command } from 'commander';
 import { EXIT, UsageError } from '../core/exitCodes.js';
-import { FIX_EXECUTORS, renderFixRecord, type FixExecutor } from '../security/fixRecord.js';
+import { FIX_EXECUTORS, fixRecordVerdict, renderFixRecord, type FixExecutor } from '../security/fixRecord.js';
+import { VERDICT_EXIT, VERDICT_LABEL, VERDICT_MERGE_ADVICE } from '../security/verdict.js';
 import { renderCoverage, renderSecurityGate } from '../security/render.js';
 import { renderFixRecordVerification, renderSignatureSummary, verifyFixRecordFile } from '../security/fixRecordFile.js';
 import {
@@ -357,19 +358,32 @@ export function registerSecuritySubcommands(parent: Command): void {
     .action(async (recordPath: string, options: VerifyFixOptions) => {
       const trustedKeys = resolveTrustedKeys(options.trustedKey);
       const check = await verifyFixRecordFile(recordPath, process.cwd(), { trustedKeys });
+      // Two questions, one exit code, in this order. Integrity first: a record
+      // that does not re-derive says nothing about the repair, and 5 is the
+      // answer "no". A record that does re-derive then answers with its own
+      // verdict — so `verify-fix rec.json && merge` can no longer merge on a
+      // record whose evidence says the repair failed or established nothing,
+      // which it used to do because both of those exited 0.
+      const verdict = check.record ? fixRecordVerdict(check.record) : undefined;
+      const exitCode = !check.record
+        ? EXIT.usageError
+        : check.ok ? VERDICT_EXIT[verdict!] : EXIT.gateNotMet;
       if (options.json) {
         // A machine caller gets an answer in every case, including this one;
         // the exit code, not the presence of output, carries the distinction.
-        console.log(JSON.stringify({ schemaVersion: SECURITY_SCHEMA_VERSION, ...check }, null, 2));
-        process.exitCode = check.record ? (check.ok ? EXIT.ok : EXIT.gateNotMet) : EXIT.usageError;
+        console.log(JSON.stringify({
+          schemaVersion: SECURITY_SCHEMA_VERSION,
+          ...(verdict ? { verdict } : {}),
+          ...check,
+        }, null, 2));
+        process.exitCode = exitCode;
         return;
       }
       // Pointing at the wrong file is a usage error; a real record that fails
       // to re-derive is a gate result. A pipeline has to tell those apart.
       if (!check.record) throw new UsageError(`Not a Dvalin fix record: ${check.path}`);
       console.log(renderFixRecordVerification(check));
-      // A record that does not re-derive is an answer, not a broken command.
-      if (!check.ok) process.exitCode = EXIT.gateNotMet;
+      process.exitCode = exitCode;
     });
 
   parent
@@ -484,7 +498,7 @@ export function registerSecuritySubcommands(parent: Command): void {
       }
       if (options.json) console.log(JSON.stringify(report, null, 2));
       else console.log(renderReverification(report));
-      if (!report.ok) process.exitCode = EXIT.gateNotMet;
+      process.exitCode = VERDICT_EXIT[report.verdict];
     });
 
   parent
@@ -555,7 +569,7 @@ export function registerSecuritySubcommands(parent: Command): void {
       }
       if (options.json) console.log(JSON.stringify(report, null, 2));
       else console.log(renderReverification(report));
-      if (!report.ok) process.exitCode = EXIT.gateNotMet;
+      process.exitCode = VERDICT_EXIT[report.verdict];
     });
 
   parent
@@ -787,7 +801,8 @@ export function renderSecurityExecution(execution: ExecutedSecurityScan, limit: 
   return lines.join('\n');
 }
 
-function parseThreshold(value: string): SecurityThreshold {
+/** Shared with `verify-pr`, which takes the same flag and must reject it the same way. */
+export function parseThreshold(value: string): SecurityThreshold {
   if (['critical', 'high', 'medium', 'low', 'none'].includes(value)) return value as SecurityThreshold;
   throw new UsageError('--fail-on must be one of critical, high, medium, low, none.');
 }
@@ -797,7 +812,8 @@ function parseCiOption(value: string): CiProvider | 'auto' | 'none' {
   throw new UsageError(`--ci must be one of auto, ${CI_PROVIDERS.join(', ')}, none.`);
 }
 
-function positiveInteger(value: string, label: string): number {
+/** Shared with `verify-pr`, for the same reason `parseThreshold` is. */
+export function positiveInteger(value: string, label: string): number {
   const parsed = Number(value);
   if (!Number.isInteger(parsed) || parsed <= 0) throw new UsageError(`${label} must be a positive integer.`);
   return parsed;
@@ -823,21 +839,35 @@ function collectRepeatable(value: string, previous: string[]): string[] {
   return [...previous, value];
 }
 
-export function renderReverification(report: ReverificationReport): string {
+export type ReverificationRenderOptions = {
+  /**
+   * Whether to print the merge recommendation.
+   *
+   * `verify-pr` composes this report under a header that already carries it,
+   * and a recommendation printed twice reads as two recommendations.
+   */
+  advice?: boolean;
+};
+
+export function renderReverification(report: ReverificationReport, options: ReverificationRenderOptions = {}): string {
   const claimed = report.claimed;
   // Three states, not two. A run that had nothing to look for has confirmed
-  // nothing, and must not borrow the word that means it did.
-  const verdict = !report.ok ? 'NOT CONFIRMED' : report.determined ? 'CONFIRMED' : 'NOT DETERMINED';
+  // nothing, and must not borrow the word that means it did. Which of the
+  // three this is was decided where the evidence was; this only spells it.
+  const verdict = VERDICT_LABEL[report.verdict];
   const lines = claimed.kind === 'record'
     ? [
         `Reverification of ${claimed.recordHash.slice(0, 12)} · ${verdict}`,
       ]
     : [
-        `Referee of a ${claimed.executor} claim · ${verdict}`,
+        // "a unknown fix" turned up in a real comment; the executors are a
+        // closed set, so a vowel test settles it.
+        `Referee of ${/^[aeiou]/i.test(claimed.executor) ? 'an' : 'a'} ${claimed.executor} claim · ${verdict}`,
         `  declared: ${claimed.declaredIds.length ? claimed.declaredIds.join(', ') : 'nothing'} (from ${claimed.origin} · ${claimed.sourceHash.slice(0, 12)})`,
         `  matched on base: ${claimed.matched.length}/${claimed.declaredIds.length}${claimed.unmatched.length ? ` · unmatched: ${claimed.unmatched.join(', ')}` : ''}`,
       ];
   lines.push(
+    ...(options.advice === false ? [] : [`  ${VERDICT_MERGE_ADVICE[report.verdict]}`]),
     `  base: ${report.base.ref} @ ${report.base.commit.slice(0, 12)} (policy: ${report.base.policy === 'base' ? 'dvalin.security.json at base' : 'defaults'})`,
     `  head: ${report.head.commit ? report.head.commit.slice(0, 12) : 'working tree'}`,
     `  targets: ${report.targets.claimed} claimed · ${report.targets.reproduced} reproduced on base`,
@@ -847,7 +877,13 @@ export function renderReverification(report: ReverificationReport): string {
   if (claimed.kind === 'record') {
     lines.push(renderSignatureSummary(claimed.signatures).replace(/^/, 'Claimed record: '));
   }
-  if (report.reasons.length) lines.push('', 'Why not confirmed:', ...report.reasons.map(reason => `  ✗ ${reason}`));
+  if (report.reasons.length) {
+    lines.push(
+      '',
+      report.verdict === 'not-determined' ? 'What this run could not determine:' : 'Why it failed:',
+      ...report.reasons.map(reason => `  ✗ ${reason}`),
+    );
+  }
   if (report.notes.length) lines.push('', 'Notes:', ...report.notes.map(note => `  · ${note}`));
   lines.push('', claimed.kind === 'record'
     ? 'The fresh record was issued from what this run observed; the claimed record contributed only its targets and executor.'

@@ -14,11 +14,14 @@
 #   * runs your project's own checks, under the policy at the base commit;
 #   * issues a Verified Fix Record anyone can re-derive offline.
 #
-# Three outcomes, and the third is the point. CONFIRMED: the declared findings
-# were there and are gone, nothing was introduced, checks pass. NOT CONFIRMED:
+# Three outcomes, and the third is the point. VERIFIED: the declared findings
+# were there and are gone, nothing was introduced, checks pass. FAILED:
 # something it declared did not hold up — the job fails. NOT DETERMINED: the PR
 # declared nothing checkable, so nothing about a repair was shown; the job does
-# not fail, and does not pretend the fix is good either.
+# not fail, and does not pretend the fix is good either. A PR that declared a
+# repair which could not be weighed here — an engine that never completed — is
+# the one NOT DETERMINED that does fail, because the job asked a question and
+# got no answer.
 #
 # No API key, no model, no account.
 

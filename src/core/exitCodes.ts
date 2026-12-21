@@ -25,6 +25,18 @@ export const EXIT = {
    * "we found something" apart from "the tool broke" and "you typed it wrong".
    */
   gateNotMet: 5,
+  /**
+   * The command ran correctly and there was no answer to give: nothing
+   * checkable was claimed, or what would have judged it could not run.
+   *
+   * Distinct from 0 and from 5 for the same reason 5 is distinct from 1 and 2.
+   * "The repair was shown to work", "the repair failed" and "nothing about a
+   * repair was established" are three different events, and the third used to
+   * exit 0 — so a pipeline gating on `$? -eq 0` merged on the strength of a
+   * run that judged nothing. A workflow may still treat 6 as a pass; it then
+   * does so deliberately.
+   */
+  notDetermined: 6,
 } as const;
 
 export type ExitCode = (typeof EXIT)[keyof typeof EXIT];

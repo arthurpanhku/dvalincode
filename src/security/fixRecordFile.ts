@@ -2,11 +2,13 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { UsageError } from '../core/exitCodes.js';
 import {
+  fixRecordVerdict,
   renderFixRecord,
   verifyFixRecord,
   type FixRecordVerification,
   type FixRecordVerifyOptions,
 } from './fixRecord.js';
+import { VERDICT_LABEL } from './verdict.js';
 import type { FixRecordSignatureCheck } from './fixRecordSignature.js';
 
 export type FixRecordFileVerification = FixRecordVerification & { path: string };
@@ -31,9 +33,15 @@ export async function verifyFixRecordFile(
 export function renderFixRecordVerification(check: FixRecordVerification): string {
   if (!check.record) throw new UsageError('Not a Dvalin fix record.');
   if (check.ok) {
-    const meaning = check.record.verdict.verified
+    // Three readings, because the record has three verdicts. Collapsing the
+    // last two into "not verified" is what let a record that established
+    // nothing be read as a record that found nothing wrong.
+    const verdict = fixRecordVerdict(check.record);
+    const meaning = verdict === 'verified'
       ? 'It attests that these findings were gone and these checks were observed to pass. It is not a claim that the code is free of vulnerabilities.'
-      : 'Its NOT VERIFIED verdict and caveats are intact; this record does not attest that the repair passed verification.';
+      : verdict === 'not-determined'
+        ? `Its ${VERDICT_LABEL[verdict]} verdict and caveats are intact: nothing here establishes whether the repair worked, so this record is not evidence either way.`
+        : `Its ${VERDICT_LABEL[verdict]} verdict and caveats are intact; this record does not attest that the repair passed verification.`;
     return [
       renderFixRecord(check.record),
       '',

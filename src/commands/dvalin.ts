@@ -10,7 +10,8 @@ import { runProjectVerification } from '../remediation/verify.js';
 import { sha256 } from '../audit/hash.js';
 import { deriveCoverage, findingTargetFingerprint, securityProjectId, snapshotFinding, type SecurityCoverage, type SecurityThreshold } from '../security/contracts.js';
 import { renderCoverage } from '../security/render.js';
-import { FIX_EXECUTORS, buildFixRecord, renderFixRecord, type FixExecutor, type FixRecordEvasion } from '../security/fixRecord.js';
+import { FIX_EXECUTORS, buildFixRecord, fixRecordVerdict, renderFixRecord, type FixExecutor, type FixRecordEvasion } from '../security/fixRecord.js';
+import { VERDICT_LABEL, type Verdict } from '../security/verdict.js';
 import { guardedScan } from '../security/guardedScan.js';
 import type { SecurityCheckEvidence } from '../security/workflow.js';
 import { saveFixRecord } from '../security/fixRecordStore.js';
@@ -485,7 +486,12 @@ async function runAutomatedRemediation(input: {
   // place — does not pass here because an older gate happened to.
   if (!gate.passed || !record.verdict.verified) {
     const reasons = [...new Set([...gate.reasons, ...(record.verdict.verified ? [] : record.verdict.reasons)])];
-    throw new Error(`Dvalin verification gate failed: ${reasons.join('; ')}`);
+    // Named in the shared vocabulary, so a loop that stopped because nothing
+    // could be checked does not report the same word as one that stopped
+    // because the repair broke something. A gate the overall scan failed is a
+    // concrete negative whatever the record says about its own targets.
+    const verdict: Verdict = gate.passed ? fixRecordVerdict(record) : 'failed';
+    throw new Error(`Dvalin verification ${VERDICT_LABEL[verdict]}: ${reasons.join('; ')}`);
   }
   for (const remediationCase of cases) await updateRemediationCase(remediationCase.id, { status: 'verified' });
   console.log(`Verification passed · health ${after.score}/100 (${after.grade}) · ${after.findings.length} remaining finding(s)`);

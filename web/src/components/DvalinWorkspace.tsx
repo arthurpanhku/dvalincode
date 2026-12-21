@@ -19,8 +19,9 @@ import { dvalinEmptyFindingCopy, dvalinVerificationSummary, dvalinVerifyTurnStat
 import { nextScannerSelection } from '../lib/dvalinScanners.ts';
 import type {
   ChatTurnOutcome, DvalinFixRecordVerification, DvalinScanner, DvalinScannerId,
-  DvalinScanResult, RemediationCase, RemediationFinding,
+  DvalinScanResult, DvalinVerdict, RemediationCase, RemediationFinding,
 } from '../types.ts';
+import { DVALIN_VERDICT_LABEL } from '../types.ts';
 
 type Props = {
   cwd?: string;
@@ -383,24 +384,32 @@ export function DvalinWorkspace({ cwd, connected, sending, gitBranch, lastTurnOu
     fixRecordVerification,
   });
   const fixRecord = fixRecordVerification?.record ?? null;
-  const fixRecordVerified = Boolean(fixRecordVerification?.ok && fixRecord?.verdict.verified);
+  // The server says which of the three it is. The fallback is for an older
+  // server only, and reads a missing third state as the weaker of the two it
+  // can express rather than inventing one.
+  const fixRecordVerdict: DvalinVerdict | null = fixRecordVerification
+    ? fixRecordVerification.verdict ?? (fixRecordVerification.ok && fixRecord?.verdict.verified ? 'verified' : 'failed')
+    : null;
+  const fixRecordVerified = fixRecordVerdict === 'verified';
   const fixRecordRejected = Boolean(fixRecordVerification && !fixRecordVerification.ok);
   const fixRecordLabel = fixRecordBusy
     ? 'Verifying…'
     : fixRecordRejected
       ? 'Rejected'
-      : fixRecordVerification?.ok
-        ? fixRecord?.verdict.verified ? 'Verified' : 'Valid · not verified'
+      : fixRecordVerdict
+        ? DVALIN_VERDICT_LABEL[fixRecordVerdict]
         : 'Not attached';
   const fixRecordDetail = fixRecordBusy
     ? 'Re-deriving hash and verdict offline.'
     : fixRecordRejected
       ? fixRecordVerification?.reasons[0] ?? 'The record could not be verified.'
-      : fixRecordVerification?.ok
-        ? fixRecord?.verdict.verified
-          ? 'Integrity and recorded verdict re-derived.'
-          : 'Integrity is valid; the recorded repair did not pass.'
-        : 'Import a portable JSON record for offline verification.';
+      : fixRecordVerdict === 'verified'
+        ? 'Integrity and recorded verdict re-derived.'
+        : fixRecordVerdict === 'not-determined'
+          ? 'Integrity is valid, and the record establishes nothing about the repair.'
+          : fixRecordVerdict === 'failed'
+            ? 'Integrity is valid; the recorded repair did not pass.'
+            : 'Import a portable JSON record for offline verification.';
 
   return (
     <aside className="w-[420px] xl:w-[460px] flex-shrink-0 overflow-y-auto border-l border-border bg-bg" aria-label="Dvalin status">
@@ -491,7 +500,7 @@ export function DvalinWorkspace({ cwd, connected, sending, gitBranch, lastTurnOu
               </div>
               {fixRecord ? <>
                 <div className="mt-2 grid grid-cols-2 gap-1.5 text-[8px]">
-                  <div className="rounded-md bg-elevated/60 px-2 py-1.5"><span className="text-muted-fg">Verdict</span><div className={`mt-0.5 font-medium ${fixRecord.verdict.verified ? 'text-success-fg' : 'text-danger-fg'}`}>{fixRecord.verdict.verified ? 'Verified repair' : 'Not verified'}</div></div>
+                  <div className="rounded-md bg-elevated/60 px-2 py-1.5"><span className="text-muted-fg">Verdict</span><div className={`mt-0.5 font-medium ${fixRecordVerdict === 'verified' ? 'text-success-fg' : fixRecordVerdict === 'not-determined' ? 'text-warn-fg' : 'text-danger-fg'}`}>{fixRecordVerdict ? DVALIN_VERDICT_LABEL[fixRecordVerdict] : 'Not determined'}</div></div>
                   <div className="rounded-md bg-elevated/60 px-2 py-1.5"><span className="text-muted-fg">Executor</span><div className="mt-0.5 font-medium">{fixRecord.executor}</div></div>
                   <div className="rounded-md bg-elevated/60 px-2 py-1.5"><span className="text-muted-fg">Checks</span><div className="mt-0.5 font-medium">{fixRecord.checks.filter(check => check.passed).length}/{fixRecord.checks.length} passed</div></div>
                   <div className="rounded-md bg-elevated/60 px-2 py-1.5"><span className="text-muted-fg">Record hash</span><div className="mt-0.5 truncate font-mono" title={fixRecord.recordHash}>{fixRecord.recordHash.slice(0, 12)}…</div></div>

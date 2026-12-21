@@ -10,6 +10,7 @@ import {
   type SecurityThreshold,
 } from './contracts.js';
 import type { SecurityCheckEvidence } from './workflow.js';
+import { VERDICT_LABEL, verdictOf, type Verdict } from './verdict.js';
 import {
   checkFixRecordSignatures,
   type FixRecordSignature,
@@ -74,6 +75,21 @@ export type FixRecordGate = { threshold: SecurityThreshold; mode: SecurityGateMo
  */
 export const FIX_RECORD_OUTCOMES = ['verified', 'target-remains', 'regressed', 'evaded', 'unverifiable'] as const;
 export type FixRecordOutcome = typeof FIX_RECORD_OUTCOMES[number];
+
+/**
+ * What every verdict rule returns.
+ *
+ * `verified` and `reasons` are what the record stores and what its hash covers,
+ * so they are frozen per schema version. `verdict` is derived from the same
+ * flags and stored nowhere: it is how this judgement is spelled on every
+ * surface, and re-deriving it rather than recording it keeps a record from
+ * carrying a headline its own evidence does not support.
+ */
+export type FixVerdictEvaluation = {
+  verified: boolean;
+  reasons: string[];
+  verdict: Verdict;
+};
 
 /**
  * Reproduce-then-fix evidence. **Optional, informative, outside the verdict.**
@@ -230,19 +246,29 @@ export function evaluateFixVerdictV1(input: {
   remainingTargets: SecurityFindingSnapshot[];
   beforeCoverage: SecurityCoverage;
   afterCoverage: SecurityCoverage;
-}): { verified: boolean; reasons: string[] } {
+}): FixVerdictEvaluation {
   const reasons: string[] = [];
+  // Which *kind* of "not verified" this is, tracked as flags beside the prose
+  // so the three-state verdict never has to be read back out of a sentence.
+  // A target that is still there and a check that ran and failed are findings
+  // about the repair; a project whose checks could not run at all is an
+  // absence of evidence, and the two must not collapse into one word.
+  let concrete = false;
+  let undetermined = false;
 
   if (input.remainingTargets.length) {
+    concrete = true;
     reasons.push(`${input.remainingTargets.length} original finding target(s) still present after the re-scan`);
   }
   if (!input.checks.length) {
     // Matches the rule the verifier already applies: a project whose checks
     // cannot be run has not demonstrated anything, so it does not pass by default.
+    undetermined = true;
     reasons.push('no project check could be run, so the repair is unverifiable');
   }
   const failed = input.checks.filter(check => !check.passed);
   if (failed.length) {
+    concrete = true;
     reasons.push(`${failed.length} observed check(s) failed: ${failed.map(check => check.kind).join(', ')}`);
   }
 
@@ -257,7 +283,12 @@ export function evaluateFixVerdictV1(input: {
     caveats.push(`the original scan's coverage was ${input.beforeCoverage.status}`);
   }
 
-  return { verified: reasons.length === 0, reasons: [...reasons, ...caveats] };
+  const verified = reasons.length === 0;
+  return {
+    verified,
+    reasons: [...reasons, ...caveats],
+    verdict: verdictOf({ verified, failed: concrete, undetermined }),
+  };
 }
 
 /**
@@ -280,7 +311,7 @@ export function evaluateFixVerdictV2(input: {
   gate: FixRecordGate | undefined;
   beforeCoverage: SecurityCoverage;
   afterCoverage: SecurityCoverage;
-}): { verified: boolean; reasons: string[]; outcome: FixRecordOutcome } {
+}): FixVerdictEvaluation & { outcome: FixRecordOutcome } {
   const base = evaluateFixVerdictV1({
     checks: input.checks,
     remainingTargets: input.remainingTargets,
@@ -323,7 +354,19 @@ export function evaluateFixVerdictV2(input: {
         ? 'target-remains'
         : 'unverifiable';
 
-  return { verified, reasons: [...base.reasons, ...reasons], outcome };
+  return {
+    verified,
+    reasons: [...base.reasons, ...reasons],
+    outcome,
+    // `outcome` cannot stand in for this: `unverifiable` is where v2 puts both
+    // "the scan did not determine whether anything was introduced" and "a check
+    // ran and failed with no target left over", which are opposite answers.
+    verdict: verdictOf({
+      verified,
+      failed: regressed || base.verdict === 'failed',
+      undetermined: undetermined || base.verdict === 'not-determined',
+    }),
+  };
 }
 
 /**
@@ -339,7 +382,7 @@ export function evaluateFixVerdictV2(input: {
  */
 export function evaluateFixVerdictV3(input: Parameters<typeof evaluateFixVerdictV2>[0] & {
   evasion: FixRecordEvasion[] | null | undefined;
-}): { verified: boolean; reasons: string[]; outcome: FixRecordOutcome } {
+}): FixVerdictEvaluation & { outcome: FixRecordOutcome } {
   const base = evaluateFixVerdictV2(input);
   const reasons: string[] = [];
   let evaded = false;
@@ -359,7 +402,16 @@ export function evaluateFixVerdictV3(input: Parameters<typeof evaluateFixVerdict
       : evaded
         ? 'evaded'
         : base.outcome === 'verified' ? 'unverifiable' : base.outcome;
-  return { verified, reasons: [...base.reasons, ...reasons], outcome };
+  return {
+    verified,
+    reasons: [...base.reasons, ...reasons],
+    outcome,
+    verdict: verdictOf({
+      verified,
+      failed: evaded || base.verdict === 'failed',
+      undetermined: undetermined || base.verdict === 'not-determined',
+    }),
+  };
 }
 
 /**
@@ -370,7 +422,7 @@ export function evaluateFixVerdictV3(input: Parameters<typeof evaluateFixVerdict
  */
 export function deriveFixVerdict(
   record: Pick<VerifiedFixRecord, 'schema' | 'checks' | 'before' | 'after' | 'gate'>,
-): { verified: boolean; reasons: string[]; outcome?: FixRecordOutcome } {
+): FixVerdictEvaluation & { outcome?: FixRecordOutcome } {
   if (record.schema === FIX_RECORD_SCHEMA_V3) {
     return evaluateFixVerdictV3({
       checks: record.checks,
@@ -398,6 +450,30 @@ export function deriveFixVerdict(
     beforeCoverage: record.before.coverage,
     afterCoverage: record.after.coverage,
   });
+}
+
+/**
+ * The verdict a record's own evidence supports, in the vocabulary every
+ * surface uses.
+ *
+ * Re-derived rather than read off the record, for the same reason
+ * `verifyFixRecord` re-derives: a stored headline is whatever its issuer
+ * wrote, and this one is what the evidence says. The two disagreeing is itself
+ * a finding, which `verifyFixRecord` reports.
+ */
+export function fixRecordVerdict(
+  record: Pick<VerifiedFixRecord, 'schema' | 'checks' | 'before' | 'after' | 'gate'>,
+): Verdict {
+  const derived = deriveFixVerdict(record);
+  // A record that names no target claims no repair, so there is no repair for
+  // it to have verified. Its `verified: true` is honest under the frozen rules
+  // — nothing remained, nothing was introduced, the checks passed — and it is
+  // the strongest word in the vocabulary attached to the weakest evidence in
+  // it. A referee run that found nothing to look for printed exactly that: a
+  // NOT DETERMINED headline above a line reading `· VERIFIED ·`, which is the
+  // mixed message this vocabulary exists to delete.
+  if (!record.before.targets.length && derived.verdict !== 'failed') return 'not-determined';
+  return derived.verdict;
 }
 
 export function buildFixRecord(input: FixRecordInput): VerifiedFixRecord {
@@ -527,7 +603,7 @@ export function verifyFixRecord(value: unknown, options: FixRecordVerifyOptions 
 /** One-line summary for a terminal or a pull-request comment. */
 export function renderFixRecord(record: VerifiedFixRecord): string {
   const lines = [
-    `Fix record ${record.recordHash.slice(0, 12)} · ${record.verdict.verified ? 'VERIFIED' : 'NOT VERIFIED'} · ${record.assurance}`,
+    `Fix record ${record.recordHash.slice(0, 12)} · ${VERDICT_LABEL[fixRecordVerdict(record)]} · ${record.assurance}`,
     `  executor: ${record.executor} (recorded, not consulted)`,
     `  targets: ${record.before.targets.length} before · ${record.after.remainingTargets.length} remaining`,
     `  coverage: ${record.before.coverage.status} → ${record.after.coverage.status}`,

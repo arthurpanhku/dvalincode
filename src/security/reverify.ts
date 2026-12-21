@@ -24,10 +24,12 @@ import {
 import {
   FIX_EXECUTORS,
   buildFixRecord,
+  fixRecordVerdict,
   verifyFixRecord,
   type FixExecutor,
   type VerifiedFixRecord,
 } from './fixRecord.js';
+import { VERDICT_LABEL, verdictOf, type Verdict } from './verdict.js';
 import type { FixRecordSignatureCheck, TrustedKey } from './fixRecordSignature.js';
 import {
   recordExecutor,
@@ -93,6 +95,17 @@ export type ReverificationReport = {
    * says what it did not determine and no more.
    */
   determined: boolean;
+  /**
+   * The verdict, in the vocabulary every surface shares — the field to read.
+   *
+   * `ok` and `determined` are kept for the callers that already read them, but
+   * they are two halves of one answer and were combined differently on every
+   * surface that tried. This is the combination, made once: a claim that was
+   * false or a repair that demonstrably did not hold is `failed`, a run with
+   * nothing checkable to weigh is `not-determined`, and `verified` requires
+   * both that something was claimed and that it held up here.
+   */
+  verdict: Verdict;
   reasons: string[];
   /** Differences between what the claim said and what was observed here. Informational. */
   notes: string[];
@@ -232,6 +245,12 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
   const scan = input.runScan ?? runDvalinScanSuite;
   const reasons: string[] = [];
   const notes: string[] = [];
+  // Why `ok` is false, split the way the three-state verdict needs it. `ok`
+  // answers "did anything go wrong"; it cannot tell a claim that was false
+  // from a claim nothing here could weigh, and those are opposite answers to
+  // the only question a reviewer asks. Flags rather than prose, as elsewhere.
+  let claimFailed = false;
+  let claimUndetermined = false;
 
   // The base tree is a detached worktree, removed whatever happens. Scanning
   // it in place is what lets "this target existed" be observed rather than
@@ -315,6 +334,7 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
   if (selection) {
     reproduced.push(...selection.targets);
     for (const id of selection.unmatched) {
+      claimFailed = true;
       reasons.push(`declared ${id} names no finding on base ${baseCommit.slice(0, 12)}: it cannot be credited as repaired, whether the id is wrong, the advisory was never in this project, or no configured engine reports it`);
     }
   } else {
@@ -326,9 +346,16 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
   }
   for (const target of unreproduced) {
     const engine = target.scanner ?? scannerIdForSource(target.source);
-    reasons.push(engine && !baseCompleted.has(engine)
-      ? `claimed target ${target.ruleId} in ${target.path} could not be confirmed on base: ${engine} did not complete on this runner`
-      : `claimed target ${target.ruleId} in ${target.path} does not exist on base ${baseCommit.slice(0, 12)}; the record claims a repair of a finding the base did not have`);
+    // An engine that did not run leaves the claim unweighed; a base that
+    // demonstrably never had the finding makes the claim false. Same shape of
+    // reason, opposite verdicts.
+    if (engine && !baseCompleted.has(engine)) {
+      claimUndetermined = true;
+      reasons.push(`claimed target ${target.ruleId} in ${target.path} could not be confirmed on base: ${engine} did not complete on this runner`);
+    } else {
+      claimFailed = true;
+      reasons.push(`claimed target ${target.ruleId} in ${target.path} does not exist on base ${baseCommit.slice(0, 12)}; the record claims a repair of a finding the base did not have`);
+    }
   }
 
   // FV-22: a target whose engine did not run on head was not looked for, so
@@ -336,6 +363,7 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
   for (const target of reproduced) {
     const engine = target.scanner ?? scannerIdForSource(target.source);
     if (!engine || !headCompleted.has(engine)) {
+      claimUndetermined = true;
       reasons.push(`target ${target.ruleId} in ${target.path} is unknown on head: ${engine ?? 'its engine'} did not complete, so its absence is not evidence of a fix`);
     }
   }
@@ -454,16 +482,19 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
     reasons.push(`re-executed verification did not pass (${record.outcome ?? 'not verified'})`);
   }
   if (claimCheck && !claimCheck.ok) {
+    // A record that does not re-derive is a false claim about itself.
+    claimFailed = true;
     reasons.push(...claimCheck.reasons.map(reason => `claimed record: ${reason}`));
   }
   if (reproduction && claim?.reproduction?.status === 'reproduced' && reproduction.status !== 'confirmed') {
+    claimFailed = true;
     reasons.push(`the claimed reproduction was not confirmed here: ${reproduction.detail.join('; ')}`);
   } else if (reproduction?.status === 'confirmed') {
     notes.push(`reproduction confirmed here: ${reproduction.command} failed with the fix reverted and passed with it in place`);
   }
   if (claim) {
     if (claim.verdict.verified !== record.verdict.verified) {
-      notes.push(`the claimed record said ${claim.verdict.verified ? 'VERIFIED' : 'NOT VERIFIED'}; re-execution says ${record.verdict.verified ? 'VERIFIED' : 'NOT VERIFIED'}`);
+      notes.push(`the claimed record said ${VERDICT_LABEL[fixRecordVerdict(claim)]}; re-execution says ${VERDICT_LABEL[fixRecordVerdict(record)]}`);
     }
     const claimedCommands = claim.checks.map(check => check.command).sort();
     const observedCommands = checks.map(check => check.command).sort();
@@ -487,11 +518,23 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
       : 'this change declares no finding it repairs, so whether it repairs anything is NOT DETERMINED; this run says only what it observed about regressions and the checks');
   }
 
+  const determined = claimedTargetKeys.length > 0;
+  // The one word every surface renders, folded from the flags above rather
+  // than from `ok` and `determined` separately. Leaving a reader to combine
+  // two booleans is how `referee-confirmed: true` beside
+  // `referee-determined: false` came to mean "verified" on a dashboard.
+  const verdict: Verdict = verdictOf({
+    verified: reasons.length === 0 && determined && fixRecordVerdict(record) === 'verified',
+    failed: claimFailed || fixRecordVerdict(record) === 'failed',
+    undetermined: !determined || claimUndetermined || fixRecordVerdict(record) === 'not-determined',
+  });
+
   return {
     kind: REVERIFICATION_KIND,
     schemaVersion: 1,
     ok: reasons.length === 0,
-    determined: claimedTargetKeys.length > 0,
+    determined,
+    verdict,
     reasons,
     notes,
     claimed: claim
