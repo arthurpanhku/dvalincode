@@ -523,6 +523,7 @@ describe('Keenable web search', () => {
     expect(order({ provider: 'keenable', apiKey: 'saved' }, false, { TAVILY_API_KEY: 't', KEENABLE_API_KEY: 'k' }))
       .toEqual(['keenable', 'tavily']);
     expect(order(undefined, true, { DVALINCODE_KEENABLE_KEYLESS: 'yes' })).toEqual(['exa (free)']);
+    expect(order(undefined, false, { DVALINCODE_KEENABLE_KEYLESS: '1' })).toEqual([]);
     expect(order(undefined, true, { DVALINCODE_KEENABLE_KEYLESS: '1', TAVILY_API_KEY: 't' }))
       .toEqual(['exa (free)', 'tavily', 'keenable (free)']);
     expect(order(undefined, false, { DVALINCODE_KEENABLE_KEYLESS: 'true', KEENABLE_API_KEY: 'k' })).toEqual(['keenable']);
@@ -577,18 +578,21 @@ describe('Keenable web search', () => {
   });
 
   it('searches the keyless endpoint with an app title when keyless Keenable is turned on', async () => {
+    savedConfig.current = { llm: { provider: 'deepseek' } };
     vi.stubEnv('DVALINCODE_KEENABLE_KEYLESS', '1');
-    const fetchMock = vi.fn(async () => keenableAnswer([{ title: 'Keyless hit', url: 'https://example.org/n', snippet: 'free' }]));
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(exaAnswer({ isError: true, content: [{ type: 'text', text: 'web_search_exa error (429): Rate limit exceeded.' }] }))
+      .mockResolvedValueOnce(keenableAnswer([{ title: 'Keyless hit', url: 'https://example.org/n', snippet: 'free' }]));
     vi.stubGlobal('fetch', fetchMock);
 
     const result = await webSearchTool.run({ query: 'q', maxResults: 1 }, context());
 
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [URL, RequestInit];
+    const [url, init] = fetchMock.mock.calls[1] as unknown as [URL, RequestInit];
     expect(String(url)).toBe('https://api.keenable.ai/v1/search/public');
     const headers = init.headers as Record<string, string>;
     expect(headers['x-keenable-title']).toBe('DvalinCode');
     expect(headers['x-api-key']).toBeUndefined();
-    expect(result.metadata).toEqual({ backend: 'keenable', results: 1 });
+    expect(result.metadata).toEqual({ backend: 'keenable', results: 1, fallbackFrom: ['exa'] });
   });
 
   it('reports a failed Keenable call, or an answer without a results list, naming the service', async () => {

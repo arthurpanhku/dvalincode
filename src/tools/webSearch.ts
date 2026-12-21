@@ -103,7 +103,8 @@ export const webSearchTool: Tool<Input> = {
  * EXA_API_KEY and KEENABLE_API_KEY. A key-holding Exa still follows a failed
  * free Exa, for its higher limit. Keenable is opt-in: it is tried only when a
  * Keenable key is configured, or when keyless Keenable search is turned on
- * with DVALINCODE_KEENABLE_KEYLESS=1, and then always last.
+ * with DVALINCODE_KEENABLE_KEYLESS=1 (while free search is enabled). The
+ * KEENABLE_API_KEY fallback and the keyless opt-in are always last.
  */
 export function searchBackends(
   saved: WebSearchConfig | undefined,
@@ -139,7 +140,7 @@ export function searchBackends(
     );
   }
   // Keyless Keenable is free but rate-limited per IP, so it only joins when asked for, as the last resort.
-  if (!keyed.has('keenable') && /^(1|true)$/i.test(env.DVALINCODE_KEENABLE_KEYLESS?.trim() ?? '')) {
+  if (freeSearch && !keyed.has('keenable') && /^(1|true)$/i.test(env.DVALINCODE_KEENABLE_KEYLESS?.trim() ?? '')) {
     backends.push(keenableBackend(undefined));
   }
   return backends;
