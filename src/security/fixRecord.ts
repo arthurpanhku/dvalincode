@@ -35,6 +35,8 @@ import {
 export const FIX_RECORD_SCHEMA_V1 = 'dvalin-fix-record/v1';
 export const FIX_RECORD_SCHEMA_V2 = 'dvalin-fix-record/v2';
 export const FIX_RECORD_SCHEMA_V3 = 'dvalin-fix-record/v3';
+/** v3's rule with a wider evasion vocabulary; see `EVASION_KINDS`. */
+export const FIX_RECORD_SCHEMA_V4 = 'dvalin-fix-record/v4';
 
 /**
  * Both are readable; v2 is what new records say.
@@ -49,7 +51,7 @@ export const FIX_RECORD_SCHEMA_V3 = 'dvalin-fix-record/v3';
  * re-deriving because the rules moved under it would break the one promise this
  * format makes; a bug in the rules is not a reason to spend that.
  */
-export const SUPPORTED_FIX_RECORD_SCHEMAS = [FIX_RECORD_SCHEMA_V1, FIX_RECORD_SCHEMA_V2, FIX_RECORD_SCHEMA_V3] as const;
+export const SUPPORTED_FIX_RECORD_SCHEMAS = [FIX_RECORD_SCHEMA_V1, FIX_RECORD_SCHEMA_V2, FIX_RECORD_SCHEMA_V3, FIX_RECORD_SCHEMA_V4] as const;
 export type FixRecordSchema = typeof SUPPORTED_FIX_RECORD_SCHEMAS[number];
 
 /** @deprecated Read `record.schema`; write with `FIX_RECORD_SCHEMA_V2`. */
@@ -110,21 +112,58 @@ export type FixRecordReproduction = {
 };
 
 /**
- * A way the change may have hidden a finding instead of fixing it. **v3 only.**
+ * A way the change may have hidden a finding, or stopped the thing that would
+ * have caught it. **v3 and v4.**
  *
  * Names a location and a kind, never code: a record is not a copy of the
- * scanned files (FV-15), so the offending line itself is not carried.
+ * scanned files (FV-15), so the offending line itself is not carried. `marker`,
+ * `command` and `detail` are the exceptions that prove it — a marker name, a
+ * command the record already lists under `checks`, and a word from a closed
+ * vocabulary are classifications, not quoted source.
  */
 export type FixRecordEvasion = {
-  kind: 'equivalent-sink' | 'target-file-deleted' | 'test-deleted' | 'assertions-removed';
+  kind: FixRecordEvasionKind;
   path: string;
   line?: number;
   family?: string;
   ruleId?: string;
   removed?: number;
+  /** `test-skipped`: how many tests stopped running. */
+  skipped?: number;
+  /** `test-skipped`: which marker did it, e.g. `it.skip`. */
+  marker?: string;
+  /** `check-weakened`: the check command whose definition the change edited. */
+  command?: string;
+  /** `gate-weakened`: which relaxation, from a closed set. */
+  detail?: string;
 };
 
-const EVASION_KINDS: ReadonlyArray<FixRecordEvasion['kind']> = ['equivalent-sink', 'target-file-deleted', 'test-deleted', 'assertions-removed'];
+export type FixRecordEvasionKind =
+  | 'equivalent-sink'
+  | 'target-file-deleted'
+  | 'test-deleted'
+  | 'assertions-removed'
+  | 'test-skipped'
+  | 'check-weakened'
+  | 'gate-weakened';
+
+/**
+ * The vocabulary each schema version admits.
+ *
+ * v3 froze four kinds, and the spec names them (FV-10c), so a v3 record
+ * carrying a fifth would be invalid against the published JSON schema that
+ * readers validate with. v4 exists for the wider set and for nothing else: its
+ * verdict rule is v3's, unchanged. Keeping the lists apart is what lets an old
+ * reader reject a v4 record as an unsupported *version*, which is true and
+ * actionable, rather than as "not a fix record", which is neither.
+ */
+const EVASION_KINDS_V3: ReadonlyArray<FixRecordEvasionKind> = ['equivalent-sink', 'target-file-deleted', 'test-deleted', 'assertions-removed'];
+export const EVASION_KINDS: ReadonlyArray<FixRecordEvasionKind> = [
+  ...EVASION_KINDS_V3,
+  'test-skipped',
+  'check-weakened',
+  'gate-weakened',
+];
 
 export type FixRecordScan = {
   scanId: string;
@@ -423,7 +462,7 @@ export function evaluateFixVerdictV3(input: Parameters<typeof evaluateFixVerdict
 export function deriveFixVerdict(
   record: Pick<VerifiedFixRecord, 'schema' | 'checks' | 'before' | 'after' | 'gate'>,
 ): FixVerdictEvaluation & { outcome?: FixRecordOutcome } {
-  if (record.schema === FIX_RECORD_SCHEMA_V3) {
+  if (record.schema === FIX_RECORD_SCHEMA_V3 || record.schema === FIX_RECORD_SCHEMA_V4) {
     return evaluateFixVerdictV3({
       checks: record.checks,
       remainingTargets: record.after.remainingTargets,
@@ -477,8 +516,12 @@ export function fixRecordVerdict(
 }
 
 export function buildFixRecord(input: FixRecordInput): VerifiedFixRecord {
-  const v3 = Boolean(input.regression) && input.evasion !== undefined;
-  const schema = v3 ? FIX_RECORD_SCHEMA_V3 : input.regression ? FIX_RECORD_SCHEMA_V2 : FIX_RECORD_SCHEMA_V1;
+  // v4 is what a producer that evaluated evasion now writes. v3 stays readable
+  // and keeps its four kinds; nothing new is issued under it, because a
+  // producer able to report `test-skipped` is able to say so in its version.
+  const evaluatedEvasion = Boolean(input.regression) && input.evasion !== undefined;
+  const v3 = evaluatedEvasion;
+  const schema = evaluatedEvasion ? FIX_RECORD_SCHEMA_V4 : input.regression ? FIX_RECORD_SCHEMA_V2 : FIX_RECORD_SCHEMA_V1;
   const after = input.regression
     ? { ...input.after, introduced: input.regression.introduced, ...(v3 ? { evasion: input.evasion ?? null } : {}) }
     : input.after;
@@ -608,11 +651,11 @@ export function renderFixRecord(record: VerifiedFixRecord): string {
     `  targets: ${record.before.targets.length} before · ${record.after.remainingTargets.length} remaining`,
     `  coverage: ${record.before.coverage.status} → ${record.after.coverage.status}`,
   ];
-  if (record.schema === FIX_RECORD_SCHEMA_V2 || record.schema === FIX_RECORD_SCHEMA_V3) {
+  if (record.schema === FIX_RECORD_SCHEMA_V2 || record.schema === FIX_RECORD_SCHEMA_V3 || record.schema === FIX_RECORD_SCHEMA_V4) {
     const introduced = record.after.introduced;
     lines.push(`  introduced: ${introduced === null || introduced === undefined ? 'not determined' : `${introduced.length}`}`
       + (record.gate ? ` (gate ${record.gate.threshold}/${record.gate.mode})` : ''));
-    if (record.schema === FIX_RECORD_SCHEMA_V3) {
+    if (record.schema === FIX_RECORD_SCHEMA_V3 || record.schema === FIX_RECORD_SCHEMA_V4) {
       const evasion = record.after.evasion;
       lines.push(`  evasion: ${evasion === null || evasion === undefined ? 'not determined' : evasion.length ? evasion.map(entry => `${entry.kind} ${entry.path}${entry.line ? `:${entry.line}` : ''}`).join('; ') : 'none'}`);
     } else {
@@ -644,8 +687,11 @@ function isFixRecordShape(value: unknown): value is VerifiedFixRecord {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const record = value as Record<string, unknown>;
   if (!SUPPORTED_FIX_RECORD_SCHEMAS.includes(record.schema as FixRecordSchema)) return false;
-  if ((record.schema === FIX_RECORD_SCHEMA_V2 || record.schema === FIX_RECORD_SCHEMA_V3) && !isV2Shape(record)) return false;
-  if (record.schema === FIX_RECORD_SCHEMA_V3 && !isV3Shape(record)) return false;
+  if (record.schema === FIX_RECORD_SCHEMA_V2 || record.schema === FIX_RECORD_SCHEMA_V3 || record.schema === FIX_RECORD_SCHEMA_V4) {
+    if (!isV2Shape(record)) return false;
+  }
+  if (record.schema === FIX_RECORD_SCHEMA_V3 && !isEvasionShape(record, EVASION_KINDS_V3)) return false;
+  if (record.schema === FIX_RECORD_SCHEMA_V4 && !isEvasionShape(record, EVASION_KINDS)) return false;
   return typeof record.generatedAt === 'string'
     && isTool(record.tool)
     && (record.workflowId === undefined || typeof record.workflowId === 'string')
@@ -684,14 +730,17 @@ function isV2Shape(record: Record<string, unknown>): boolean {
   return record.outcome === undefined || FIX_RECORD_OUTCOMES.includes(record.outcome as FixRecordOutcome);
 }
 
-/** v3 adds `after.evasion`, required for the same reason `introduced` is in v2. */
-function isV3Shape(record: Record<string, unknown>): boolean {
+/**
+ * v3 and v4 add `after.evasion`, required for the same reason `introduced` is
+ * in v2, and differ only in which kinds the field may name.
+ */
+function isEvasionShape(record: Record<string, unknown>, kinds: ReadonlyArray<FixRecordEvasionKind>): boolean {
   const evasion = (record.after as Record<string, unknown> | undefined)?.evasion;
   if (evasion === null) return true;
   return Array.isArray(evasion) && evasion.every(entry => {
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return false;
     const value = entry as Record<string, unknown>;
-    return EVASION_KINDS.includes(value.kind as FixRecordEvasion['kind']) && typeof value.path === 'string';
+    return kinds.includes(value.kind as FixRecordEvasionKind) && typeof value.path === 'string';
   });
 }
 

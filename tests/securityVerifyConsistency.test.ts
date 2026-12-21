@@ -7,7 +7,7 @@ import { runDvalinScanSuite } from '../src/remediation/scannerSuite.js';
 import { deriveCoverage, evaluateSecurityGate } from '../src/security/contracts.js';
 import {
   FIX_RECORD_SCHEMA_V2,
-  FIX_RECORD_SCHEMA_V3,
+  FIX_RECORD_SCHEMA_V4,
   buildFixRecord,
   verifyFixRecord,
   type FixRecordInput,
@@ -92,7 +92,7 @@ describe('dvalin verify / dvalin_verify_findings judge like the fix loop', () =>
 
     const updated = await verify(workflow);
     const record = updated.verification!.record!;
-    expect(record.schema).toBe(FIX_RECORD_SCHEMA_V3);
+    expect(record.schema).toBe(FIX_RECORD_SCHEMA_V4);
     expect(record.after.remainingTargets.map(target => target.ruleId)).toContain('dvalin/eval');
     expect(record.verdict.verified).toBe(false);
     expect(updated.state).toBe('needs_work');
@@ -109,12 +109,12 @@ describe('dvalin verify / dvalin_verify_findings judge like the fix loop', () =>
     expect(JSON.stringify(record)).not.toContain('new Function');
   });
 
-  it('verifies a genuine fix, as a v3 record that re-derives', async () => {
+  it('verifies a genuine fix, as a v4 record that re-derives', async () => {
     const workflow = await startWorkflow({ git: true });
     write('src/app.js', FIXED);
     const updated = await verify(workflow);
     const record = updated.verification!.record!;
-    expect(record).toMatchObject({ schema: FIX_RECORD_SCHEMA_V3, outcome: 'verified', after: { evasion: [] } });
+    expect(record).toMatchObject({ schema: FIX_RECORD_SCHEMA_V4, outcome: 'verified', after: { evasion: [] } });
     expect(updated.state).toBe('passed');
     expect(verifyFixRecord(record).ok).toBe(true);
   });

@@ -239,4 +239,37 @@ describe('verification of v2 records', () => {
     const record = { ...v2([]), schema: 'dvalin-fix-record/v3' };
     expect(verifyFixRecord(record).ok).toBe(false);
   });
+
+  it('keeps v3 to the four kinds it froze, and lets v4 name the rest', () => {
+    // The reason v4 exists. FV-10c names v3's kinds, and the published JSON
+    // schema enforces them, so a v3 record carrying a fifth is invalid against
+    // the contract its own version promises.
+    const withKind = (schema: string, kind: string): unknown => {
+      const base = buildFixRecord({
+        ...input(),
+        regression: { gate, introduced: [] },
+        evasion: [{ kind, path: 'tests/app.test.js' } as never],
+      });
+      const retagged = { ...base, schema };
+      return { ...retagged, recordHash: fixRecordHash(retagged as VerifiedFixRecord) };
+    };
+
+    expect(verifyFixRecord(withKind('dvalin-fix-record/v3', 'test-deleted')).ok).toBe(true);
+    expect(verifyFixRecord(withKind('dvalin-fix-record/v3', 'test-skipped')).ok).toBe(false);
+    expect(verifyFixRecord(withKind('dvalin-fix-record/v4', 'test-skipped')).ok).toBe(true);
+    expect(verifyFixRecord(withKind('dvalin-fix-record/v4', 'gate-weakened')).ok).toBe(true);
+    expect(verifyFixRecord(withKind('dvalin-fix-record/v4', 'invented')).ok).toBe(false);
+  });
+
+  it('fails a repair that only weakened the gate, under v4 as under v3', () => {
+    const record = buildFixRecord({
+      ...input(),
+      regression: { gate, introduced: [] },
+      evasion: [{ kind: 'gate-weakened', path: '.github/workflows/ci.yml', detail: 'continue-on-error' }],
+    });
+    expect(record.schema).toBe('dvalin-fix-record/v4');
+    expect(record.verdict.verified).toBe(false);
+    expect(record.outcome).toBe('evaded');
+    expect(verifyFixRecord(record).ok).toBe(true);
+  });
 });

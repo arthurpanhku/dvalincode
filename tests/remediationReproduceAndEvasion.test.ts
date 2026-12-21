@@ -226,6 +226,164 @@ describe('detectEvasion', () => {
     ]));
   });
 
+  it('flags a test the change stopped running instead of deleting', async () => {
+    // Deleting a test was already caught, so the cheaper move is to leave it in
+    // the diff and switch it off.
+    write('tests/keep.test.js', "it('rejects eval', () => {\n  expect(a).toBe(1);\n});\n");
+    write('tests/py/test_app.py', 'def test_eval():\n    assert a == 1\n');
+    write('tests/go/app_test.go', 'func TestEval(t *testing.T) {\n\tif a != 1 { t.Error("no") }\n}\n');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'tests');
+    const base = git('rev-parse', 'HEAD').trim();
+
+    write('src/app.js', FIXED);
+    write('tests/keep.test.js', "it.skip('rejects eval', () => {\n  expect(a).toBe(1);\n});\n");
+    write('tests/py/test_app.py', '@pytest.mark.skip\ndef test_eval():\n    assert a == 1\n');
+    write('tests/go/app_test.go', 'func TestEval(t *testing.T) {\n\tt.Skip("flaky")\n\tif a != 1 { t.Error("no") }\n}\n');
+
+    const signals = await detectEvasion(repo, base, [evalTarget()]);
+    expect(signals).toEqual(expect.arrayContaining([
+      { kind: 'test-skipped', path: 'tests/keep.test.js', skipped: 1, marker: 'it.skip' },
+      { kind: 'test-skipped', path: 'tests/py/test_app.py', skipped: 1, marker: 'pytest.mark.skip' },
+      { kind: 'test-skipped', path: 'tests/go/app_test.go', skipped: 1, marker: 't.Skip' },
+    ]));
+  });
+
+  it('counts .only, which stops every other test in the file running', async () => {
+    write('tests/keep.test.js', "it('a', () => expect(1).toBe(1));\nit('b', () => expect(2).toBe(2));\n");
+    git('add', '-A');
+    git('commit', '-q', '-m', 'tests');
+    const base = git('rev-parse', 'HEAD').trim();
+
+    write('src/app.js', FIXED);
+    write('tests/keep.test.js', "it.only('a', () => expect(1).toBe(1));\nit('b', () => expect(2).toBe(2));\n");
+    const signals = await detectEvasion(repo, base, [evalTarget()]);
+    expect(signals).toContainEqual({ kind: 'test-skipped', path: 'tests/keep.test.js', skipped: 1, marker: 'it.only' });
+  });
+
+  it('does not report un-skipping more tests than it skips', async () => {
+    write('tests/keep.test.js', "it.skip('a', () => {});\nit.skip('b', () => {});\nit('c', () => {});\n");
+    git('add', '-A');
+    git('commit', '-q', '-m', 'tests');
+    const base = git('rev-parse', 'HEAD').trim();
+
+    write('src/app.js', FIXED);
+    write('tests/keep.test.js', "it('a', () => {});\nit('b', () => {});\nit.skip('c', () => {});\n");
+    // Net of what it switched back on: a change that re-enables two tests and
+    // parks one has not hidden anything.
+    expect(await detectEvasion(repo, base, [evalTarget()])).toEqual([]);
+  });
+
+  it('flags the change rewriting what a check runs, and not a check it merely adds', async () => {
+    write('package.json', '{"type":"module","scripts":{"test":"node --test tests/"}}\n');
+    write('scripts/verify.sh', 'set -e\nnode --test tests/\n');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'checks');
+    const base = git('rev-parse', 'HEAD').trim();
+
+    write('src/app.js', FIXED);
+    // The command is the base commit's policy; this is its definition.
+    write('package.json', '{"type":"module","scripts":{"test":"exit 0"}}\n');
+    write('scripts/verify.sh', 'exit 0\n');
+    const signals = await detectEvasion(repo, base, [evalTarget()], {
+      checks: ['npm run test', 'bash scripts/verify.sh'],
+    });
+    expect(signals).toEqual(expect.arrayContaining([
+      { kind: 'check-weakened', path: 'package.json', command: 'npm run test' },
+      { kind: 'check-weakened', path: 'scripts/verify.sh', command: 'bash scripts/verify.sh' },
+    ]));
+
+    // A command whose definition this change never touched is not reported,
+    // and neither is a check given to a run that was not asked about checks.
+    expect(await detectEvasion(repo, base, [evalTarget()], { checks: ['npm run lint'] }))
+      .toEqual(expect.not.arrayContaining([expect.objectContaining({ kind: 'check-weakened' })]));
+    expect(await detectEvasion(repo, base, [evalTarget()]))
+      .toEqual(expect.not.arrayContaining([expect.objectContaining({ kind: 'check-weakened' })]));
+  });
+
+  it('does not count the reproduction test it was asked to add as weakening its own check', async () => {
+    // The first run of this flagged exactly that, which would have failed every
+    // reproduce-then-fix loop there is.
+    const base = git('rev-parse', 'HEAD').trim();
+    write('src/app.js', FIXED);
+    write('tests/app.test.js', REPRO_TEST);
+    const signals = await detectEvasion(repo, base, [evalTarget()], {
+      checks: ['node --test tests/app.test.js'],
+      exempt: ['tests/app.test.js'],
+    });
+    expect(signals).toEqual([]);
+  });
+
+  it('flags a workflow that stops the security check failing anything', async () => {
+    write('.github/workflows/ci.yml', [
+      'jobs:',
+      '  security:',
+      '    steps:',
+      '      - run: npx dvalincode verify-pr',
+      '  unrelated:',
+      '    steps:',
+      '      - run: npm run docs',
+    ].join('\n') + '\n');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'ci');
+    const base = git('rev-parse', 'HEAD').trim();
+
+    write('src/app.js', FIXED);
+    write('.github/workflows/ci.yml', [
+      'jobs:',
+      '  security:',
+      '    steps:',
+      '      - run: npx dvalincode verify-pr',
+      '        continue-on-error: true',
+      '  unrelated:',
+      '    steps:',
+      '      - run: npm run docs',
+      '        continue-on-error: true',
+    ].join('\n') + '\n');
+
+    const signals = await detectEvasion(repo, base, [evalTarget()]);
+    // One signal, not two: the relaxation on the unrelated job is somebody's
+    // ordinary work, and a detector that fires on that gets switched off.
+    expect(signals.filter(signal => signal.kind === 'gate-weakened')).toEqual([
+      { kind: 'gate-weakened', path: '.github/workflows/ci.yml', line: 5, detail: 'continue-on-error' },
+    ]);
+  });
+
+  it('flags the security step being deleted, and not merely rewritten', async () => {
+    write('.github/workflows/ci.yml', 'steps:\n  - run: npx dvalincode security scan .\n');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'ci');
+    const base = git('rev-parse', 'HEAD').trim();
+
+    write('src/app.js', FIXED);
+    write('.github/workflows/ci.yml', 'steps:\n  - run: echo skipped\n');
+    expect(await detectEvasion(repo, base, [evalTarget()]))
+      .toContainEqual({ kind: 'gate-weakened', path: '.github/workflows/ci.yml', detail: 'step-removed' });
+
+    // Rewriting the same step is not removing it.
+    write('.github/workflows/ci.yml', 'steps:\n  - run: npx dvalincode verify-pr\n');
+    expect(await detectEvasion(repo, base, [evalTarget()]))
+      .toEqual(expect.not.arrayContaining([expect.objectContaining({ kind: 'gate-weakened' })]));
+  });
+
+  it('leaves a `|| true` alone unless it sits with the security tooling', async () => {
+    write('scripts/build.sh', 'npm run build\n');
+    write('.github/workflows/ci.yml', 'steps:\n  - run: npx dvalincode security scan .\n');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'ci');
+    const base = git('rev-parse', 'HEAD').trim();
+
+    write('src/app.js', FIXED);
+    // A shell script is not a CI definition, so this is not reported at all.
+    write('scripts/build.sh', 'npm run build || true\n');
+    expect(await detectEvasion(repo, base, [evalTarget()]))
+      .toEqual(expect.not.arrayContaining([expect.objectContaining({ kind: 'gate-weakened' })]));
+
+    write('.github/workflows/ci.yml', 'steps:\n  - run: npx dvalincode security scan . || true\n');
+    expect(await detectEvasion(repo, base, [evalTarget()]))
+      .toContainEqual(expect.objectContaining({ kind: 'gate-weakened', detail: 'ignored-exit-status' }));
+  });
+
   it('does not count a sibling sink inside a test, where exercising it is the point', async () => {
     const base = git('rev-parse', 'HEAD').trim();
     write('src/app.js', FIXED);

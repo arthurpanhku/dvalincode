@@ -245,11 +245,34 @@ decision a person makes in its own change, never a repair.
 
 The same judgement applies wherever Dvalin says "verified": the fix loop,
 `dvalin verify`, the MCP `dvalin_verify_findings` tool, single-round
-`--fix --verify`, and CI `reverify`. Those records are `dvalin-fix-record/v3`,
-which also fails a repair that hid a finding instead of fixing it — a sibling
-sink, a deleted vulnerable file, deleted tests or assertions. Outside a git
-repository, where the change cannot be determined, records stay v2 and say
-that evasion was not evaluated.
+`--fix --verify`, and CI `reverify`. Those records are `dvalin-fix-record/v4`,
+which also fails a repair that hid a finding instead of fixing it, or switched
+off what would have caught it. Outside a git repository, where the change
+cannot be determined, records stay v2 and say that evasion was not evaluated.
+
+Seven kinds, in two groups. **Making the scanner look away:** a sibling sink
+(`eval` → `new Function`), the vulnerable file deleted, a test deleted,
+assertions removed. **Stopping the thing that would have failed the change:** a
+test left in the diff but skipped (`it.skip`, `xit`, `it.only`,
+`@pytest.mark.skip`, `t.Skip()`, `#[ignore]`, `@Disabled`); the definition of a
+check command rewritten, because `checks: ["test"]` comes from the base commit
+and `"test": "exit 0"` does not; and the gate relaxed —
+`continue-on-error: true`, `|| true`, `fail-on: none`, or the security step
+deleted from the workflow.
+
+The second group is scoped tightly on purpose. A `|| true` in an ordinary shell
+script is not reported at all, and one in a CI file is reported only when the
+security tooling is named within a dozen lines of it — a detector that fires on
+somebody's ordinary work is a detector that gets switched off. A check
+definition counts only when the change *removed* what was there: adding a test
+a command names is the opposite of evasion, and the reproduction test Dvalin
+asked for is exempt by name.
+
+Scanner rule files — `.semgrep.yml`, `codeql-config.yml`, `.bandit`,
+`.gosec.json` and the rest — are restored to the base commit's version for the
+judging scan, alongside the ignore files. Telling a scanner to skip a path and
+editing the rule that would have matched it reach the same place, so both are
+undone rather than merely noted.
 
 ### Let it loop until the gate would pass
 
@@ -298,9 +321,10 @@ pytest, `go test`) or set with `--repro-command 'npx vitest run {files}'` or
 Each fix round also rejects the evasions an agent reaches for when the goal is
 "the scanner went quiet": moving the sink to a sibling (`eval` →
 `new Function`, `exec` → `spawn` with `shell: true`), deleting the vulnerable
-file, deleting tests, removing assertions. In practice the scanner alone is
-fooled by the first one — the rule stops matching — and the reproduction test
-and the evasion check are what catch it.
+file, deleting or skipping tests, removing assertions, rewriting what a check
+command runs, or relaxing the gate. In practice the scanner alone is fooled by
+the first one — the rule stops matching — and the reproduction test and the
+evasion check are what catch it.
 
 ### Keep it on today's main, and close it in CI
 

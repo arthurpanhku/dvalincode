@@ -25,7 +25,16 @@ const execFileAsync = promisify(execFile);
  * stay in force.
  */
 
-/** Files whose content tells a scanner what not to report. Matched by basename anywhere in the tree. */
+/**
+ * Files whose content tells a scanner what to report, or what not to. Matched
+ * by basename anywhere in the tree.
+ *
+ * Ignore lists and rule configuration sit in one list because they do one job
+ * between them. Telling Semgrep to skip a path and editing the rule that would
+ * have matched it reach the same place, and a change that does the second has
+ * moved the yardstick just as surely as one that does the first — so both are
+ * restored to the base commit's version for the scan that judges the change.
+ */
 export const SUPPRESSION_FILES = [
   '.snyk',
   '.semgrepignore',
@@ -36,6 +45,19 @@ export const SUPPRESSION_FILES = [
   '.gitleaksignore',
   '.dvalincodeignore',
   'dvalin.security.json',
+  // Rule configuration. A weakened rule reports nothing, same as an ignore.
+  '.semgrep.yml',
+  '.semgrep.yaml',
+  'semgrep.yml',
+  'semgrep.yaml',
+  '.semgrepconfig.yml',
+  '.semgrepconfig.yaml',
+  'codeql-config.yml',
+  'codeql-config.yaml',
+  '.bandit',
+  'bandit.yaml',
+  '.gosec.json',
+  '.gitleaks.toml',
 ] as const;
 
 /** Inline markers that silence a finding on or near their line, and the engine that reads them. */

@@ -248,7 +248,7 @@ describe('the record a --fix --verify run issues', () => {
     checks: passing,
   });
 
-  it('issues v3 when the guarded scan supplied evasion, and refuses an evasive repair', () => {
+  it('issues v4 when the guarded scan supplied evasion, and refuses an evasive repair', () => {
     const record = buildRunFixRecord({
       root: '/tmp/project',
       executor: 'codex',
@@ -259,7 +259,7 @@ describe('the record a --fix --verify run issues', () => {
       checks: passing,
       evasion: [{ kind: 'equivalent-sink', path: 'src/app.ts', line: 4, family: 'code-execution' }],
     });
-    expect(record.schema).toBe('dvalin-fix-record/v3');
+    expect(record.schema).toBe('dvalin-fix-record/v4');
     expect(record).toMatchObject({ outcome: 'evaded', verdict: { verified: false } });
   });
 

@@ -585,7 +585,7 @@ runs:
               // a regression, and the evidence for it has to be visible here or the
               // comment understates why. A v1 record never asked, and must not be
               // allowed to read as though it asked and found nothing.
-              if (rec.schema === "dvalin-fix-record/v2" || rec.schema === "dvalin-fix-record/v3") {
+              if (rec.schema !== "dvalin-fix-record/v1") {
                 const gate = rec.gate ? ` (gate ${rec.gate.threshold}/${rec.gate.mode})` : "";
                 const introduced = rec.after.introduced;
                 if (introduced === null || introduced === undefined) {
@@ -610,7 +610,7 @@ runs:
                   }
                   if (introduced.length > 5) lines.push(`  - _…and ${introduced.length - 5} more._`);
                 }
-                if (rec.schema === "dvalin-fix-record/v3") {
+                if (rec.schema === "dvalin-fix-record/v3" || rec.schema === "dvalin-fix-record/v4") {
                   const ev = rec.after.evasion;
                   if (ev === null || ev === undefined) lines.push("- evasion: **not determined**");
                   else if (ev.length === 0) lines.push("- evasion: none");
