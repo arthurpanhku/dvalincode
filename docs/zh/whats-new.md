@@ -4,6 +4,21 @@
 
 每个版本的亮点，按从新到旧排列。每个版本的全部改动见 [Releases 页面](https://github.com/arthurpanhku/dvalincode/releases)。
 
+## v0.30.1 —— 扫描与修复命令统一成一个名字
+
+- **`remediate` 在发布的二进制上可用了。** 0.30.0 把这个命令在 `dvalincode` 入口注册成
+  `dvalin`、在 `dvalin` 入口注册成 `remediate`，而只有前者会被编译进发布归档，于是
+  `dvalin remediate` 在任何能装到的地方都不存在。现在两个入口都注册 `remediate`，并保留
+  `dvalin` 作为别名，所以 `dvalincode dvalin`、`npx dvalincode dvalin …` 和 GitHub Action
+  都照常可用。
+- **Homebrew 现在同时安装 `dvalin` 和 `dvalincode`**，`brew info` 也改成了描述 Dvalin 本身，
+  而不是 0.30.0 已经移除的那个编码 Agent。发布的二进制只有一个，`dvalin` 是指向它的第二个
+  符号链接。
+
+其余没有任何改动。如果你用的是 0.30.0 且只敲 `dvalincode`，这个版本对你没有影响。
+
+---
+
 ## ✂️ v0.30.0 —— 只留下裁判
 
 Dvalin 过去是一个包里的两样东西:安全修复的裁判,以及一个带终端界面和 Web GUI 的编码 Agent。
