@@ -5,6 +5,21 @@
 Highlights of each release, newest first. Every change in every version is on
 the [releases page](https://github.com/arthurpanhku/dvalincode/releases).
 
+## 🔒 What's New in v0.29.2 — security fix for provider egress
+
+- **A model provider could redirect requests into your internal network** — the
+  guard that keeps provider traffic on the public internet classified a host by
+  the shape of its address, so an IPv4-mapped IPv6 literal such as
+  `http://[::ffff:169.254.169.254]/` (and NAT64 and 6to4 forms) slipped through
+  as public even though the kernel still routes it to the embedded private
+  address. A provider endpoint you point Dvalin at — or a redirect from one —
+  could reach loopback, your LAN or the cloud metadata service, and read the
+  response back. It now classifies the parsed address, so these forms are
+  refused. Affects v0.12.0 to v0.29.1; found by @Edneam. Nothing to change in
+  your setup — just upgrade.
+
+---
+
 ## 🔒 What's New in v0.29.1 — security fix for signed fix records
 
 - **The Action exposed the signing key to the code it was checking** — with
