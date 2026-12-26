@@ -5,6 +5,24 @@
 Highlights of each release, newest first. Every change in every version is on
 the [releases page](https://github.com/arthurpanhku/dvalincode/releases).
 
+## What's New in v0.30.1 — one name for the scan-and-fix command
+
+- **`remediate` works on the shipped binary.** 0.30.0 registered the
+  scan-and-fix command as `dvalin` on the `dvalincode` entry point and as
+  `remediate` on the `dvalin` one — and only the first is compiled into the
+  release archives, so `dvalin remediate` existed nowhere you could install it.
+  Both entry points now register `remediate`, with `dvalin` kept as an alias, so
+  `dvalincode dvalin`, `npx dvalincode dvalin …` and the GitHub Action keep
+  working unchanged.
+- **Homebrew installs `dvalin` as well as `dvalincode`**, and `brew info` says
+  what Dvalin is rather than describing the coding agent that 0.30.0 removed.
+  One binary ships; `dvalin` is a second symlink to it.
+
+Nothing else changed. If you are on 0.30.0 and only ever type `dvalincode`, this
+release does nothing for you.
+
+---
+
 ## ✂️ What's New in v0.30.0 — only the referee is left
 
 Dvalin was two things in one package: a referee for security fixes, and a coding
