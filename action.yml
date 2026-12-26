@@ -327,6 +327,23 @@ runs:
       run: |
         set -o pipefail
 
+        # Everything this step writes for its own use goes outside the checkout.
+        # The referee reads untracked files as part of the change, and a scan
+        # result quotes the vulnerable code that is still there: written into the
+        # workspace, it made a genuine fix look like one that adds a new sink.
+        DVALIN_WORK="$(mktemp -d "${RUNNER_TEMP:-/tmp}/dvalin.XXXXXX")"
+        export DVALIN_WORK
+        echo "work-dir=${DVALIN_WORK}" >> "$GITHUB_OUTPUT"
+        # The SARIF file is promised at a path the caller chose, normally in the
+        # checkout, so it is put there last, including when this step stops early.
+        publish_sarif() {
+          if [ -f "${DVALIN_WORK}/dvalin.sarif" ]; then
+            mkdir -p "$(dirname "${DVALIN_SARIF}")"
+            cp "${DVALIN_WORK}/dvalin.sarif" "${DVALIN_SARIF}"
+          fi
+        }
+        trap publish_sarif EXIT
+
         # Built as an array so the version input is never interpolated into a
         # shell string. Anything outside the npm version charset is rejected.
         if [ "${DVALIN_VERSION}" = "local" ]; then
@@ -364,17 +381,17 @@ runs:
           --scanners "${DVALIN_SCANNERS}" \
           --timeout "${DVALIN_TIMEOUT}" \
           --fail-on "${DVALIN_FAIL_ON}" \
-          --sarif "${DVALIN_SARIF}" \
+          --sarif "${DVALIN_WORK}/dvalin.sarif" \
           "${scope[@]+"${scope[@]}"}" \
-          --json > dvalin-result.json || code=$?
+          --json > "${DVALIN_WORK}/dvalin-result.json" || code=$?
 
-        if [ ! -s dvalin-result.json ]; then
+        if [ ! -s "${DVALIN_WORK}/dvalin-result.json" ]; then
           echo "::error::Dvalin produced no output (exit ${code})."
           exit 1
         fi
 
         node -e '
-          const r = JSON.parse(require("fs").readFileSync("dvalin-result.json", "utf8"));
+          const r = JSON.parse(require("fs").readFileSync(process.env.DVALIN_WORK + "/dvalin-result.json", "utf8"));
           const out = process.env.GITHUB_OUTPUT;
           const append = (k, v) => require("fs").appendFileSync(out, `${k}=${v}\n`);
           append("score", r.score);
@@ -395,14 +412,14 @@ runs:
           fi
           # `verify-fix` lives under `security` on the dvalincode binary; the
           # bare `dvalin` binary exposes it at the top level.
-          "${cli[@]}" security verify-fix "${DVALIN_FIX_RECORD}" --json > dvalin-fix-record.json || record_exit=$?
-          if [ ! -s dvalin-fix-record.json ]; then
+          "${cli[@]}" security verify-fix "${DVALIN_FIX_RECORD}" --json > "${DVALIN_WORK}/dvalin-fix-record.json" || record_exit=$?
+          if [ ! -s "${DVALIN_WORK}/dvalin-fix-record.json" ]; then
             echo "::error::Could not re-derive the fix record (exit ${record_exit})."
             exit 1
           fi
           node -e '
             const fs = require("fs");
-            const v = JSON.parse(fs.readFileSync("dvalin-fix-record.json", "utf8"));
+            const v = JSON.parse(fs.readFileSync(process.env.DVALIN_WORK + "/dvalin-fix-record.json", "utf8"));
             const out = process.env.GITHUB_OUTPUT;
             const append = (k, val) => fs.appendFileSync(out, `${k}=${val}\n`);
             const verified = Boolean(v.ok && v.record && v.record.verdict.verified);
@@ -434,14 +451,14 @@ runs:
             --base "${base}" \
             --timeout "${DVALIN_TIMEOUT}" \
             --record "${DVALIN_REVERIFIED}" \
-            --json > dvalin-reverify.json || reverify_exit=$?
-          if [ ! -s dvalin-reverify.json ]; then
+            --json > "${DVALIN_WORK}/dvalin-reverify.json" || reverify_exit=$?
+          if [ ! -s "${DVALIN_WORK}/dvalin-reverify.json" ]; then
             echo "::error::Could not re-execute the fix record (exit ${reverify_exit})."
             exit 1
           fi
           node -e '
             const fs = require("fs");
-            const r = JSON.parse(fs.readFileSync("dvalin-reverify.json", "utf8"));
+            const r = JSON.parse(fs.readFileSync(process.env.DVALIN_WORK + "/dvalin-reverify.json", "utf8"));
             const out = process.env.GITHUB_OUTPUT;
             const append = (k, val) => fs.appendFileSync(out, `${k}=${val}\n`);
             append("reverify-verdict", r.verdict || "failed");
@@ -461,7 +478,7 @@ runs:
           fi
           claims_file="${DVALIN_REFEREE_CLAIMS_FROM}"
           if [ -z "${claims_file}" ] && [ -n "${DVALIN_PR_BODY}" ]; then
-            claims_file="dvalin-referee-claims.txt"
+            claims_file="${DVALIN_WORK}/dvalin-referee-claims.txt"
             node -e 'require("fs").writeFileSync(process.argv[1], process.env.DVALIN_PR_BODY ?? "")' "${claims_file}"
           fi
           base="${DVALIN_REVERIFY_BASE}"
@@ -493,14 +510,14 @@ runs:
             "${trailers[@]+"${trailers[@]}"}" \
             ${claims_file:+--claims-from "${claims_file}"} \
             "${declared[@]+"${declared[@]}"}" \
-            --json > dvalin-referee.json || referee_exit=$?
-          if [ ! -s dvalin-referee.json ]; then
+            --json > "${DVALIN_WORK}/dvalin-referee.json" || referee_exit=$?
+          if [ ! -s "${DVALIN_WORK}/dvalin-referee.json" ]; then
             echo "::error::Could not referee this change (exit ${referee_exit})."
             exit 1
           fi
           node -e '
             const fs = require("fs");
-            const r = JSON.parse(fs.readFileSync("dvalin-referee.json", "utf8"));
+            const r = JSON.parse(fs.readFileSync(process.env.DVALIN_WORK + "/dvalin-referee.json", "utf8"));
             const out = process.env.GITHUB_OUTPUT;
             const append = (k, val) => fs.appendFileSync(out, `${k}=${val}\n`);
             append("referee-verdict", r.verdict || "failed");
@@ -516,10 +533,11 @@ runs:
       shell: bash
       env:
         DVALIN_SCANNERS: ${{ inputs.scanners }}
+        DVALIN_WORK: ${{ steps.scan.outputs.work-dir }}
       run: |
         node -e '
           const fs = require("fs");
-          const r = JSON.parse(fs.readFileSync("dvalin-result.json", "utf8"));
+          const r = JSON.parse(fs.readFileSync(process.env.DVALIN_WORK + "/dvalin-result.json", "utf8"));
           const m = r.metrics;
           const icon = r.findings.length === 0 ? "✅" : (m.critical || m.high) ? "❌" : "⚠️";
           const lines = [
@@ -559,8 +577,8 @@ runs:
           }
 
           // The fix record, re-derived here rather than trusted.
-          if (fs.existsSync("dvalin-fix-record.json")) {
-            const v = JSON.parse(fs.readFileSync("dvalin-fix-record.json", "utf8"));
+          if (fs.existsSync(process.env.DVALIN_WORK + "/dvalin-fix-record.json")) {
+            const v = JSON.parse(fs.readFileSync(process.env.DVALIN_WORK + "/dvalin-fix-record.json", "utf8"));
             const rec = v.record;
             lines.push("", "### 🔏 Verified Fix Record");
             if (!v.ok || !rec) {
@@ -644,8 +662,8 @@ runs:
           }
 
           // The re-executed result, which is the one the gate reads when present.
-          if (fs.existsSync("dvalin-reverify.json")) {
-            const rv = JSON.parse(fs.readFileSync("dvalin-reverify.json", "utf8"));
+          if (fs.existsSync(process.env.DVALIN_WORK + "/dvalin-reverify.json")) {
+            const rv = JSON.parse(fs.readFileSync(process.env.DVALIN_WORK + "/dvalin-reverify.json", "utf8"));
             const fresh = rv.record;
             const rvVerdict = rv.verdict || (!rv.ok ? "failed" : rv.determined === false ? "not-determined" : "verified");
             const rvIcon = rvVerdict === "verified" ? "✅" : rvVerdict === "not-determined" ? "➖" : "❌";
@@ -684,8 +702,8 @@ runs:
           // A refereed bot fix. This is the part a reviewer actually reads before
           // clicking merge, so it has to say plainly which of the three answers
           // it is, and that the bot had no say in it.
-          if (fs.existsSync("dvalin-referee.json")) {
-            const rf = JSON.parse(fs.readFileSync("dvalin-referee.json", "utf8"));
+          if (fs.existsSync(process.env.DVALIN_WORK + "/dvalin-referee.json")) {
+            const rf = JSON.parse(fs.readFileSync(process.env.DVALIN_WORK + "/dvalin-referee.json", "utf8"));
             const c = rf.claimed || {};
             const verdict = rf.verdict || (!rf.ok ? "failed" : rf.determined === false ? "not-determined" : "verified");
             const icon = verdict === "verified" ? "✅" : verdict === "not-determined" ? "➖" : "❌";
@@ -724,7 +742,7 @@ runs:
           if (skipped.length) lines.push("", `_Scanners not installed on this runner: ${skipped.join(", ")}._`);
           lines.push("", "<sub>Scanned by [Dvalin](https://github.com/arthurpanhku/dvalincode) — no API key, no model, no code leaves the runner.</sub>");
           const body = lines.join("\n");
-          fs.writeFileSync("dvalin-summary.md", body);
+          fs.writeFileSync(process.env.DVALIN_WORK + "/dvalin-summary.md", body);
           if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, body + "\n");
         '
 
@@ -741,22 +759,23 @@ runs:
       if: ${{ inputs.comment == 'true' && github.event_name == 'pull_request' }}
       shell: bash
       env:
+        DVALIN_WORK: ${{ steps.scan.outputs.work-dir }}
         GH_TOKEN: ${{ github.token }}
         PR_NUMBER: ${{ github.event.pull_request.number }}
         REPO: ${{ github.repository }}
       run: |
         # One sticky comment per PR: edit the previous one instead of stacking.
         marker="<!-- dvalin-scan -->"
-        printf '%s\n' "$marker" >> dvalin-summary.md
+        printf '%s\n' "$marker" >> "${DVALIN_WORK}/dvalin-summary.md"
         existing="$(gh api "repos/${REPO}/issues/${PR_NUMBER}/comments" --paginate \
           --jq "[.[] | select(.body | contains(\"${marker}\"))] | first | .id // empty" 2>/dev/null || true)"
         if [ -n "$existing" ]; then
           gh api --method PATCH "repos/${REPO}/issues/comments/${existing}" \
-            -F body=@dvalin-summary.md >/dev/null \
+            -F body=@"${DVALIN_WORK}/dvalin-summary.md" >/dev/null \
             || echo "::warning::Could not update the Dvalin comment (needs pull-requests: write)."
         else
           gh api --method POST "repos/${REPO}/issues/${PR_NUMBER}/comments" \
-            -F body=@dvalin-summary.md >/dev/null \
+            -F body=@"${DVALIN_WORK}/dvalin-summary.md" >/dev/null \
             || echo "::warning::Could not post the Dvalin comment (needs pull-requests: write)."
         fi
 

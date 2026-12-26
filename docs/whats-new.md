@@ -33,7 +33,8 @@ exploitable. Until now DvalinCode called that VERIFIED. It no longer does.
   Edits to scanner rule files are undone before the scan that decides.
 - **Fewer false failures** — an untracked `.venv` or `node_modules`, or a
   changelog or comment that mentions `eval(...)`, no longer counts against a
-  fix. For pytest, the reproduction uses the project's own virtualenv.
+  fix. Neither do the result files the Action itself writes, which could fail a
+  genuine fix while a similar finding remained elsewhere. For pytest, the reproduction uses the project's own virtualenv.
 - **Keenable for `web_search`** — an optional extra search backend, off unless
   you add a key or opt in. [Setup →](agent.md)
 

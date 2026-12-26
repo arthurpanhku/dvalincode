@@ -117,7 +117,7 @@ function renderComment(recordInput: FixRecordInput | null): string {
       ...verification,
     }));
   }
-  execFileSync(process.execPath, ['-e', summaryScript], { cwd: dir, env: { ...process.env, GITHUB_STEP_SUMMARY: '' } });
+  execFileSync(process.execPath, ['-e', summaryScript], { cwd: dir, env: { ...process.env, DVALIN_WORK: dir, GITHUB_STEP_SUMMARY: '' } });
   return readFileSync(path.join(dir, 'dvalin-summary.md'), 'utf8');
 }
 
@@ -171,7 +171,7 @@ describe('the pull-request comment the action posts', () => {
       scanners: [],
     }));
     writeFileSync(path.join(dir, 'dvalin-fix-record.json'), JSON.stringify(verifyFixRecord(tampered)));
-    execFileSync(process.execPath, ['-e', summaryScript], { cwd: dir, env: { ...process.env, GITHUB_STEP_SUMMARY: '' } });
+    execFileSync(process.execPath, ['-e', summaryScript], { cwd: dir, env: { ...process.env, DVALIN_WORK: dir, GITHUB_STEP_SUMMARY: '' } });
     const body = readFileSync(path.join(dir, 'dvalin-summary.md'), 'utf8');
     expect(body).toContain('did not re-derive on the runner');
   });
@@ -199,7 +199,7 @@ describe('the pull-request comment the action posts', () => {
       targets: { claimed: 1, reproduced: 1, unreproduced: [] },
       record: fresh,
     }));
-    execFileSync(process.execPath, ['-e', summaryScript], { cwd: dir, env: { ...process.env, GITHUB_STEP_SUMMARY: '' } });
+    execFileSync(process.execPath, ['-e', summaryScript], { cwd: dir, env: { ...process.env, DVALIN_WORK: dir, GITHUB_STEP_SUMMARY: '' } });
     const body = readFileSync(path.join(dir, 'dvalin-summary.md'), 'utf8');
     expect(body).toContain('### 🔁 Re-executed on this runner');
     expect(body).toContain('**FAILED** · base `origin/main` @ `bbbbbbbbbbbb`');

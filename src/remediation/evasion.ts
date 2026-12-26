@@ -146,6 +146,20 @@ export function isInstalledDependency(untrackedPath: string): boolean {
   return /(?:^|\/)(?:node_modules|\.venv|venv)\//.test(untrackedPath);
 }
 
+/**
+ * What Dvalin itself writes beside the code: a scan result, a record, SARIF.
+ * They quote the findings that are still there, so read as part of the change
+ * they turn "one of three `eval` calls was fixed" into "the fix added an eval".
+ * The Action keeps its own copies out of the checkout, but one pinned to an
+ * older tag still runs the current CLI and writes them here.
+ *
+ * Only for **untracked** paths, and only data formats nothing executes.
+ */
+export function isDvalinOutput(untrackedPath: string): boolean {
+  return /^dvalin-(?:result|fix-record|reverify|referee|verify-pr|reverified-record|referee-record)\.json$/.test(untrackedPath)
+    || /\.sarif$/i.test(untrackedPath);
+}
+
 /** Prose. A changelog that names the call it removed is not a call. */
 const PROSE_FILE = /\.(?:md|markdown|rst|adoc|txt)$/i;
 
@@ -256,7 +270,7 @@ export async function detectEvasion(
 
   const diff = parseDiff(await git(cwd, ['diff', '--unified=0', '--no-color', '--no-ext-diff', '--relative', baseCommit, '--', '.']));
   const untracked = (await git(cwd, ['ls-files', '--others', '--exclude-standard'])).split('\n')
-    .filter(file => file && !isInstalledDependency(file));
+    .filter(file => file && !isInstalledDependency(file) && !isDvalinOutput(file));
 
   const families = new Set(targets.map(sinkFamilyOf).filter((family): family is SinkFamily => Boolean(family)));
   const addedLines = new Map(diff.added);

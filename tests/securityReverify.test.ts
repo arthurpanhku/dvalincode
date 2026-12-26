@@ -137,7 +137,14 @@ describe('re-executing a fix record against its base', () => {
       ruleId: 'GHSA-jf85-cpcp-j695',
     };
 
-    const report = await reverifyFixRecord({ claim: claimFor([unscanned]), root: repo, base: 'base', runChecks: passing });
+    // Stated rather than left to the machine: with OSV-Scanner on PATH, as in
+    // this repository's own referee job, the engine would run and the answer
+    // would rightly be a different one.
+    const runScan: typeof runDvalinScanSuite = async (root, options) => {
+      const result = await runDvalinScanSuite(root, { ...options, scanners: ['builtin'] });
+      return { ...result, scanners: [...result.scanners, { ...result.scanners[0]!, id: 'osv-scanner', status: 'missing' }] };
+    };
+    const report = await reverifyFixRecord({ claim: claimFor([unscanned]), root: repo, base: 'base', runChecks: passing, runScan });
     expect(report.ok).toBe(false);
     expect(report.determined).toBe(true);
     expect(report.reasons.join('\n')).toMatch(/did not complete on this runner/);
