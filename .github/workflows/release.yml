@@ -4,7 +4,7 @@ name: Release (CLI + Web bundle)
 # x64) and attach the archives to a GitHub Release.
 #
 # Each archive is self-contained: the CLI binary (no Node runtime
-# needed). The bare binary is the terminal agent; `serve` starts the web GUI.
+# needed).
 #
 # Pushing a version tag does everything: build, provenance,
 # the GitHub Release, and the npm publish. There is no manual publish step —
@@ -75,9 +75,6 @@ jobs:
       - name: Install backend dependencies
         run: npm ci
 
-      - name: Install web frontend dependencies
-        run: cd web && npm ci
-
       - name: Type-check and test
         run: npm run check
 
@@ -113,7 +110,7 @@ jobs:
         if: env.HAS_WINDOWS_SIGNING_CERT == 'true'
         run: brew install osslsigncode
 
-      - name: Build CLI + Web bundle (all platforms)
+      - name: Build the CLI for all platforms
         env:
           WINDOWS_SIGNING_P12: ${{ secrets.WINDOWS_SIGNING_P12 }}
           WINDOWS_SIGNING_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PASSWORD }}
