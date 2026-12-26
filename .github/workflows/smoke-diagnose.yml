@@ -1,0 +1,29 @@
+name: Smoke diagnose
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: command -v bwrap || echo "no bwrap"
+      - name: Governed
+        run: |
+          cat > diag.mts <<'E'
+          import { runGovernedProcess } from './src/core/subprocessSandbox.js';
+          import { loadPolicy } from './src/core/policy.js';
+          const r = await runGovernedProcess({ command: 'npm', args: ['run', 'test'], cwd: process.cwd(), timeoutMs: 300000, policy: loadPolicy(process.cwd()).policy, toolName: 'dvalin_verify', preferSandboxWhenUnrestricted: true });
+          console.log(r.output);
+          console.log('EXIT', r.exitCode, 'SANDBOX', r.sandbox, 'TIMEOUT', r.timedOut);
+          E
+          npx tsx diag.mts
