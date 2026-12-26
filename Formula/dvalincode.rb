@@ -6,35 +6,32 @@
 class Dvalincode < Formula
   desc "Approvable, local-first AI coding agent with a governed security scanner"
   homepage "https://github.com/arthurpanhku/dvalincode"
-  version "0.29.2"
+  version "0.30.0"
   license "MIT"
 
   on_macos do
     on_arm do
-      url "https://github.com/arthurpanhku/dvalincode/releases/download/v0.29.2/dvalincode-v0.29.2-macos-arm64.tar.gz"
-      sha256 "9b135a56b2ca42ba2ae72e9f2f1abe97d125330884d9dc33df9109af95aa410d"
+      url "https://github.com/arthurpanhku/dvalincode/releases/download/v0.30.0/dvalincode-v0.30.0-macos-arm64.tar.gz"
+      sha256 "80845bc5a27589bbf8ae6993ba0dd59cdb5b5b60b69fcf2a820c7bbede20a1a9"
     end
     on_intel do
-      url "https://github.com/arthurpanhku/dvalincode/releases/download/v0.29.2/dvalincode-v0.29.2-macos-x64.tar.gz"
-      sha256 "9b02e77a1dd2b0eee9964ed90bbb84a826b06399ac00417a5adb4ce18934734d"
+      url "https://github.com/arthurpanhku/dvalincode/releases/download/v0.30.0/dvalincode-v0.30.0-macos-x64.tar.gz"
+      sha256 "93b405f4b8e7029398fe0931a2f5959bb4e726531be4d3b753ccefd5a8e7c023"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/arthurpanhku/dvalincode/releases/download/v0.29.2/dvalincode-v0.29.2-linux-arm64.tar.gz"
-      sha256 "ce842e84a7d3b178f974a71883f09c074fa6076d84d32fd12d575ff90bd6ecb7"
+      url "https://github.com/arthurpanhku/dvalincode/releases/download/v0.30.0/dvalincode-v0.30.0-linux-arm64.tar.gz"
+      sha256 "1ae9b7b545693be3d3118f0d38d81e13efa99e42c780ac463daa340ca9b423d1"
     end
     on_intel do
-      url "https://github.com/arthurpanhku/dvalincode/releases/download/v0.29.2/dvalincode-v0.29.2-linux-x64.tar.gz"
-      sha256 "ab4c169ba55cb4e610efa102b4931685e183bb6fd459b06af0ab09e17321d694"
+      url "https://github.com/arthurpanhku/dvalincode/releases/download/v0.30.0/dvalincode-v0.30.0-linux-x64.tar.gz"
+      sha256 "967885b09940a2eb9fa3d9a12076d082ec4b3f36827b45120aaf0899c9f20c1d"
     end
   end
 
   def install
-    # The binary resolves its web assets as dirname(execPath)/web/dist, so it
-    # has to stay next to the extracted tree. Homebrew resolves the symlink
-    # when the executable starts, which keeps that lookup pointing at libexec.
     libexec.install Dir["*"]
     binary = Dir[libexec/"dvalincode-*"].find { |f| File.file?(f) && File.executable?(f) }
     odie "no dvalincode binary in the archive" if binary.nil?
