@@ -53,7 +53,7 @@ export function buildProgram(): Command {
     .version(VERSION);
 
   registerVerifyPrCommand(program);
-  registerDvalinCommand(program);
+  registerDvalinCommand(program, 'remediate', 'dvalin');
   // Flat, the same shape as the `dvalin` binary.
   registerSecuritySubcommands(program);
   // Nested, so `dvalincode security <sub>` keeps working.

@@ -302,7 +302,9 @@ describe('the record a --fix --verify run issues', () => {
 describe('--until-clean on the dvalin command', () => {
   it('is wired with a round budget and implies fix and verify', async () => {
     const { buildProgram } = await import('../src/cli.js');
-    const dvalin = buildProgram().commands.find(command => command.name() === 'dvalin')!;
+    const dvalin = buildProgram().commands.find(
+      command => command.name() === 'remediate' || command.aliases().includes('dvalin'),
+    )!;
     const flags = dvalin.options.map(option => option.long);
     expect(flags).toEqual(expect.arrayContaining(['--until-clean', '--max-rounds']));
     expect(dvalin.options.find(option => option.long === '--max-rounds')?.defaultValue).toBe('3');
@@ -346,7 +348,9 @@ describe('--until-clean on the dvalin command', () => {
 describe('closing the loop: rebase and signing on the dvalin command', () => {
   it('exposes --rebase-onto, --conflict-rounds and --sign-key', async () => {
     const { buildProgram } = await import('../src/cli.js');
-    const dvalin = buildProgram().commands.find(command => command.name() === 'dvalin')!;
+    const dvalin = buildProgram().commands.find(
+      command => command.name() === 'remediate' || command.aliases().includes('dvalin'),
+    )!;
     expect(dvalin.options.map(option => option.long)).toEqual(expect.arrayContaining(['--rebase-onto', '--conflict-rounds', '--sign-key']));
   });
 

@@ -74,7 +74,7 @@ function render(version, pins) {
 # through this formula is not subject to Gatekeeper the way a browser download
 # would be.
 class Dvalincode < Formula
-  desc "Approvable, local-first AI coding agent with a governed security scanner"
+  desc "Independent referee that decides whether a security fix actually works"
   homepage "https://github.com/${REPO}"
   version "${version}"
   license "MIT"
@@ -102,14 +102,19 @@ ${block('linuxIntel', '      ')}
     binary = Dir[libexec/"dvalincode-*"].find { |f| File.file?(f) && File.executable?(f) }
     odie "no dvalincode binary in the archive" if binary.nil?
     bin.install_symlink binary => "dvalincode"
+    # 'dvalin' is the name the docs lead with. One binary serves both names: it
+    # registers the same subcommands under either, so the symlink is the whole
+    # of it — there is no second executable in the archive to install.
+    bin.install_symlink binary => "dvalin"
   end
 
   test do
     assert_match version.to_s, shell_output("#{bin}/dvalincode --version")
+    assert_match version.to_s, shell_output("#{bin}/dvalin --version")
     # Scanning needs no API key, no model, and no config — so the formula can
     # prove the install actually works rather than only that it starts.
     (testpath/"vuln.js").write("app.post('/x', (req, res) => res.send(String(eval(req.body.e))));\\n")
-    output = shell_output("#{bin}/dvalincode dvalin #{testpath} --scanners builtin --json")
+    output = shell_output("#{bin}/dvalin remediate #{testpath} --scanners builtin --json")
     assert_match "dvalin/eval", output
   end
 end

@@ -55,7 +55,9 @@ describe('CLI commands quoted in the docs', () => {
   });
 
   it('only pass flags the dvalincode dvalin pipeline accepts', () => {
-    const pipeline = buildProgram().commands.find(command => command.name() === 'dvalin')!;
+    const pipeline = buildProgram().commands.find(
+      command => command.name() === 'remediate' || command.aliases().includes('dvalin'),
+    )!;
     const flags = new Set(pipeline.options.flatMap(option => [option.long, option.short]).filter(Boolean) as string[]);
     const bad: string[] = [];
     for (const file of sources) {

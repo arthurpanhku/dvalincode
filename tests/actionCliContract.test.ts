@@ -17,10 +17,13 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 // A Windows checkout with core.autocrlf rewrites line endings to CRLF.
 const actionYaml = readFileSync(path.join(repoRoot, 'action.yml'), 'utf8').replace(/\r\n/g, '\n');
 
+/** Resolves by name or alias: the Action calls `dvalin`, which is an alias of `remediate`. */
 function resolvePath(program: Command, names: string[]): Command | undefined {
   let current: Command | undefined = program;
   for (const name of names) {
-    current = current?.commands.find(command => command.name() === name);
+    current = current?.commands.find(
+      command => command.name() === name || command.aliases().includes(name),
+    );
     if (!current) return undefined;
   }
   return current;
@@ -39,6 +42,12 @@ describe('the CLI contract action.yml depends on', () => {
     for (const names of [['dvalin'], ['security', 'verify-fix'], ['security', 'reverify'], ['security', 'referee']]) {
       expect(resolvePath(program, names), `action.yml calls "${names.join(' ')}"`).toBeDefined();
     }
+
+    // One compiled binary ships and both of its names run this program, so the
+    // scan-and-fix command has to answer to `remediate` as well — that is the
+    // name the focused binary and the Homebrew formula's test use.
+    expect(resolvePath(program, ['remediate'])).toBeDefined();
+    expect(resolvePath(program, ['dvalin'])).toBe(resolvePath(program, ['remediate']));
   });
 
   it('passes only flags those commands accept', () => {
