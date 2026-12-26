@@ -5,6 +5,11 @@ All notable changes to the Dvalin Security Scan extension.
 The version tracks the `dvalincode` CLI it is built against, so a given
 extension version and CLI version always mean the same scanner.
 
+## 0.29.1
+
+No extension-facing changes. The version tracks the `dvalincode` CLI, so it pairs
+with CLI 0.29.1, which fixes a signing key exposure in the GitHub Action.
+
 ## 0.29.0
 
 Checking a fix record now gives one of three answers instead of two: `VERIFIED`,

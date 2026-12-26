@@ -5,6 +5,27 @@
 Highlights of each release, newest first. Every change in every version is on
 the [releases page](https://github.com/arthurpanhku/dvalincode/releases).
 
+## 🔒 What's New in v0.29.1 — security fix for signed fix records
+
+- **The Action exposed the signing key to the code it was checking** — with
+  `reverify: true` and `signing-key` set, v0.22.0 to v0.29.0 left the private
+  key in the environment of the project's checks, which are the pull request's
+  own code. Anyone who could open a pull request that receives your secrets
+  could have copied the key and signed records with it. The Action now signs in
+  a separate step, after the checks have finished.
+  **If you used `signing-key`:** move the Action to `@v0` or `@v0.29.1`,
+  create a new key with `dvalin keygen`, and stop trusting the old public key.
+  Upgrading only the CLI is not enough, and an Action pinned to `@v0.28.0` to
+  keep the old rule must not be given a `signing-key`. If you never set `signing-key`, you are
+  not affected. GitHub does not pass secrets to pull requests from forks unless
+  the workflow uses `pull_request_target`.
+- **You can see why a check failed** — `referee`, `reverify`, `verify-pr` and
+  `security verify` print the end of a failed check's output to the terminal and
+  the Actions log, with known credentials replaced. It is never written to a
+  record, the JSON report or a pull request comment.
+
+---
+
 ## ⭐ What's New in v0.29.0 — a code fix has to show the vulnerability is gone
 
 Clean scanners and passing tests are not proof of a fix. `globalThis['eval'](x)`

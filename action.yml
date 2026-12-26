@@ -110,8 +110,8 @@ inputs:
     description: >-
       Ed25519 private key (PEM text, e.g. `secrets.DVALIN_SIGNING_KEY`) used
       to sign the fresh record `reverify` issues, so later steps and other
-      repositories can require it with `trusted-keys`. It is removed from the
-      environment before the project's checks run. Secrets are not passed to
+      repositories can require it with `trusted-keys`. It is used in a step of
+      its own, after the project's checks have finished. Secrets are not passed to
       pull requests from forks; there the fresh record is issued unsigned. Do
       not work around that with `pull_request_target`: it runs the fork's code
       in a job that holds your secrets, and a scrubbed environment variable is
@@ -320,10 +320,10 @@ runs:
         # written to a file through the environment, never interpolated into a
         # shell string, and is only ever read for identifiers.
         DVALIN_PR_BODY: ${{ github.event.pull_request.body }}
-        # Not DVALIN_SIGNING_KEY: the scan and verify-fix steps never need it,
-        # so it is handed only to the reverify invocation, which takes it into
-        # memory and scrubs it before running the project's checks.
-        DVALIN_INPUT_SIGNING_KEY: ${{ inputs.signing-key }}
+        # The signing key is deliberately absent. This step runs the project's
+        # checks, which are the reviewed change's own code, and on Linux they can
+        # read the environment of every process that started them. The record is
+        # signed by the next step, once they are done.
       run: |
         set -o pipefail
 
@@ -447,7 +447,7 @@ runs:
             echo "::error::reverify needs a base revision: set the 'base' input, or run on pull_request or push."
             exit 1
           fi
-          DVALIN_SIGNING_KEY="${DVALIN_INPUT_SIGNING_KEY}" "${cli[@]}" security reverify "${DVALIN_FIX_RECORD}" "${DVALIN_PATH}" \
+          "${cli[@]}" security reverify "${DVALIN_FIX_RECORD}" "${DVALIN_PATH}" \
             --base "${base}" \
             --timeout "${DVALIN_TIMEOUT}" \
             --record "${DVALIN_REVERIFIED}" \
@@ -527,6 +527,43 @@ runs:
           '
         fi
         echo "referee-exit=${referee_exit}" >> "$GITHUB_OUTPUT"
+
+    - name: Sign the fresh record
+      if: ${{ inputs.signing-key != '' && steps.scan.outputs.reverified-record-hash != '' }}
+      shell: bash
+      env:
+        DVALIN_SIGNING_KEY: ${{ inputs.signing-key }}
+        DVALIN_VERSION: ${{ inputs.version }}
+        DVALIN_REVERIFIED: ${{ inputs.reverified-record }}
+        DVALIN_RECORD_HASH: ${{ steps.scan.outputs.reverified-record-hash }}
+        DVALIN_WORK: ${{ steps.scan.outputs.work-dir }}
+      run: |
+        set -o pipefail
+        # The version was validated by the step above, which has to succeed first.
+        if [ "${DVALIN_VERSION}" = "local" ]; then
+          cli=(node "${GITHUB_ACTION_PATH}/dist/index.js")
+        else
+          cli=(npx -y "dvalincode@${DVALIN_VERSION}")
+        fi
+        # The file sat in the checkout since it was issued. Sign the record the
+        # verification reported, not whatever is there now.
+        node -e '
+          const fs = require("fs");
+          const record = JSON.parse(fs.readFileSync(process.env.DVALIN_REVERIFIED, "utf8"));
+          if (record.recordHash !== process.env.DVALIN_RECORD_HASH) {
+            console.log("::error::The fresh fix record changed after it was issued. It was not signed.");
+            process.exit(1);
+          }
+        '
+        "${cli[@]}" security sign-fix "${DVALIN_REVERIFIED}"
+        # The summary names the key, and reads the report rather than the record.
+        node -e '
+          const fs = require("fs");
+          const file = process.env.DVALIN_WORK + "/dvalin-reverify.json";
+          const report = JSON.parse(fs.readFileSync(file, "utf8"));
+          report.record = JSON.parse(fs.readFileSync(process.env.DVALIN_REVERIFIED, "utf8"));
+          fs.writeFileSync(file, JSON.stringify(report));
+        '
 
     - name: Build summary
       id: summary
