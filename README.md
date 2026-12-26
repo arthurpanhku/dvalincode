@@ -218,6 +218,26 @@ Each round, Dvalin re-scans, runs your checks, and sends the executor only what
 is still wrong. The loop stops when the fix verifies, the round budget runs out,
 or progress stalls. Every outcome issues a fix record.
 
+### Everything it plugs into
+
+Nothing here is a Dvalin-only format, and nothing requires an account, an API
+key or a hosted service.
+
+| | |
+|---|---|
+| **Agents** | MCP server; `mcp-install` writes the config for Codex, Cursor, VS Code, Claude Code, Gemini CLI and OpenCode; `agents connect` finds what is installed |
+| **Scanners** | Semgrep · CodeQL · Trivy · OSV-Scanner · Snyk Code · Snyk OSS, beside the built-in rules |
+| **Findings in** | any SARIF 2.1 report, and sealed Codex Security scans |
+| **Findings out** | SARIF 2.1 for GitHub code scanning |
+| **CI** | GitHub Action, GitLab template, pre-commit hook |
+| **Records** | [FVP-1](docs/spec/FIX-VERIFICATION.md) + a [JSON Schema](docs/spec/fix-record.schema.json), re-derivable offline by a reader that has never run Dvalin |
+| **Install** | npm · Homebrew · a single binary for macOS, Linux and Windows |
+
+**Integrations are welcome.** If the scanner, agent, CI system or policy engine
+you use is not on that list, open an issue — a real use case is worth more to
+this part of the project than anything we would guess at.
+[All of them →](integrations/)
+
 ## A real run
 
 <p align="center">

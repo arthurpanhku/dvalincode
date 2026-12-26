@@ -104,7 +104,7 @@ exploitable. Until now DvalinCode called that VERIFIED. It no longer does.
   fix. Neither do the result files the Action itself writes, which could fail a
   genuine fix while a similar finding remained elsewhere. For pytest, the reproduction uses the project's own virtualenv.
 - **Keenable for `web_search`** — an optional extra search backend, off unless
-  you add a key or opt in. [Setup →](agent.md)
+  you add a key or opt in. Setup is in the guide for that release.
 
 **Before you upgrade**
 
@@ -196,7 +196,7 @@ installed and documented on its own.
 - **The CLI archives carry the CLI only** — `start.sh` and `start.bat` are gone;
   `dvalincode serve` starts the web GUI.
 - **A guide per product** — the README is now a landing page, with a
-  [CLI guide](cli.md) and a [desktop app guide](gui.md), in English and Chinese.
+  [CLI guide](cli.md) and a desktop app guide, in English and Chinese.
 
 ---
 

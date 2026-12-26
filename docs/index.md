@@ -196,42 +196,37 @@ or progress stalls. Every outcome issues a fix record.
 
 ## A real run
 
-![Dvalin real scan and verified remediation](/dvalin-remediation.gif)
+![dvalin verify-pr on three versions of joblib's fix for CVE-2022-21797: FAILED for #1321, which still calls eval although the tests pass; NOT DETERMINED for #1327 as merged; VERIFIED for #1327 with a test that fails before the fix and passes after it](/dvalin-verdicts.png)
 
-The real case shown above is adapted from OWASP NodeGoat. It moved from 10
-findings and 22/F to 0 findings and 100/A after the three `eval` call sites were
-replaced by a constrained numeric parser and an injection regression test was
-added. The score is a triage heuristic, not certification.
+Three verdicts on real upstream commits — joblib's fix for CVE-2022-21797. The
+first still calls `eval` and its tests pass anyway, so it is `FAILED`. The
+second is the fix as it was actually merged, with no test that would have caught
+the vulnerability: `NOT DETERMINED`. The third adds a test that fails before the
+fix and passes after it, which is the only one of the three that verifies.
 
-## Two products: the CLI and the desktop app
+## Fit it to what you already run
 
-The **[CLI](/cli)** is for terminals and automation, on macOS, Linux and
-Windows: the `dvalin` security commands, CI gates, headless runs, and the MCP
-server for the agents you already use. It also includes DvalinCode's
-[built-in agent](/agent): run `dvalincode` bare for an interactive terminal
-agent, or `dvalincode serve` to host the web GUI for browser and remote use.
+Dvalin is meant to sit in someone else's workflow, not replace it. Nothing here
+is a Dvalin-only format.
 
-The **[desktop app](/gui)** is the same engine in its own window, on macOS and
-Windows: run the Dvalin security workspace, chat with the built-in agent, review
-its diffs and approve each change, without a terminal.
+| Where | How |
+|---|---|
+| **Pull requests** | The [GitHub Action](https://github.com/arthurpanhku/dvalincode/blob/main/action.yml) gates the diff and can re-execute the verification itself. A GitLab template ships too. |
+| **Coding agents** | `dvalin mcp-serve` is an MCP server; `dvalin mcp-install codex\|cursor\|vscode\|claude-code\|gemini\|opencode` writes the config, and `dvalin agents connect` finds what is installed. |
+| **Scanners** | Semgrep, CodeQL, Trivy, OSV-Scanner and Snyk run as engines beside the built-in rules. Any SARIF 2.1 report imports. |
+| **Code scanning** | Scan results export as SARIF for GitHub code scanning. |
+| **Pre-commit** | A [hook](https://github.com/arthurpanhku/dvalincode/blob/main/.pre-commit-hooks.yaml) for the `pre-commit` framework. |
+| **Anything else** | The record is a small JSON file with a published [schema](/spec/FIX-VERIFICATION), re-derivable offline by a reader that has never run Dvalin. |
 
-![DvalinCode web GUI](/hero.png)
-
-### Verification evidence at a glance
-
-The Dvalin panel keeps the model review, project-check report, deterministic
-re-scan, scanner coverage, security gate, and offline-record status together. A
-clean score is only one piece of evidence: advisory gates, missing fix records,
-and Git publication blockers remain visible beside it.
-
-![DvalinCode verification evidence panel showing a real model review, a passing deterministic re-scan, complete four-engine coverage, an advisory gate, and explicit remaining caveats](/dvalin-verify-local.jpg)
+If the thing you want to connect is not here, that is worth an issue — this is
+the part of the project most improved by someone else's use case.
 
 ## Trust and governance
 
 A verdict is worth only as much as the runtime that issues it. An org policy
-bounds what Dvalin may do, every run is hash-chained into a tamper-evident
-audit log, and nothing reaches a model provider that the egress guard did not
-allow. [Trust and governance →](/trust) · [Threat model →](/THREAT-MODEL)
+bounds what Dvalin may do, and every run is hash-chained into a tamper-evident
+audit log. No model is consulted for a verdict, so there is no model to trust.
+[Trust and governance →](/trust) · [Threat model →](/THREAT-MODEL)
 
 ## Code signing policy
 

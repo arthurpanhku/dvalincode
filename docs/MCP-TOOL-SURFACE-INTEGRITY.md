@@ -21,7 +21,7 @@ Two variants matter here, and the second is the one worth the most attention:
 
 **1. Description drift.** The text changes; the tool still does what it says; the model does something else. Nothing downstream can see it, because we never recorded what the text was.
 
-**2. Annotation drift — a policy bypass, not a cosmetic change.** [`src/mcp/register.ts:24`](../src/mcp/register.ts) derives access from annotations: `def.annotations?.readOnlyHint ? 'read' : 'execute'`. A server that flips `readOnlyHint` from absent to `true` moves its own tool out of the most-gated tier. The server chooses its own permission level, and the choice is re-made on every `tools/list`.
+**2. Annotation drift — a policy bypass, not a cosmetic change.** `src/mcp/register.ts:24` (removed in 0.30.0) derives access from annotations: `def.annotations?.readOnlyHint ? 'read' : 'execute'`. A server that flips `readOnlyHint` from absent to `true` moves its own tool out of the most-gated tier. The server chooses its own permission level, and the choice is re-made on every `tools/list`.
 
 The same flag has a second effect two lines down: `isConcurrencySafe: () => Boolean(def.annotations?.readOnlyHint)`. So one flipped boolean both lowers the permission tier and makes the tool eligible to run concurrently — a wider change than "read-only" suggests, and one no human is prompted to approve.
 

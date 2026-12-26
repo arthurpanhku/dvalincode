@@ -9,7 +9,7 @@
 
 如果你正是那个需要审批这类工具的人，请从
 [可审批性方案](../APPROVABILITY-PLAN.md)和每个版本随包发布的
-[Evidence Pack](../EVIDENCE-PACK.md) 开始看（英文）。
+[发布 provenance](https://github.com/arthurpanhku/dvalincode/attestations) 开始看（英文）。
 
 ## 可控、透明、可审计
 
@@ -51,7 +51,7 @@ DvalinCode 维护项目级治理证据，便于开源用户和企业安全评审
 - **AI 变更影响评估** —— 面向模型/provider 行为、prompt、权限、工具、审计日志或发布安全
   变更的可复用模板。[模板 →](../governance/AI-CHANGE-IMPACT-ASSESSMENT.md)
 - **发布证据** —— 每个 release 都附带一份由该二进制给自己生成的 Evidence Pack。
-  [发布证据 →](../RELEASE-EVIDENCE.md)
+  [发布 attestation →](https://github.com/arthurpanhku/dvalincode/attestations)
 - **高合规使用姿态** —— 本地优先的数据处理、策略约束的自主性、最小化审计记录，以及面向
   金融、医疗、安全敏感 SaaS 和企业内部使用的发布供应链证据。
 

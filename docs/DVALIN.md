@@ -55,7 +55,7 @@ a reviewer nothing.
 5 means "the gate did not pass", not "the command failed" — a bad flag still
 exits 2 and a scanner crash still exits 1, so a pipeline can tell a real finding
 apart from a typo. See the table in
-[HARNESS-MODE.md](HARNESS-MODE.md#exit-codes). This changed in 0.17.0; it was
+the exit-code contract below. This changed in 0.17.0; it was
 previously 2, which collided with usage errors.
 
 ### Who verifies a fix

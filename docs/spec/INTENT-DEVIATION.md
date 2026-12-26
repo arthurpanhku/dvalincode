@@ -9,7 +9,6 @@ in DvalinCode evaluates part of §4, computes residue, and claims no conformance
 level (§12). The
 profile is published as a draft so that the shape can be argued with before
 anything more is built against it.
-[Implementation plan →](../INTENT-DEVIATION-PLAN.md)
 
 ## 0. What a change review record claims, and what it does not
 
@@ -404,10 +403,9 @@ itself exercised, credited no mapping it did not produce, and hashed the
 regions so an attestation could name them. It satisfied
 **no conformance level**: no approval is bound to a contract hash (§ID-3,
 §ID-4), no attestation exists to bind one (§ID-23), and it issues an evaluation
-rather than a record (§7). Its own output says so. The
-[implementation plan](../INTENT-DEVIATION-PLAN.md) records the slices, their
-acceptance criteria, and the open questions — the first of which is whether a
-contract can be approved cheaply enough for any of this to be used.
+rather than a record (§7). Its own output said so. The open question the
+prototype did not answer, and the reason it was not kept, is whether a contract
+can be approved cheaply enough for any of this to be used at all.
 
 The building blocks this project reuses are
 [`src/remediation/diffScope.ts`](https://github.com/arthurpanhku/dvalincode/blob/main/src/remediation/diffScope.ts)

@@ -176,6 +176,24 @@ dvalincode dvalin . --until-clean --max-rounds 3 --executor codex
 每一轮，Dvalin 都会重新扫描、运行你的检查，只把还没解决的问题发回给执行方。修复通过验证、
 轮数用完或进展停滞时，循环停止；无论哪种结局，都会签发一份 fix record。
 
+### 它能接进的一切
+
+这里没有任何一样是 Dvalin 专有格式，也不需要账号、API key 或任何托管服务。
+
+| | |
+|---|---|
+| **Agent** | MCP server;`mcp-install` 为 Codex、Cursor、VS Code、Claude Code、Gemini CLI、OpenCode 写好配置;`agents connect` 自动找出装了哪些 |
+| **扫描器** | Semgrep · CodeQL · Trivy · OSV-Scanner · Snyk Code · Snyk OSS，与内置规则并列 |
+| **导入** | 任何 SARIF 2.1 报告，以及封装好的 Codex Security 扫描结果 |
+| **导出** | SARIF 2.1，供 GitHub code scanning 使用 |
+| **CI** | GitHub Action、GitLab 模板、pre-commit 钩子 |
+| **记录** | [FVP-1](docs/spec/FIX-VERIFICATION.md) 加一份 [JSON Schema](docs/spec/fix-record.schema.json)，从未运行过 Dvalin 的读者也能离线重新推导 |
+| **安装** | npm · Homebrew · macOS/Linux/Windows 单文件二进制 |
+
+**我们欢迎集成。** 如果你用的扫描器、Agent、CI 系统或策略引擎不在上面这张表里，请提一个
+issue —— 对这部分项目来说，一个真实用例的价值超过我们自己的任何猜测。
+[全部集成方式 →](integrations/)
+
 ## 一次真实运行
 
 <p align="center">

@@ -178,36 +178,32 @@ dvalincode dvalin . --until-clean --max-rounds 3 --executor codex
 
 ## 一次真实运行
 
-![Dvalin 真实扫描与验证修复](/dvalin-remediation.gif)
+![dvalin verify-pr 对 joblib 修复 CVE-2022-21797 的三个版本的判定：#1321 测试通过但仍在调用 eval，判 FAILED；#1327 原样合并的版本判 NOT DETERMINED；#1327 加上一条修复前失败、修复后通过的测试，判 VERIFIED](/dvalin-verdicts.png)
 
-上面的真实案例改编自 OWASP NodeGoat：三处 `eval` 调用改为受约束的数值解析并
-新增一条注入回归测试后，从 10 条发现、22/F 变为 0 条、100/A。该分数是分诊
-启发式，不是认证。
+对真实上游提交的三次判定 —— joblib 修复 CVE-2022-21797 的三个版本。第一个仍在调用
+`eval`，而它的测试照样通过,所以判 `FAILED`。第二个是实际合并进去的修复，但没有任何一条
+测试能抓住这个漏洞：`NOT DETERMINED`。第三个补上了一条修复前失败、修复后通过的测试 ——
+三者之中只有它通过验证。
 
-## 两个产品：CLI 和桌面应用
+## 接进你已经在用的东西
 
-**[CLI](/zh/cli)** 面向终端与自动化，支持 macOS、Linux 和 Windows：`dvalin` 安全命令、
-CI 门禁、无头运行，以及给你已有 Agent 用的 MCP server。它也包含 DvalinCode 的
-[内置 Agent](/zh/agent)：直接运行 `dvalincode` 得到交互式终端 Agent，或者用
-`dvalincode serve` 启动 Web GUI，供浏览器和远程使用。
+Dvalin 的位置是嵌进别人的工作流，而不是取代它。这里没有任何一样是 Dvalin 专有格式。
 
-**[桌面应用](/zh/gui)** 是放在独立窗口里的同一个引擎，支持 macOS 和 Windows：使用 Dvalin
-安全工作区、和内置 Agent 对话、看它的 diff 并逐个审批改动，全程不需要终端。
+| 接入点 | 方式 |
+|---|---|
+| **Pull Request** | [GitHub Action](https://github.com/arthurpanhku/dvalincode/blob/main/action.yml) 对 diff 设门禁，也能自己重新执行一遍验证。另有 GitLab 模板。 |
+| **编码 Agent** | `dvalin mcp-serve` 是一个 MCP server;`dvalin mcp-install codex\|cursor\|vscode\|claude-code\|gemini\|opencode` 写好配置,`dvalin agents connect` 自动找出装了哪些。 |
+| **扫描器** | Semgrep、CodeQL、Trivy、OSV-Scanner、Snyk 可与内置规则并列作为引擎运行。任何 SARIF 2.1 报告都能导入。 |
+| **Code scanning** | 扫描结果可导出为 SARIF,供 GitHub code scanning 使用。 |
+| **Pre-commit** | 面向 `pre-commit` 框架的[钩子](https://github.com/arthurpanhku/dvalincode/blob/main/.pre-commit-hooks.yaml)。 |
+| **其他任何东西** | 记录就是一个小 JSON 文件,有公开的 [schema](/spec/FIX-VERIFICATION),从未运行过 Dvalin 的读者也能离线重新推导。 |
 
-![DvalinCode 网页界面](/hero.png)
-
-### 验证证据一屏看清
-
-Dvalin 面板把模型检查、项目测试报告、确定性复扫、扫描覆盖率、安全门禁和离线记录状态
-放在一起。干净分数只是证据的一部分；advisory gate、缺失的 Fix Record 以及 Git 发布阻塞项
-都会与结果同时展示。
-
-![DvalinCode 验证证据面板：真实模型检查、确定性复扫通过、四引擎完整覆盖、advisory gate，以及明确列出的剩余限制](/dvalin-verify-local.jpg)
+如果你想接的东西不在上面，值得提一个 issue —— 这部分最需要别人的真实用例来改进。
 
 ## 信任与治理
 
 一份判定的分量，取决于签发它的运行时是否可信。组织策略划定 Dvalin 能做什么，每次运行都
-以哈希链写入防篡改审计日志，没有被出网守卫放行的东西不会到达任何模型 provider。
+以哈希链写入防篡改审计日志。判定不咨询任何模型，所以也就没有需要信任的模型。
 [信任与治理 →](/zh/trust) · [威胁模型 →](/THREAT-MODEL)
 
 ## 代码签名政策
