@@ -163,7 +163,7 @@ running without deleting it), `check-weakened` (the change edited the
 definition of a command the verifying run used as a check), and `gate-weakened`
 (the change relaxed what happens when the security check fails —
 `continue-on-error`, `ignored-exit-status`, `threshold-none`, `step-removed`).
-A producer that evaluated evasion MUST issue v4 rather than v3. A v3 record
+A producer that evaluated evasion MUST NOT issue v3 (FV-10e: it issues v5). A v3 record
 MUST NOT name a kind outside FV-10c's four, and a reader that does not know v4
 MUST reject such a record as an unsupported schema version rather than as
 malformed.
@@ -183,6 +183,35 @@ malformed.
 > contract its own version promises. Bumping instead lets an older reader say
 > "unsupported version", which is true and tells the reader what to do, rather
 > than "not a fix record", which is neither.
+
+**FV-10e.** *(v5)* v5 applies FV-10d's rule and adds one: when any target is a
+**code** finding, the verdict MUST be `verified: false` unless the record
+carries a `reproduction` (FV-11c) with status `reproduced`, at least one test,
+a SHA-256 for every test, a non-zero `before.exitCode`, an `after.exitCode` of
+0, and a passing entry in `checks` of kind `reproduce` with the same command.
+Missing reproduction is an absence of evidence: an implementation that
+distinguishes the two MUST report it as undetermined, not as a failed repair. A
+verifier that evaluated evasion MUST issue v5 rather than v4, and MUST NOT issue
+an earlier version to avoid this rule for a code finding.
+
+A target is a **dependency** finding when its engine is `snyk-oss` or
+`osv-scanner`. It is a code finding when its engine is `builtin`, `semgrep`,
+`snyk-code` or `codeql`. For any other engine it is a dependency finding if its
+path is a dependency manifest or lockfile, or its rule id is a CVE or GHSA
+identifier, and a code finding otherwise.
+
+A verifier MAY take the reproduction from tests the change itself carries. It
+MUST then observe both runs: the tests on the base revision's code, failing in a
+test rather than in the runner, and the same bytes passing with the change
+applied. The runner MUST come from the base revision or the operator.
+
+> *Rationale.* FV-10 to FV-10d judge a repair by what stopped being reported and
+> by a list of known ways to cheat. A repair that respells the vulnerable call
+> in a way neither list has seen satisfies all of them and remains exploitable.
+> A longer list moves that line without removing it. A test that fails on the
+> unfixed code is evidence of a different kind, because it does not depend on
+> recognizing the spelling. It is still not proof that the test exercises the
+> vulnerability; the record names the test so that a person can read it.
 
 **FV-10b.** *(v2)* The record MUST carry the **complete** set of introduced
 findings, not a set pre-filtered by severity, together with the threshold used
@@ -218,7 +247,7 @@ A record MAY additionally carry the changed files and a hash over them, an
 anchor into a tamper-evident log, and the hash of the governing policy.
 
 **FV-11a.** [`docs/spec/fix-record.schema.json`](https://github.com/arthurpanhku/dvalincode/blob/main/docs/spec/fix-record.schema.json)
-is the machine-readable shape for FV-11, covering both schemas in
+is the machine-readable shape for FV-11, covering every schema in
 `SUPPORTED_FIX_RECORD_SCHEMAS`. It is informative, not normative: the
 assertions in this document are what a record MUST satisfy, and a conflict
 between the schema and this text is a bug in the schema. It exists so that an
@@ -226,10 +255,10 @@ implementer in a language other than this project's does not have to
 reverse-engineer the shape out of `isFixRecordShape` — the field table above
 is the same shape in prose, the schema is it in a form a validator can run.
 
-**FV-11c.** A record MAY carry `reproduction`: evidence that tests written
-before the fix (identified by path and SHA-256) were observed failing on the
-unfixed code. It is informative and MUST NOT be an input to the v1 or v2
-verdict, whose rules are frozen (FV-12a). An implementation that uses
+**FV-11c.** A record MAY carry `reproduction`: evidence that tests
+(identified by path and SHA-256) were observed failing on the unfixed code. It
+is informative and MUST NOT be an input to a verdict before v5, whose rules are
+frozen (FV-12a); from v5 it decides code findings (FV-10e). An implementation that uses
 reproduce-then-fix MUST record the after-fix run of the same command in
 `checks`, so the verdict requires it to pass, and MUST NOT report `reproduced`
 unless the tests were byte-identical before and after the fix and the before

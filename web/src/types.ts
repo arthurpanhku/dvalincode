@@ -264,7 +264,7 @@ export type DvalinFixRecordCheck = {
 
 /** Public subset of the portable fix record consumed by the Web UI. */
 export type DvalinVerifiedFixRecord = {
-  schema: 'dvalin-fix-record/v1' | 'dvalin-fix-record/v2' | 'dvalin-fix-record/v3' | 'dvalin-fix-record/v4';
+  schema: 'dvalin-fix-record/v1' | 'dvalin-fix-record/v2' | 'dvalin-fix-record/v3' | 'dvalin-fix-record/v4' | 'dvalin-fix-record/v5';
   generatedAt: string;
   tool: { name: 'dvalincode'; version: string };
   workflowId?: string;

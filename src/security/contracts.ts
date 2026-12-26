@@ -172,6 +172,30 @@ export function scannerIdForSource(source: string): DvalinScannerId | undefined 
   return undefined;
 }
 
+const MANIFEST = /(?:^|\/)(?:package(?:-lock)?\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|requirements[^/]*\.txt|Pipfile(?:\.lock)?|poetry\.lock|pyproject\.toml|go\.(?:mod|sum)|Cargo\.(?:toml|lock)|Gemfile(?:\.lock)?|composer\.(?:json|lock)|pom\.xml|build\.gradle(?:\.kts)?|gradle\.lockfile|packages\.lock\.json|[^/]+\.csproj)$/i;
+
+export type TargetClass = 'dependency' | 'code';
+
+/**
+ * Whether a finding is about a dependency's version or about code.
+ *
+ * It decides the proof a repair owes: an upgrade is settled by a re-scan and
+ * the project's checks, code also needs a reproduction (FV-10e). Fix records
+ * re-derive with this, so an answer it already gives must not change; a new
+ * answer needs a new schema version.
+ *
+ * Engines that only read source are never about a dependency, wherever the
+ * finding sits: a secret in package.json is not repaired by an upgrade.
+ */
+export function classifyTarget(
+  finding: { scanner?: DvalinScannerId; source: string; path: string; ruleId?: string },
+): TargetClass {
+  const engine = finding.scanner ?? scannerIdForSource(finding.source);
+  if (engine === 'snyk-oss' || engine === 'osv-scanner') return 'dependency';
+  if (engine === 'builtin' || engine === 'semgrep' || engine === 'snyk-code' || engine === 'codeql') return 'code';
+  return MANIFEST.test(finding.path) || /^(?:CVE|GHSA)-/i.test(finding.ruleId ?? '') ? 'dependency' : 'code';
+}
+
 export function snapshotFinding(finding: RemediationFinding): SecurityFindingSnapshot {
   const scanner = finding.scanner ?? scannerIdForSource(finding.source);
   return {

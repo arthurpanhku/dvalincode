@@ -508,7 +508,7 @@ export function registerSecuritySubcommands(parent: Command): void {
     .requiredOption('--base <ref>', 'git revision the change is measured against, e.g. origin/main')
     .option('--claims-from <file>', 'text the change wrote about itself — a pull request body or commit message — to read GHSA, CVE and rule: identifiers from')
     .option('--trailers-only', `read only \`${DECLARATION_TRAILER}:\` lines from --claims-from, not its prose — for text a person wrote, where explaining an advisory reads the same as claiming to have fixed it`)
-    .option('--declare <id>', 'an identifier the change claims to repair, in addition to any read from --claims-from; repeatable', collectRepeatable, [])
+    .option('--declare <id>', 'an identifier the change claims to repair (<id>, or <id>@<path> for one file), in addition to any read from --claims-from; repeatable', collectRepeatable, [])
     .option('--executor <name>', `who wrote the change: ${DECLARED_EXECUTORS.join(', ')}`, 'unknown')
     .option('--scanners <list>', "replace the base policy's scanners")
     .option('--fail-on <severity>', "replace the base policy's regression threshold: critical, high, medium, low, none")

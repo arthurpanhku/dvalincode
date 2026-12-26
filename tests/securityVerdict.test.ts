@@ -14,6 +14,7 @@ import {
   type FixRecordInput,
 } from '../src/security/fixRecord.js';
 import type { SecurityCoverage, SecurityFindingSnapshot } from '../src/security/contracts.js';
+import { REPRODUCE_CHECK, REPRODUCTION } from './reproFixture.js';
 
 const complete: SecurityCoverage = {
   status: 'complete',
@@ -64,6 +65,11 @@ function input(overrides: Partial<FixRecordInput> = {}): FixRecordInput {
   };
 }
 
+const reproduced: Partial<FixRecordInput> = {
+  reproduction: REPRODUCTION,
+  checks: [{ kind: 'test', command: 'npm test', exitCode: 0, passed: true }, REPRODUCE_CHECK],
+};
+
 describe('the shared verdict vocabulary', () => {
   it('has exactly three states, each with its own word and its own exit code', () => {
     expect([...VERDICTS]).toEqual(['verified', 'failed', 'not-determined']);
@@ -94,8 +100,9 @@ describe('the shared verdict vocabulary', () => {
 });
 
 describe('the verdict a fix record supports', () => {
-  it('is verified when the targets are gone, nothing was introduced and the checks passed', () => {
-    expect(fixRecordVerdict(buildFixRecord(input()))).toBe('verified');
+  it('is verified when the targets are gone, nothing was introduced, the checks passed and code was reproduced', () => {
+    expect(fixRecordVerdict(buildFixRecord(input(reproduced)))).toBe('verified');
+    expect(fixRecordVerdict(buildFixRecord(input()))).toBe('not-determined');
   });
 
   it('is failed when something concrete went wrong', () => {
@@ -158,6 +165,7 @@ describe('the verdict a fix record supports', () => {
     // into failing or voiding a repair for it.
     const partial: SecurityCoverage = { ...complete, status: 'partial', deferred: ['Semgrep CE: missing'] };
     const record = buildFixRecord(input({
+      ...reproduced,
       after: { scanId: 'scan-b', completedAt: '2026-01-01T00:10:00Z', coverage: partial, remainingTargets: [] },
     }));
     expect(fixRecordVerdict(record)).toBe('verified');

@@ -8,6 +8,7 @@ import { snapshotFinding, type SecurityFindingSnapshot } from '../src/security/c
 import { buildFixRecord, verifyFixRecord, type VerifiedFixRecord } from '../src/security/fixRecord.js';
 import { introducedSince, reverifyFixRecord } from '../src/security/reverify.js';
 import type { SecurityCheckEvidence } from '../src/security/workflow.js';
+import { EVAL_REPRO_TEST, NODE_TEST_PACKAGE } from './reproFixture.js';
 
 let repo: string;
 
@@ -58,6 +59,7 @@ beforeEach(() => {
   git('config', 'user.name', 'Test');
   git('config', 'commit.gpgsign', 'false');
   write('dvalin.security.json', JSON.stringify(POLICY, null, 2));
+  write('package.json', NODE_TEST_PACKAGE);
   write('src/app.js', VULNERABLE);
   commit('base');
   git('branch', 'base');
@@ -72,6 +74,7 @@ describe('re-executing a fix record against its base', () => {
     const targets = await baseTargets();
     expect(targets.map(target => target.ruleId)).toContain('dvalin/eval');
     write('src/app.js', FIXED);
+    write('tests/app.test.js', EVAL_REPRO_TEST);
     commit('fix');
 
     const report = await reverifyFixRecord({ claim: claimFor(targets), root: repo, base: 'base', runChecks: passing });
@@ -82,7 +85,7 @@ describe('re-executing a fix record against its base', () => {
     // The fresh record is the runner's, and re-derives on its own.
     expect(report.record.before.scanId).not.toBe('claimed-before');
     expect(report.record.gate).toEqual({ threshold: 'high', mode: 'new' });
-    expect(report.record.changes?.files).toEqual(['src/app.js']);
+    expect(report.record.changes?.files).toEqual(['src/app.js', 'tests/app.test.js']);
     expect(verifyFixRecord(report.record).ok).toBe(true);
     expect(report.verdict).toBe('verified');
   });
@@ -183,6 +186,7 @@ describe('re-executing a fix record against its base', () => {
     const targets = (await baseTargets()).filter(target => target.path === 'src/app.js');
     write('src/app.js', FIXED);
     write('src/other.js', '// a new comment shifts the line\n\nexport const x = (s) => eval(s);\n');
+    write('tests/app.test.js', EVAL_REPRO_TEST);
     commit('fix app, shift other');
 
     const report = await reverifyFixRecord({ claim: claimFor(targets), root: repo, base: 'base', runChecks: passing });

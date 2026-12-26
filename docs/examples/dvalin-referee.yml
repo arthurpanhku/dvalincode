@@ -69,6 +69,10 @@ jobs:
       #
       #     Dvalin-Declares: GHSA-27r3-jxmh-p828, rule:dvalin/eval
       #
+      # An id claims every finding that carries it. To claim one file:
+      #
+      #     Dvalin-Declares: rule:dvalin/eval@src/app.js
+      #
       # Nobody writes one by accident, so reading it is a fact rather than a
       # guess about intent.
       - uses: arthurpanhku/dvalincode@v0

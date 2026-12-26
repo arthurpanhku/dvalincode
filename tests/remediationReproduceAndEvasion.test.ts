@@ -190,7 +190,7 @@ describe('evasion in the fix loop', () => {
     expect(result.rounds[0]).toMatchObject({ remaining: 0, evasion: 1 });
     expect(executor.prompts[1]!.prompt).toContain('Not accepted as fixes (1)');
     expect(executor.prompts[1]!.prompt).toContain('code-execution sink');
-    expect(result.outcome).toBe('verified');
+    expect(result).toMatchObject({ outcome: 'unverifiable', stopRule: 'no-reproduction' });
   });
 
   it('does not accept deleting the vulnerable file', async () => {
@@ -205,6 +205,21 @@ describe('detectEvasion', () => {
   const evalTarget = (): SecurityFindingSnapshot => snapshotFinding({
     id: 'e', source: 'Dvalin Local Scan', scanner: 'builtin', ruleId: 'dvalin/eval', severity: 'error',
     message: 'Dynamic code execution detected.', path: 'src/app.js', startLine: 2, tags: [], prompt: '',
+  });
+
+  it('reads code the change adds, not prose, comments or untracked dependencies', async () => {
+    const base = git('rev-parse', 'HEAD').trim();
+    write('src/app.js', `// was eval(input)\n${FIXED}`);
+    write('CHANGES.rst', '- Fix a security issue where ``eval(input)`` ran arbitrary code.\n');
+    write('.venv/lib/python3.9/site-packages/_pytest/skipping.py', 'result = eval(condition)\n');
+    write('tool.py', '# not eval(x)\n');
+    expect(await detectEvasion(repo, base, [evalTarget()])).toEqual([]);
+
+    // `#` starts a private field in JavaScript, and a committed .venv is the change's own.
+    write('src/other.js', 'class A {\n  #run = eval(input);\n}\n');
+    git('add', '-f', '.venv');
+    expect((await detectEvasion(repo, base, [evalTarget()])).map(signal => signal.path).sort())
+      .toEqual(['.venv/lib/python3.9/site-packages/_pytest/skipping.py', 'src/other.js']);
   });
 
   it('flags deleted tests and removed assertions, and leaves a genuine fix alone', async () => {
@@ -410,7 +425,11 @@ describe('reproduction runner', () => {
     expect(await resolveReproRunner(repo, { flag: 'make test FILES={files}', configured: 'x {files}' })).toMatchObject({ source: 'flag' });
     remove('package.json');
     write('pyproject.toml', '[tool.pytest.ini_options]\n');
-    expect(await resolveReproRunner(repo)).toMatchObject({ template: 'python -m pytest {files}', errorExitCodes: expect.arrayContaining([5]) });
+    expect(await resolveReproRunner(repo)).toMatchObject({ template: expect.stringMatching(/^python3? -m pytest \{files\}$/), errorExitCodes: expect.arrayContaining([5]) });
+    // The project's virtualenv has its dependencies, whether or not it is active.
+    write('.venv/bin/python', '');
+    expect(await resolveReproRunner(repo)).toMatchObject({ template: '.venv/bin/python -m pytest {files}' });
+    remove('.venv/bin/python');
     remove('pyproject.toml');
     expect(await resolveReproRunner(repo)).toBeUndefined();
   });
@@ -423,5 +442,7 @@ describe('reproduction runner', () => {
     expect(classifyReproExit(NODE_RUNNER, 127)).toBe('error');
     expect(classifyReproExit(NODE_RUNNER, 1, "Error: Cannot find module '../src/sanitize.js'")).toBe('error');
     expect(classifyReproExit({ errorExitCodes: [5] }, 5, '')).toBe('error');
+    // Exits 1, like a failing test, and ran none.
+    expect(classifyReproExit({ errorExitCodes: [5] }, 1, '/usr/bin/python3: No module named pytest')).toBe('error');
   });
 });

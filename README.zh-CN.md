@@ -90,7 +90,10 @@ Dvalin 可以导入它们的发现，并像对待其他修复一样判定它们�
   commit，但命令**运行什么**不是；workflow 里加了 `continue-on-error: true`、`|| true`、
   `fail-on: none`，或者干脆把安全那一步删了。扫描器的规则文件在判定扫描前会被还原成 base
   commit 的版本，和 ignore 文件一样：改弱规则和忽略路径，到达的是同一个地方。
-- **先复现，再修复。** 对代码类 finding，测试必须在未修复的代码上失败，在修复后原样通过。
+- **代码修复必须有复现。** 模式匹配总能绕开：`globalThis['eval'](x)` 能让针对 `eval(x)` 的规则
+  不再报告，却同样可被利用。所以对代码类 finding，必须有测试在未修复的代码上失败，在修复后原样
+  通过；Dvalin 会亲自在两个版本上运行改动自带的测试。没有这样的测试，扫描再干净也只判
+  NOT DETERMINED。依赖升级不需要。
 - **证明可以带走。** 记录离线就能复验，不需要工作区，也不需要联网。在 CI 里，runner 可以
   重新执行验证，并对它观察到的结果签名。
 
@@ -105,6 +108,8 @@ Fix record 2c9d71ac03e0 · VERIFIED · scan-and-checks
   introduced: 0 (gate high/new)
   outcome: verified
   ✓ test: npm run test (exit 0)
+  ✓ reproduce: node --test tests/injection.test.js (exit 0)
+  reproduction: reproduced · tests/injection.test.js (exit 1 before, 0 after)
   audit: run verify-36509f42 @ 414644c75af0
 ```
 
@@ -174,19 +179,25 @@ dvalincode dvalin . --until-clean --max-rounds 3 --executor codex
 ## 一次真实运行
 
 <p align="center">
-  <img src="assets/dvalin-remediation.gif" alt="Dvalin 扫描有漏洞的 OWASP NodeGoat 示例得到 22/100 F 与 10 条发现，修复后复扫为 100/100 A" width="100%">
+  <img src="assets/dvalin-verdicts.png" alt="dvalin verify-pr 对 joblib 修复 CVE-2022-21797 的三个版本的判定：#1321 测试通过但仍在调用 eval，判 FAILED；#1327 原样合并的版本判 NOT DETERMINED；#1327 加上一条修复前失败、修复后通过的测试，判 VERIFIED" width="100%">
 </p>
 
-动图录自真实应用，不是设计稿。输入代码改编自 Apache-2.0 许可的
-[OWASP NodeGoat](https://github.com/OWASP/NodeGoat/tree/c5cb68a7084e4ae7dcc60e6a98768720a81841e8/app/routes)，
-其 contribution route 会执行用户可控的文本。
+joblib 曾把 `pre_dispatch` 参数直接交给 `eval` 执行
+（[CVE-2022-21797](https://nvd.nist.gov/vuln/detail/CVE-2022-21797)）。
+[#1321](https://github.com/joblib/joblib/pull/1321) 作为修复被合并：它保留了 `eval`，只是去掉了
+内置函数。joblib 的测试全部通过，但我们的攻击仍能执行 shell 命令。一周后，维护者在
+[#1327](https://github.com/joblib/joblib/pull/1327) 里彻底换掉了 `eval`，攻击随之失效。
 
-| | 修复前 | 修复后 |
-|---|---:|---:|
-| 安全健康分（分诊启发式） | 22 / 100 · F | 100 / 100 · A |
-| 发现项 | 10 条（2 个引擎、3 条规则命中 `eval`） | 0 条 |
-| 测试 | 2 条通过 | 3 条通过，新增一条注入回归测试 |
-| 扫描器 | 4 / 4 完成 | 4 / 4 完成 |
+| | 测试通过 | 攻击仍然有效 | Dvalin |
+|---|:---:|:---:|---|
+| #1321 | ✓ | **是** | **FAILED**：`eval` 还在 |
+| #1327 | ✓ | 否 | **NOT DETERMINED**：自带的测试只测新函数，没有一条能在旧代码上断言失败 |
+| #1327 + 一条攻击 `Parallel` 的测试 | ✓ | 否 | **VERIFIED**：这条测试修复前失败，修复后通过 |
+
+图中是每份报告里决定结论的几行，一字未改。我们额外加了 Dvalin 策略文件、
+一行说明修复了哪条规则、哪个文件的声明，以及那条攻击测试。joblib 有三条测试要打开本地
+套接字，会被 Dvalin 的沙箱拦下，因此没有运行。
+[自己跑一遍 →](scripts/capture-joblib-verdicts.mjs)
 
 ## 安装
 

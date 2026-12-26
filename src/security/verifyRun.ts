@@ -3,7 +3,8 @@ import { AuditSink } from '../audit/log.js';
 import { loadPolicy } from '../core/policy.js';
 import { runProjectVerification } from '../remediation/verify.js';
 import { runDvalinScanSuite, type DvalinScanSuiteResult } from '../remediation/scannerSuite.js';
-import { deriveCoverage } from './contracts.js';
+import { reproduceFromChange, type ChangeReproduction } from './changeReproduction.js';
+import { classifyTarget, deriveCoverage } from './contracts.js';
 import { saveFixRecord } from './fixRecordStore.js';
 import { guardedScan } from './guardedScan.js';
 import { pickProjectCheck, type CheckKind } from '../tools/runCheck.js';
@@ -56,6 +57,7 @@ export async function runWorkflowVerification(input: {
   let result: DvalinScanSuiteResult;
   let guarded: Awaited<ReturnType<typeof guardedScan>>;
   let verification: Awaited<ReturnType<typeof runProjectVerification>>;
+  let reproduced: ChangeReproduction | undefined;
   let status: 'done' | 'error' = 'done';
   try {
     // Measured against where the workflow started, so suppressions the repair
@@ -85,6 +87,9 @@ export async function runWorkflowVerification(input: {
       timeoutMs: input.timeoutMs,
       audit,
     });
+    if (guarded.base && originalGate(workflow).blocking.some(finding => classifyTarget(finding) === 'code')) {
+      reproduced = await reproduceFromChange({ root: workflow.root, baseCommit: guarded.base, timeoutMs: input.timeoutMs, audit });
+    }
   } catch (error) {
     // Recorded as what it was. A run that threw must not be written into the
     // chain as a clean completion — that is the one thing the log exists to
@@ -100,12 +105,13 @@ export async function runWorkflowVerification(input: {
     workflow,
     result,
     gate,
-    checks: verification.evidence,
+    checks: [...verification.evidence, ...(reproduced?.check ? [reproduced.check] : [])],
     coverage: deriveCoverage(result),
     executor: input.executor,
     audit: { runId: audit.runId, headHash: audit.head() },
     policyHash: loadedPolicy.hash,
     ...(guarded.evasion ? { evasion: guarded.evasion } : {}),
+    ...(reproduced?.reproduction ? { reproduction: reproduced.reproduction } : {}),
   });
   if (updated.verification?.record) saveFixRecord(updated.verification.record);
   return updated;

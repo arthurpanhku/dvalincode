@@ -13,6 +13,7 @@ import { runDvalinScanSuite, type DvalinScannerId, type DvalinScanSuiteResult } 
 import { runProjectVerification } from '../remediation/verify.js';
 import { loadSecurityConfig, type DvalinSecurityConfig } from './config.js';
 import {
+  classifyTarget,
   deriveCoverage,
   scannerIdForSource,
   securityProjectId,
@@ -34,9 +35,11 @@ import type { FixRecordSignatureCheck, TrustedKey } from './fixRecordSignature.j
 import {
   recordExecutor,
   selectDeclaredTargets,
+  splitClaim,
   type DeclaredExecutor,
 } from './refereeClaim.js';
 import type { SecurityCheckEvidence } from './workflow.js';
+import { reproduceFromChange, type ChangeReproduction } from './changeReproduction.js';
 import { rerunReproduction, type CiReproduction } from './reproduceInCi.js';
 import { resolveReproRunner } from '../remediation/reproduce.js';
 import { describeEvasion, detectEvasion, isTestPath, toRecordEvasion } from '../remediation/evasion.js';
@@ -335,7 +338,7 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
     reproduced.push(...selection.targets);
     for (const id of selection.unmatched) {
       claimFailed = true;
-      reasons.push(`declared ${id} names no finding on base ${baseCommit.slice(0, 12)}: it cannot be credited as repaired, whether the id is wrong, the advisory was never in this project, or no configured engine reports it`);
+      reasons.push(`declared ${id} names no finding on base ${baseCommit.slice(0, 12)}: it cannot be credited as repaired, whether the id is wrong, the advisory was never in this project, or no configured engine reports it${alsoIn(selection.elsewhere.find(entry => entry.claim === id)?.paths)}`);
     }
   } else {
     for (const key of claimedTargetKeys) {
@@ -391,6 +394,7 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
   });
   let checks: SecurityCheckEvidence[];
   let reproduction: CiReproduction | undefined;
+  let fromChange: ChangeReproduction | undefined;
   let status: 'done' | 'error' = 'done';
   const withheld = withholdEnv(input.withholdFromChecks ?? SCANNER_CREDENTIAL_ENV);
   try {
@@ -420,6 +424,11 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
           passed: reproduction.after.exitCode === 0,
         }];
       }
+    } else if (reproduced.some(target => classifyTarget(target) === 'code')) {
+      // Nothing was claimed to have reproduced the finding, so look at the
+      // tests the change brought with it.
+      fromChange = await reproduceFromChange({ root, baseCommit, timeoutMs: input.timeoutMs, audit, run: input.runRepro });
+      if (fromChange.check) checks = [...checks, fromChange.check];
     }
   } catch (error) {
     status = 'error';
@@ -477,7 +486,7 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
             ...(reproduction.after ? { after: reproduction.after } : {}),
           },
         }
-      : {}),
+      : fromChange?.reproduction ? { reproduction: fromChange.reproduction } : {}),
     audit: { runId: audit.runId, headHash: audit.head() },
     policyHash: policy.hash,
   });
@@ -496,6 +505,11 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
   } else if (reproduction?.status === 'confirmed') {
     notes.push(`reproduction confirmed here: ${reproduction.command} failed with the fix reverted and passed with it in place`);
   }
+  if (fromChange) {
+    notes.push(fromChange.status === 'confirmed'
+      ? `reproduction observed here: ${fromChange.detail}`
+      : `no reproduction: ${fromChange.detail}. A code finding is VERIFIED only when the change carries a test that fails without the fix and passes with it`);
+  }
   if (claim) {
     if (claim.verdict.verified !== record.verdict.verified) {
       notes.push(`the claimed record said ${VERDICT_LABEL[fixRecordVerdict(claim)]}; re-execution says ${VERDICT_LABEL[fixRecordVerdict(record)]}`);
@@ -507,6 +521,16 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
     }
   } else {
     notes.push(`nothing was re-derived: a declared claim carries no record, no exit codes and no signature — only the ${declared!.declaredIds.length} identifier(s) read from ${declared!.origin}`);
+  }
+  for (const { claim: scoped, paths } of selection?.elsewhere ?? []) {
+    if (selection!.unmatched.includes(scoped)) continue;
+    const { id, path: file } = splitClaim(scoped);
+    notes.push(`only ${file} was claimed: base also reports ${id} in ${listPaths(paths)}, which this verdict does not cover`);
+  }
+  // Repaired one, claimed them all. Say how to claim the one.
+  const claimedFiles = new Set(selection?.targets.map(target => target.path));
+  if (selection && claimedFiles.size > 1 && record.after.remainingTargets.length && record.after.remainingTargets.length < selection.targets.length) {
+    notes.push(`the claim covers findings in ${claimedFiles.size} files, and some remain in ${listPaths([...new Set(record.after.remainingTargets.map(target => target.path))].sort())}; a change that repairs only some of them can name the file: rule:<id>@<path>`);
   }
   // The honest reading of "nothing to look for". A change that declared no
   // repair has not been shown to repair anything, and saying so is the whole
@@ -625,4 +649,13 @@ async function changedFiles(root: string, baseCommit: string): Promise<{ files: 
 async function git(cwd: string, args: string[]): Promise<string> {
   const { stdout } = await execFileAsync('git', args, { cwd, maxBuffer: 64 * 1024 * 1024 });
   return stdout;
+}
+
+function listPaths(paths: string[]): string {
+  const shown = paths.slice(0, 5).join(', ');
+  return paths.length > 5 ? `${shown} and ${paths.length - 5} more` : shown;
+}
+
+function alsoIn(paths: string[] | undefined): string {
+  return paths?.length ? `; base does report it in ${listPaths(paths)}` : '';
 }

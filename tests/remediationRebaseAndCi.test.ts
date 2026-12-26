@@ -162,7 +162,8 @@ describe('the fix loop on a moving base', () => {
     });
     expect(result.rounds[0]!.rebased).toMatchObject({ conflicts: [] });
     expect(result.final!.blocking).toEqual([]);
-    expect(result.outcome).toBe('verified');
+    // Clean on the new base; no reproduction runner here, so no further than this.
+    expect(result).toMatchObject({ outcome: 'unverifiable', stopRule: 'no-reproduction' });
     // The record describes the change on top of the new base.
     expect(result.record!.changes?.files).toEqual(['src/app.js']);
   });

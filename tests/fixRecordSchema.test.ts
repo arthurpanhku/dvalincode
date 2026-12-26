@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { buildFixRecord, type FixRecordGate, type FixRecordInput } from '../src/security/fixRecord.js';
 import { generateSigningKeyPair, parseSigningKey, signFixRecord } from '../src/security/fixRecordSignature.js';
 import type { SecurityCoverage, SecurityFindingSnapshot } from '../src/security/contracts.js';
+import { REPRODUCE_CHECK, REPRODUCTION } from './reproFixture.js';
 
 // ajv ships CJS; under ESM the callable lands on `.default` (see tests/mcpServerManifest.test.ts).
 // The schema declares $schema: draft/2020-12, which ajv's default export does not
@@ -112,6 +113,14 @@ describe('the published fix-record schema matches the reference implementation',
         after: { exitCode: 0 },
       },
     })));
+  });
+
+  it('accepts v5 records, reproduced or not', () => {
+    const base = { regression: { gate, introduced: [] }, evasion: [] };
+    const without = buildFixRecord(input(base));
+    expect(without.schema).toBe('dvalin-fix-record/v5');
+    expectValid(without);
+    expectValid(buildFixRecord(input({ ...base, reproduction: REPRODUCTION, checks: [REPRODUCE_CHECK] })));
   });
 
   it('accepts a signed v2 record', () => {

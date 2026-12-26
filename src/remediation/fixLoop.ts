@@ -9,6 +9,7 @@ import { AuditSink } from '../audit/log.js';
 import { sha256 } from '../audit/hash.js';
 import { loadPolicy } from '../core/policy.js';
 import {
+  classifyTarget,
   deriveCoverage,
   scannerIdForSource,
   securityProjectId,
@@ -35,7 +36,7 @@ import type { ExecutorEvent, RemediationExecutor } from './executor.js';
 import { runDvalinScanSuite, type DvalinScannerId, type DvalinScanSuiteResult } from './scannerSuite.js';
 import type { RemediationFinding } from './sarif.js';
 import { runProjectVerification } from './verify.js';
-import { describeEvasion, detectEvasion, evasionKey, isTestPath, toRecordEvasion, type EvasionSignal } from './evasion.js';
+import { describeEvasion, detectEvasion, evasionKey, isInstalledDependency, isTestPath, toRecordEvasion, type EvasionSignal } from './evasion.js';
 import { classifyReproExit, hashFiles, reproCommand, type ReproRunner } from './reproduce.js';
 import { buildConflictPrompt, syncWithUpstream } from './rebase.js';
 
@@ -99,14 +100,13 @@ export type FixLoopStopRule =
   | 'clean'
   | 'engine-incomplete'
   | 'no-checks'
+  | 'no-reproduction'
   | 'no-change'
   | 'oscillating'
   | 'budget'
   | 'nothing-fixable'
   | 'not-reproduced'
   | 'rebase-conflict';
-
-export type TargetClass = 'dependency' | 'code';
 
 export type FixLoopObservation = {
   scan: DvalinScanSuiteResult;
@@ -196,8 +196,9 @@ export type FixLoopInput = {
   /** Context for the first prompt, e.g. which worktree and branch. */
   worktreeContext?: string;
   /**
-   * Reproduce-then-fix for code findings. Absent: code findings are fixed
-   * without a reproduction. Dependency findings never need one.
+   * Reproduce-then-fix for code findings. Absent: they are still fixed, but a
+   * loop that has any can end no better than `unverifiable`, because nothing
+   * demonstrated the vulnerability. Dependency findings never need one.
    */
   reproduce?: { runner: ReproRunner; rounds: number };
   /**
@@ -223,16 +224,8 @@ export type FixLoopInput = {
   logDir?: string;
 };
 
-const MANIFEST = /(?:^|\/)(?:package(?:-lock)?\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|requirements[^/]*\.txt|Pipfile(?:\.lock)?|poetry\.lock|pyproject\.toml|go\.(?:mod|sum)|Cargo\.(?:toml|lock)|Gemfile(?:\.lock)?|composer\.(?:json|lock)|pom\.xml|build\.gradle(?:\.kts)?|gradle\.lockfile|packages\.lock\.json|[^/]+\.csproj)$/i;
-
 /** Advisory wording that means no release fixes it — an upgrade loop cannot converge. */
 const NO_FIX = /no (?:upgrade|patch|fix|remediation)(?: or patch)?(?: path| version)? (?:is )?available|no fixed version|not fixed in any version|fixed version:? none/i;
-
-export function classifyTarget(finding: Pick<RemediationFinding, 'scanner' | 'source' | 'path'>): TargetClass {
-  const engine = finding.scanner ?? scannerIdForSource(finding.source);
-  if (engine === 'snyk-oss' || engine === 'osv-scanner') return 'dependency';
-  return MANIFEST.test(finding.path) ? 'dependency' : 'code';
-}
 
 /** Why a target should go to a person instead of the loop, or undefined if the loop should try. */
 export function notAutoFixableReason(finding: Pick<RemediationFinding, 'scanner' | 'source' | 'path' | 'message'>): string | undefined {
@@ -387,6 +380,7 @@ export async function runFixLoop(original: FixLoopInput): Promise<FixLoopResult>
       }
     }
 
+    const unreproducedCode = codeTargets.length > 0 && !repro;
     for (let round = 1; round <= input.maxRounds; round++) {
       const startedAt = Date.now();
       const prompt = round === 1
@@ -402,13 +396,13 @@ export async function runFixLoop(original: FixLoopInput): Promise<FixLoopResult>
       const mode = input.fullScanEveryRound ? 'full' : 'narrowed';
       let observation = await observe(input, targetSnapshots, baselineSnapshots, audit, repro, { mode });
       const scan: NonNullable<FixLoopRound['scan']> = { mode: observation.scan.narrowed ? 'narrowed' : 'full', durationMs: observation.scanMs };
-      let stop = decide(observation, previous, { round, maxRounds: input.maxRounds, best, roundsWithoutImprovement });
+      let stop = decide(observation, previous, { round, maxRounds: input.maxRounds, best, roundsWithoutImprovement, unreproducedCode });
       // A narrowed scan steers the executor; it never decides. Any stop it
       // would cause is re-judged on a full scan of the same tree, and only
       // that one is recorded.
       if (stop && observation.scan.narrowed) {
         const full = await observe(input, targetSnapshots, baselineSnapshots, audit, repro, { mode: 'full', reuse: observation });
-        const fullStop = decide(full, previous, { round, maxRounds: input.maxRounds, best, roundsWithoutImprovement });
+        const fullStop = decide(full, previous, { round, maxRounds: input.maxRounds, best, roundsWithoutImprovement, unreproducedCode });
         scan.confirmed = true;
         scan.decisionChanged = fullStop?.outcome !== stop.outcome || fullStop?.rule !== stop.rule;
         scan.durationMs += full.scanMs;
@@ -469,8 +463,15 @@ export async function runFixLoop(original: FixLoopInput): Promise<FixLoopResult>
 export function decide(
   observation: FixLoopObservation,
   previous: FixLoopObservation | undefined,
-  state: { round: number; maxRounds: number; best: number; roundsWithoutImprovement: number },
+  state: { round: number; maxRounds: number; best: number; roundsWithoutImprovement: number; unreproducedCode?: boolean },
 ): { outcome: FixLoopOutcome; reason: string; rule: FixLoopStopRule } | undefined {
+  if (!observation.open.length && state.unreproducedCode) {
+    return {
+      outcome: 'unverifiable',
+      rule: 'no-reproduction',
+      reason: 'the scanners and checks are clean, but no test was shown to fail on the vulnerable code, so nothing demonstrates that a code finding was repaired; name a test runner with --repro-command',
+    };
+  }
   if (!observation.open.length) return { outcome: 'verified', rule: 'clean', reason: 'every target is gone, nothing blocking was introduced, and every check passed' };
   if (observation.incompleteEngines.length) {
     return {
@@ -732,7 +733,7 @@ async function attemptReproduction(
   audit: AuditSink,
 ): Promise<{ problems: string[]; state?: ReproState }> {
   const tracked = (await git(input.cwd, ['diff', '--name-only', '--relative', input.baseCommit])).split('\n').filter(Boolean);
-  const untracked = (await git(input.cwd, ['ls-files', '--others', '--exclude-standard'])).split('\n').filter(Boolean);
+  const untracked = (await git(input.cwd, ['ls-files', '--others', '--exclude-standard'])).split('\n').filter(file => file && !isInstalledDependency(file));
   const deleted = new Set((await git(input.cwd, ['diff', '--name-only', '--diff-filter=D', '--relative', input.baseCommit])).split('\n').filter(Boolean));
   const changed = [...new Set([...tracked, ...untracked])].filter(file => !deleted.has(file)).sort();
   const tests = changed.filter(isTestPath);
@@ -838,7 +839,7 @@ async function issueRecord(
 async function changesSince(cwd: string, baseCommit: string): Promise<{ changes?: { files: string[]; diffHash: string } }> {
   try {
     const tracked = (await git(cwd, ['diff', '--name-only', baseCommit])).split('\n').filter(Boolean);
-    const untracked = (await git(cwd, ['ls-files', '--others', '--exclude-standard'])).split('\n').filter(Boolean);
+    const untracked = (await git(cwd, ['ls-files', '--others', '--exclude-standard'])).split('\n').filter(file => file && !isInstalledDependency(file));
     const files = [...new Set([...tracked, ...untracked])].sort();
     if (!files.length) return {};
     const diff = await git(cwd, ['diff', '--no-color', '--no-ext-diff', baseCommit]);

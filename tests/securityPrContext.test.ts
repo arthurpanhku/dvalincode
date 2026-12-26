@@ -9,6 +9,7 @@ import { executorForLogin, resolvePrContext, type GhReader } from '../src/securi
 import { renderVerifyPr } from '../src/commands/verifyPr.js';
 import { reverifyFixRecord } from '../src/security/reverify.js';
 import { normalizeDeclaredIds, parseDeclarationTrailers } from '../src/security/refereeClaim.js';
+import { EVAL_REPRO_TEST, NODE_TEST_PACKAGE } from './reproFixture.js';
 
 /**
  * What `verify-pr` has to work out before any scanner runs: which base, which
@@ -253,10 +254,12 @@ describe('the whole front door, end to end', () => {
       gate: { severity: 'high', mode: 'new' },
       checks: ['test'],
     }));
+    write('package.json', NODE_TEST_PACKAGE);
     write('src/app.js', 'export function run(input) {\n  return eval(input);\n}\n');
     commit('base: a route that evaluates user input');
     git('checkout', '-q', '-b', 'fix/eval');
     write('src/app.js', 'export function run(input) {\n  return JSON.parse(input);\n}\n');
+    write('tests/app.test.js', EVAL_REPRO_TEST);
     commit('fix: parse instead of evaluating\n\nDvalin-Declares: rule:dvalin/eval\n');
 
     const resolved = await resolvePrContext(repo, { env: {}, gh: noGh });

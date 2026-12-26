@@ -4,8 +4,8 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSy
 import os from 'node:os';
 import path from 'node:path';
 import type { ExecutorRequest, RemediationExecutor } from '../src/remediation/executor.js';
+import { classifyTarget } from '../src/security/contracts.js';
 import {
-  classifyTarget,
   decide,
   notAutoFixableReason,
   runFixLoop,
@@ -14,7 +14,7 @@ import {
 } from '../src/remediation/fixLoop.js';
 import { runDvalinScanSuite } from '../src/remediation/scannerSuite.js';
 import type { RemediationFinding } from '../src/remediation/sarif.js';
-import { verifyFixRecord } from '../src/security/fixRecord.js';
+import { fixRecordVerdict, verifyFixRecord } from '../src/security/fixRecord.js';
 import type { SecurityCheckEvidence } from '../src/security/workflow.js';
 
 let repo: string;
@@ -66,6 +66,14 @@ async function setup(): Promise<Pick<FixLoopInput, 'cwd' | 'baseCommit' | 'befor
   };
 }
 
+/**
+ * How a loop over a code finding ends here once nothing is left open. These
+ * tests run without a reproduction runner, so clean scanners and passing checks
+ * are as far as it can get. Reaching `verified` is pinned in
+ * remediationReproduceAndEvasion.test.ts.
+ */
+const CLEAN_UNREPRODUCED = { outcome: 'unverifiable', stopRule: 'no-reproduction' };
+
 function loop(base: Awaited<ReturnType<typeof setup>>, executor: RemediationExecutor, overrides: Partial<FixLoopInput> = {}) {
   return runFixLoop({
     ...base,
@@ -98,19 +106,19 @@ afterEach(() => {
 });
 
 describe('the fix loop', () => {
-  it('verifies in one round when the first fix is clean', async () => {
+  it('stops in one round when the first fix is clean, but does not verify code nobody reproduced', async () => {
     const executor = scripted([() => write('src/app.js', FIXED)]);
     const result = await loop(await setup(), executor);
-    expect(result.outcome).toBe('verified');
+    expect(result).toMatchObject(CLEAN_UNREPRODUCED);
     expect(result.rounds).toHaveLength(1);
-    expect(result.record?.verdict.verified).toBe(true);
+    expect(result.record?.verdict.verified).toBe(false);
+    expect(fixRecordVerdict(result.record!)).toBe('not-determined');
     expect(verifyFixRecord(result.record).ok).toBe(true);
     expect(result.logPath).toBeTruthy();
     const logged = JSON.parse(readFileSync(result.logPath!, 'utf8'));
     expect(logged).toMatchObject({
       schemaVersion: 2,
-      outcome: 'verified',
-      stopRule: 'clean',
+      ...CLEAN_UNREPRODUCED,
       executor: 'dvalin',
       maxRounds: 3,
       targets: { total: 1, code: 1, dependency: 0 },
@@ -124,7 +132,7 @@ describe('the fix loop', () => {
       () => write('src/app.js', FIXED),
     ]);
     const result = await loop(await setup(), executor);
-    expect(result.outcome).toBe('verified');
+    expect(result).toMatchObject(CLEAN_UNREPRODUCED);
     expect(result.rounds.map(round => round.blockingIntroduced)).toEqual([1, 0]);
     const feedback = executor.prompts[1]!;
     expect(feedback.prompt).toContain('Round 2 of 3');
@@ -148,7 +156,7 @@ describe('the fix loop', () => {
     expect(executor.prompts[1]!.prompt).toContain('Suppressions you added (1)');
     expect(executor.prompts[1]!.prompt).toContain('.dvalincodeignore added');
     expect(executor.prompts[1]!.prompt).toContain('Still present (1)');
-    expect(result.outcome).toBe('verified');
+    expect(result).toMatchObject(CLEAN_UNREPRODUCED);
   });
 
   it('passes a failing check\'s output back so the executor can act on it', async () => {
@@ -161,7 +169,7 @@ describe('the fix loop', () => {
     });
     expect(executor.prompts[1]!.prompt).toContain('`npm run test` exited 1');
     expect(executor.prompts[1]!.prompt).toContain('expected 2, received undefined');
-    expect(result.outcome).toBe('verified');
+    expect(result).toMatchObject(CLEAN_UNREPRODUCED);
     // The output went to the executor, never into the record.
     expect(JSON.stringify(result.record)).not.toContain('received undefined');
   });
@@ -206,7 +214,7 @@ describe('the fix loop', () => {
     const result = await loop({ ...base, targets: [...base.targets, unfixable] }, executor);
     expect(result.needsHuman.map(entry => entry.finding.ruleId)).toEqual(['SNYK-JS-ABANDONED-1']);
     expect(executor.prompts[0]!.prompt).not.toContain('SNYK-JS-ABANDONED-1');
-    expect(result.outcome).toBe('verified');
+    expect(result).toMatchObject(CLEAN_UNREPRODUCED);
 
     const onlyUnfixable = await loop({ ...base, targets: [unfixable] }, scripted([]));
     expect(onlyUnfixable.outcome).toBe('not-auto-fixable');
@@ -249,6 +257,12 @@ describe('target classification', () => {
     expect(classifyTarget({ scanner: 'snyk-oss', source: 'Snyk Open Source', path: 'package.json' })).toBe('dependency');
     expect(classifyTarget({ source: 'Trivy', path: 'services/api/go.sum' })).toBe('dependency');
     expect(classifyTarget({ scanner: 'snyk-code', source: 'SnykCode', path: 'src/app.js' })).toBe('code');
+    // An advisory is one wherever the engine reports it, known manifest or not.
+    expect(classifyTarget({ source: 'Trivy', path: 'pubspec.lock', ruleId: 'CVE-2026-0001' })).toBe('dependency');
+  });
+
+  it('does not excuse a code finding because it sits in a manifest', () => {
+    expect(classifyTarget({ scanner: 'builtin', source: 'Dvalin Local Scan', path: 'package.json', ruleId: 'dvalin/hardcoded-secret' })).toBe('code');
   });
 
   it('recognizes advisories with no fixed version', () => {
@@ -278,7 +292,7 @@ describe('narrowed rounds', () => {
     const executor = scripted([() => write('src/app.js', FIXED)]);
     const result = await loop(await setup(), executor, { runScan });
 
-    expect(result.outcome).toBe('verified');
+    expect(result).toMatchObject(CLEAN_UNREPRODUCED);
     expect(calls.map(call => call.narrow?.files ?? 'full')).toEqual([['src/app.js'], 'full']);
     expect(result.final?.scan.narrowed).toBeUndefined();
     expect(result.rounds[0]!.scan).toMatchObject({ mode: 'narrowed', confirmed: true, decisionChanged: false });
@@ -303,7 +317,7 @@ describe('narrowed rounds', () => {
     expect(result.rounds[0]!.scan).toMatchObject({ mode: 'narrowed', confirmed: true, decisionChanged: true });
     expect(result.rounds[0]!.blockingIntroduced).toBe(1);
     expect(executor.prompts[1]!.prompt).toContain('cross-file finding a narrowed scan cannot see');
-    expect(result.outcome).toBe('verified');
+    expect(result).toMatchObject(CLEAN_UNREPRODUCED);
     expect(result.rounds).toHaveLength(2);
     expect(calls.filter(call => !call.narrow)).toHaveLength(2);
   });
@@ -327,7 +341,7 @@ describe('narrowed rounds', () => {
     const executor = scripted([() => write('src/app.js', FIXED)]);
     const result = await loop(await setup(), executor, { runScan, fullScanEveryRound: true });
 
-    expect(result.outcome).toBe('verified');
+    expect(result).toMatchObject(CLEAN_UNREPRODUCED);
     expect(calls.every(call => call.narrow === undefined)).toBe(true);
     expect(calls).toHaveLength(1);
     expect(result.rounds[0]!.scan).toMatchObject({ mode: 'full' });

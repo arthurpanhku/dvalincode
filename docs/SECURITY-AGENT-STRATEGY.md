@@ -76,7 +76,7 @@ So "real fix" is judged in three layers, and only the first is a scan:
    call fixed. Every surface that says "verified" — the loop, `dvalin
    verify`, the MCP `dvalin_verify_findings` tool, single-round
    `--fix --verify`, CI `reverify` — judges this the same way, and records
-   it in v3 fix records (FV-10c). *(shipped; untested changed lines: planned)*
+   it in the fix record (FV-10c, FV-10d). *(shipped; untested changed lines: planned)*
 3. **Reproduction** — for code findings, the agent first writes a security
    test that **fails on base and passes after the fix**, and Dvalin runs it on
    both sides itself. This is a stronger oracle than "the scanner stopped
@@ -186,11 +186,24 @@ not roadmap language:
   input; CI's part is to re-execute and sign what the loop produced.
 - None of this has been measured against real agents on real repositories
   yet. The round logs and `dvalin loop-stats` exist so that it can be.
-- A reproduction proves a test written before the fix failed on the vulnerable
-  code and passes after it, unchanged — not that the test exercises the
-  vulnerability rather than something adjacent.
+- A reproduction proves a test failed on the vulnerable code and passes after the
+  fix, unchanged — not that the test exercises the vulnerability rather than
+  something adjacent. A change that brings its own test chooses that test, so a
+  fake fix with a test of some other changed behavior would still verify. One
+  reproduction also covers every code finding in the record.
 - Evasion detection is pattern-based: a sink family not listed, or logic
-  deleted inside a file that survives, is not caught.
+  deleted inside a file that survives, is not caught. Five such fake fixes are
+  pinned in `tests/securityFakeFixes.test.ts`; since v5 they are NOT DETERMINED
+  rather than VERIFIED, because nothing reproduced them.
+- `rule:<id>` claims every finding of that rule on the base commit, so a change
+  that repairs one of several is FAILED for the others unless its claim names the
+  file (`rule:<id>@<path>`). Bots do not write that form. Two findings of the same
+  rule in one file cannot be claimed apart.
+- Checks run without a network, and on macOS that includes local sockets. A test
+  suite that opens them fails there, and so does the verdict.
+- A reproduction needs a test runner that works in a fresh tree with linked
+  dependencies. A project whose tests import an installed copy of itself (a
+  Python `src/` layout installed with `pip install -e`) stays NOT DETERMINED.
 - CodeQL is an engine of the suite (`--scanners codeql`), but only for languages
   it can analyse without the project's build (JavaScript/TypeScript, Python,
   Ruby, Java, C#, and Go through autobuild). For Kotlin, C/C++ and Swift a Dvalin

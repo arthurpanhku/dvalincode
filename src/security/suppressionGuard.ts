@@ -3,6 +3,7 @@ import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promi
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
+import { isInstalledDependency } from '../remediation/evasion.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -98,7 +99,8 @@ export async function detectSuppressionChanges(root: string, baseCommit: string)
     if (!code || !file || !isSuppressionFile(file)) continue;
     changes.push({ kind: 'ignore-file', path: toPosix(file), change: code.startsWith('A') ? 'added' : code.startsWith('D') ? 'deleted' : 'modified' });
   }
-  const untracked = (await git(root, ['ls-files', '--others', '--exclude-standard'])).split('\n').filter(Boolean);
+  const untracked = (await git(root, ['ls-files', '--others', '--exclude-standard'])).split('\n')
+    .filter(file => file && !isInstalledDependency(file));
   for (const file of untracked) {
     if (isSuppressionFile(file)) changes.push({ kind: 'ignore-file', path: toPosix(file), change: 'added' });
   }

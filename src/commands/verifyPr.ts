@@ -51,7 +51,7 @@ export function registerVerifyPrCommand(parent: Command): void {
     .option('--base <ref>', 'the revision to measure against; discovered from the pull request, the tracked branch or the default branch when omitted')
     .option('--claims-from <file>', "text the change wrote about itself; defaults to the pull request body, then this branch's commit messages")
     .option('--trailers-only', `read only \`Dvalin-Declares:\` lines from the claim text (the default for anything a person may have written)`)
-    .option('--declare <id>', 'an identifier the change claims to repair, in addition to any found; repeatable', (value: string, previous: string[]) => [...previous, value], [])
+    .option('--declare <id>', 'an identifier the change claims to repair (<id>, or <id>@<path> for one file), in addition to any found; repeatable', (value: string, previous: string[]) => [...previous, value], [])
     .option('--executor <name>', `who wrote the change: ${DECLARED_EXECUTORS.join(', ')}; discovered from the pull request author when omitted`)
     .option('--scanners <list>', "replace the base policy's scanners")
     .option('--fail-on <severity>', "replace the base policy's regression threshold: critical, high, medium, low, none")

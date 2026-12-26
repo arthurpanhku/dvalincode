@@ -130,7 +130,7 @@ inputs:
       evidence.
 
       With this set, the identifiers the change declares about itself (GHSA,
-      CVE, or `rule:<id>`) are read from `referee-claims-from`, or from the
+      CVE, or `rule:<id>`, each optionally `@<path>` for one file) are read from `referee-claims-from`, or from the
       pull request body, and used only to choose which of the **base** commit's
       findings to judge it on. Everything that decides the outcome is observed
       here: base scanned, head scanned, the project's checks run under the base
@@ -172,7 +172,8 @@ inputs:
       Identifiers the change claims to repair, in addition to any read from the
       text: newline- or comma-separated GHSA ids, CVE ids, or engine rule ids.
       A `rule:` prefix is accepted and stripped, so an id means the same thing
-      here as it does in the text. Use this when the claim lives somewhere this
+      here as it does in the text, and `@<path>` after an id claims it in that
+      one file only. Use this when the claim lives somewhere this
       action cannot read.
     required: false
     default: ''
@@ -610,7 +611,7 @@ runs:
                   }
                   if (introduced.length > 5) lines.push(`  - _…and ${introduced.length - 5} more._`);
                 }
-                if (rec.schema === "dvalin-fix-record/v3" || rec.schema === "dvalin-fix-record/v4") {
+                if (rec.schema !== "dvalin-fix-record/v2") {
                   const ev = rec.after.evasion;
                   if (ev === null || ev === undefined) lines.push("- evasion: **not determined**");
                   else if (ev.length === 0) lines.push("- evasion: none");
@@ -627,6 +628,10 @@ runs:
               }
               for (const check of rec.checks.slice(0, 8)) {
                 lines.push(`- ${check.passed ? "✓" : "✗"} ${check.kind}: \`${check.command}\`${check.exitCode === null ? "" : ` (exit ${check.exitCode})`}`);
+              }
+              if (rec.reproduction) {
+                const rp = rec.reproduction;
+                lines.push(`- reproduction: ${rp.status} (exit ${rp.before.exitCode} without the fix, ${rp.after ? rp.after.exitCode : "—"} with it)`);
               }
               for (const reason of rec.verdict.reasons.slice(0, 6)) lines.push(`- ⚠️ ${reason}`);
               if (rec.audit) lines.push(`- audit chain: \`${rec.audit.runId}\` @ \`${rec.audit.headHash.slice(0, 12)}\``);

@@ -108,8 +108,12 @@ judge their fixes like anyone else's. Its own verdict differs in three ways:
   security step deleted from the workflow. Scanner rule files are restored to
   the base commit's version before the judging scan, the same as ignore files:
   weakening the rule and ignoring the path reach the same place.
-- **Reproduce, then fix.** For code findings, a test must fail on the unfixed
-  code and pass after the fix, unchanged.
+- **Code needs a reproduction.** Patterns can be dodged: `globalThis['eval'](x)`
+  silences the rule for `eval(x)` and is just as exploitable. So for a code
+  finding, a test must fail on the unfixed code and pass after the fix,
+  unchanged. Dvalin runs the tests the change brings on both versions itself.
+  Without one the answer is NOT DETERMINED, however clean the scan. Dependency
+  upgrades don't need it.
 - **Proof that travels.** The record re-derives offline, with no workspace and
   no network. In CI, the runner can re-execute the verification and sign what
   it observed.
@@ -125,6 +129,8 @@ Fix record 2c9d71ac03e0 · VERIFIED · scan-and-checks
   introduced: 0 (gate high/new)
   outcome: verified
   ✓ test: npm run test (exit 0)
+  ✓ reproduce: node --test tests/injection.test.js (exit 0)
+  reproduction: reproduced · tests/injection.test.js (exit 1 before, 0 after)
   audit: run verify-36509f42 @ 414644c75af0
 ```
 
@@ -136,9 +142,9 @@ codes:
 
 | | exit | when |
 | --- | :---: | --- |
-| **VERIFIED** | 0 | the findings were there, a re-scan no longer reports them, the checks Dvalin ran passed, and nothing looks like evasion |
+| **VERIFIED** | 0 | the findings were there, a re-scan no longer reports them, the checks Dvalin ran passed, nothing looks like evasion, and for a code finding a test failed without the fix and passes with it |
 | **FAILED** | 5 | a target remains, the change introduced one, a check failed, the change hid a finding, or a claim it made about itself was false |
-| **NOT DETERMINED** | 6 | there was nothing checkable to judge, or what would have judged it could not run |
+| **NOT DETERMINED** | 6 | there was nothing checkable to judge, what would have judged it could not run, or a code fix came with no test that demonstrates it |
 
 The third one is the point. "No problem was found" and "the repair was shown to
 work" are different sentences, and a tool that spells them the same way is
@@ -214,19 +220,28 @@ or progress stalls. Every outcome issues a fix record.
 ## A real run
 
 <p align="center">
-  <img src="assets/dvalin-remediation.gif" alt="Dvalin scanning a vulnerable OWASP NodeGoat example at 22/100 F with 10 findings, then showing a clean verified re-scan at 100/100 A" width="100%">
+  <img src="assets/dvalin-verdicts.png" alt="dvalin verify-pr on three versions of joblib's fix for CVE-2022-21797: FAILED for #1321, which still calls eval although the tests pass; NOT DETERMINED for #1327 as merged; VERIFIED for #1327 with a test that fails before the fix and passes after it" width="100%">
 </p>
 
-Recorded from the real application, not a mock. The input is adapted from
-[OWASP NodeGoat](https://github.com/OWASP/NodeGoat/tree/c5cb68a7084e4ae7dcc60e6a98768720a81841e8/app/routes)
-(Apache-2.0), whose contribution route evaluated user-controlled text.
+joblib ran its `pre_dispatch` argument through `eval`
+([CVE-2022-21797](https://nvd.nist.gov/vuln/detail/CVE-2022-21797)).
+[#1321](https://github.com/joblib/joblib/pull/1321) was merged as the fix. It
+kept `eval` and removed the builtins, and joblib's tests passed, but our attack
+still ran a shell command. A week later the maintainers replaced `eval`
+altogether in [#1327](https://github.com/joblib/joblib/pull/1327), which stops
+it.
 
-| | Before | After |
-|---|---:|---:|
-| Security health (triage heuristic) | 22 / 100 · F | 100 / 100 · A |
-| Findings | 10 (`eval` across 3 rules, 2 engines) | 0 |
-| Tests | 2 passing | 3 passing, including an injection regression test |
-| Scanner fleet | 4 / 4 completed | 4 / 4 completed |
+| | Tests pass | Attack still works | Dvalin |
+|---|:---:|:---:|---|
+| #1321 | ✓ | **yes** | **FAILED**: `eval` is still there |
+| #1327 | ✓ | no | **NOT DETERMINED**: its tests cover only the new helper, so none can fail on the old code |
+| #1327 + a test that attacks `Parallel` | ✓ | no | **VERIFIED**: that test fails before the fix and passes after |
+
+The image shows the deciding lines of each report, word for word. We added a
+Dvalin policy, a line naming the rule and file being fixed, and the attack
+test. Three joblib tests that open local sockets were left out, because
+Dvalin's sandbox blocks them.
+[Run it yourself →](scripts/capture-joblib-verdicts.mjs)
 
 ## Install
 

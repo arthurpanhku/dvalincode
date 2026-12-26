@@ -20,7 +20,7 @@
   "properties": {
     "schema": {
       "description": "Identifies the format and version (FV-11). Readers MUST re-derive under the rules of exactly this version (FV-12a); a v1 record stays a v1 record forever.",
-      "enum": ["dvalin-fix-record/v1", "dvalin-fix-record/v2", "dvalin-fix-record/v3", "dvalin-fix-record/v4"]
+      "enum": ["dvalin-fix-record/v1", "dvalin-fix-record/v2", "dvalin-fix-record/v3", "dvalin-fix-record/v4", "dvalin-fix-record/v5"]
     },
     "generatedAt": { "type": "string", "format": "date-time" },
     "tool": {
@@ -79,7 +79,7 @@
     },
     "policyHash": { "type": "string" },
     "reproduction": {
-      "description": "Optional, informative reproduce-then-fix evidence (FV-11c). Not an input to the v1/v2 verdict; the after-fix run of the same command appears in `checks` with kind `reproduce` and must pass like any check.",
+      "description": "Evidence that tests failed without the fix and passed with it (FV-11c). Informative through v4; from v5 a verdict on a code finding requires it (FV-10e). The after-fix run of the same command appears in `checks` with kind `reproduce` and must pass like any check.",
       "type": "object",
       "required": ["status", "command", "tests", "before"],
       "properties": {
@@ -131,7 +131,7 @@
       }
     },
     {
-      "if": { "properties": { "schema": { "const": "dvalin-fix-record/v4" } }, "required": ["schema"] },
+      "if": { "properties": { "schema": { "enum": ["dvalin-fix-record/v4", "dvalin-fix-record/v5"] } }, "required": ["schema"] },
       "then": {
         "required": ["gate"],
         "properties": {
@@ -248,7 +248,7 @@
           ]
         },
         "evasion": {
-          "description": "v3 and v4 (FV-10c, FV-10d). Signs the change hid a finding, or stopped the thing that would have caught it. `[]` looked and found none; `null` not determined, which fails the verdict. Locations and kinds only, never code (FV-15). v3 admits the four kinds FV-10c froze; v4 adds test-skipped, check-weakened and gate-weakened and is otherwise identical.",
+          "description": "v3 onwards (FV-10c, FV-10d). Signs the change hid a finding, or stopped the thing that would have caught it. `[]` looked and found none; `null` not determined, which fails the verdict. Locations and kinds only, never code (FV-15). v3 admits the four kinds FV-10c froze; v4 adds test-skipped, check-weakened and gate-weakened and is otherwise identical; v5 keeps v4's kinds.",
           "oneOf": [
             {
               "type": "array",

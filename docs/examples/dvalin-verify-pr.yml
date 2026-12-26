@@ -11,7 +11,8 @@
 #
 #   0  VERIFIED        the declared repair held up here
 #   5  FAILED          something concrete did not hold up — block the merge
-#   6  NOT DETERMINED  nothing checkable was claimed, or nothing could weigh it
+#   6  NOT DETERMINED  nothing checkable was claimed, or nothing could weigh it —
+#                      including a code fix with no test that fails without it
 #   2  (not a verdict) the comparison could not be set up; the message says what
 #                      is missing and the one thing that would fix it
 #
