@@ -1,10 +1,13 @@
 # Audit Trail
 
-Every agent run (Cowork or Code) emits a **tamper-evident, hash-chained JSONL
-log**. The Run Report — the Markdown summary you see in the CLI and GUI — is just
-a rendering layer over that log. No local coding agent ships a verifiable record
-of what the agent actually did; this is DvalinCode's flagship security
-differentiator.
+Every verification run emits a **tamper-evident, hash-chained JSONL log**: what
+Dvalin started, what it observed, and what a policy refused. It is the record of
+the *procedure*, alongside the fix record that is the claim about the *result*.
+
+A fix record defends itself (its hash is over a canonical serialization and its
+verdict must re-derive from its own evidence). This log defends the sequence —
+that the runs happened in the order and shape it says, and that none was quietly
+removed from the middle.
 
 ## Where logs live
 
@@ -24,17 +27,16 @@ Each line is one JSON record: an event plus chain metadata
 
 | Event | Captures |
 |-------|----------|
-| `run_start` | task fingerprint/size, mode, provider, model, cwd, git HEAD |
-| `provider_request` | provider/model, endpoint origin, outcome, status, duration |
-| `web_request` | web tool, origin per request or redirect hop, outcome, status, duration (never the path, query, or API key) |
-| `tool_call` | tool name, minimized structural arg summary, `ok`/`error`, duration |
-| `file_read` | path, content SHA-256 |
-| `file_write` | path, `+added`/`−removed` lines, before/after content hash |
-| `file_delete` | path, before hash |
-| `shell_exec` | executable, exit code, sandbox (`seatbelt`/`bwrap`/`none`) |
-| `approval` | tool, approved/rejected |
-| `policy_violation` | blocked rule, tool, target (reserved for the Policy Engine, P0-2) |
-| `run_end` | status, iterations, token usage, write warnings |
+| `run_start` | run id, cwd, git HEAD, the resolved policy's hash |
+| `shell_exec` | executable, exit code, sandbox (`seatbelt` / `bwrap` / `none`) |
+| `tool_call` | what was run and whether it succeeded, with a minimized structural summary |
+| `policy_violation` | the rule that blocked, and the target it blocked |
+| `run_end` | status and counts |
+
+A reader of older logs will also meet `provider_request`, `web_request`,
+`file_read`, `file_write`, `file_delete` and `approval`. Nothing emits them since
+0.30.0 — they belonged to the built-in agent — but the renderer still understands
+them, because a log written in 2026 has to stay readable.
 
 `run_end.status` is `done` only when the turn finished its task. A turn that
 paused at a safety limit records why: `max_iterations`, `max_tool_calls`, or
@@ -62,22 +64,24 @@ exact `seq`.
 
 ## CLI
 
-```
-dvalincode report --last                 # render the most recent run
-dvalincode report <run-id>               # render a specific run
-dvalincode report <run-id> --format json # raw JSONL records
-dvalincode report verify [<run-id>]      # validate the hash chain
-```
+There is no longer a command that renders or verifies the chain: `report` went
+with the agent in 0.30.0. The chain is verified in process — `verifyRecords`
+re-derives it and names the first `seq` whose `prevHash` no longer matches — and
+the log is JSONL, so `jq` reads it without any tool of ours.
 
-`report verify` prints `✓ chain intact` (exit 0) or `✗ chain broken at seq N`
-(exit 1).
+What a reader usually wants instead is the fix record, which *does* have a
+command and needs neither the workspace nor the network:
+
+```sh
+dvalin verify-fix <record.json>
+```
 
 ## Threat model
 
 **What the audit trail defends:**
 
-- **Post-hoc forensics** — a reliable record of every file the agent read/wrote,
-  every command it ran, and every approval decision, for after-the-fact review.
+- **Post-hoc forensics** — a reliable record of every process Dvalin started,
+  its exit code, the sandbox it ran under, and every policy refusal.
 - **Behavior trace / accountability** — answers "what did the agent actually do
   this run?" with structure, not scrollback.
 - **Accidental or in-band tampering detection** — any edit to the log that does

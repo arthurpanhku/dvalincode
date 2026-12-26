@@ -653,7 +653,7 @@ Dvalin 在这四处背后是同一个 MCP server、同一次确定性扫描 —�
 ## 🤖 无头运行
 
 无头 `run` 和 `mcp-serve` 与交互客户端共用同一个策略与审计关卡。cron、CI
-和外部 Agent 示例见[无人值守配方](../RECIPES-UNATTENDED.md)。
+
 
 扫描过、或者产出过 fix record 的运行，还会在结果旁边带上一份 `verification` 信封 ——
 `json`、`stream-json` 以及 MCP `dvalin_run_task` 的返回里都有。`coverageStatus` 取的

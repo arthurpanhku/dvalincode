@@ -119,7 +119,7 @@ Fix record 2c9d71ac03e0 · VERIFIED · scan-and-checks
 运行过，Dvalin 观察到了这些退出码。* 它没有说代码是安全的。每份记录都带着这次扫描的覆盖
 范围（`complete`、`partial` 或 `unknown`）。没有任何检查能确认的修复不会通过；消除了一个
 finding 却引入另一个的修复会记为 `regressed`。规避检测基于已知模式，局限列在
-[诚实的差距](docs/SECURITY-AGENT-STRATEGY.md#honest-gaps-today)里（英文）。
+[威胁模型明确不声称的部分](docs/THREAT-MODEL.md#what-this-model-deliberately-does-not-claim)里（英文）。
 [开放规范 FVP-1 →](docs/spec/FIX-VERIFICATION.md)
 
 ## 在你已有的工具里用
@@ -256,7 +256,6 @@ Homebrew、Windows 和手动下载见 [CLI 指南](docs/zh/cli.md)。
 - [信任与治理](docs/zh/trust.md)：组织策略、审计日志、威胁模型和证据
 - 以下页面目前只有英文：[验证是怎么工作的（FVP-1）](docs/spec/FIX-VERIFICATION.md)、
   [Dvalin 安全工作区](docs/DVALIN.md)（扫描器、SARIF 和 Codex Security 导入）、
-  [安全战略](docs/SECURITY-AGENT-STRATEGY.md)（Dvalin 在哪里竞争，在哪里不竞争）
 
 ## 贡献
 

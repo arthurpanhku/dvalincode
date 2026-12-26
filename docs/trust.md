@@ -10,7 +10,7 @@ provider that the egress guard did not allow. A repo policy can only ever
 *narrow* the machine-level one.
 
 If you are the person who has to approve this class of tool, start at the
-[Approvability Plan](APPROVABILITY-PLAN.md) and the
+the
 [release provenance](https://github.com/arthurpanhku/dvalincode/attestations) that every release ships of itself.
 
 ## Controllable, transparent, auditable

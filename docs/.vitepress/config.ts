@@ -107,15 +107,12 @@ export default defineConfig({
           items: [
             { text: 'Org Policy Reference', link: '/POLICY-REFERENCE' },
             { text: 'Secure Remediation', link: '/SECURE-REMEDIATION' },
-            { text: 'Security Agent Strategy', link: '/SECURITY-AGENT-STRATEGY' },
-            { text: 'Governed MCP', link: '/GOVERNED-MCP' },
           ],
         },
         {
           text: 'Security',
           items: [
             { text: 'Threat Model', link: '/THREAT-MODEL' },
-            { text: 'Egress Threat Model', link: '/EGRESS-THREAT-MODEL' },
             { text: 'Audit Trail', link: '/AUDIT-TRAIL' },
             { text: 'Code signing policy', link: '/CODE-SIGNING' },
             { text: 'Privacy notice', link: '/PRIVACY' },
@@ -126,7 +123,6 @@ export default defineConfig({
           text: 'Governance',
           items: [
             { text: 'Trust and governance', link: '/trust' },
-            { text: 'Approvability Plan', link: '/APPROVABILITY-PLAN' },
             { text: 'Release Evidence Pack', link: '/RELEASE-EVIDENCE' },
             { text: 'ISO/IEC 42001 AIMS', link: '/governance/ISO-42001-AIMS' },
             { text: 'AI Change Impact Assessment', link: '/governance/AI-CHANGE-IMPACT-ASSESSMENT' },

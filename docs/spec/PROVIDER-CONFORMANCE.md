@@ -258,22 +258,32 @@ procedures.
 
 ## Appendix A — Reference implementation notes (informative)
 
-DvalinCode's mapping, offered as one worked example rather than as part of the
-profile:
+There is no longer one in this repository. DvalinCode implemented this profile
+in `src/providers/` until 0.30.0, when the project narrowed to the fix referee
+and its model-provider transport was removed along with the agent it served:
+no verdict consults a model, so there is no provider call left to govern.
 
-| Assertion group | Where it lives |
+What that implementation did, for anyone building their own:
+
+| Assertion group | How it was met |
 |---|---|
-| EG-1 – EG-7 | `governedProviderFetch` in [`src/providers/egress.ts`](https://github.com/arthurpanhku/dvalincode/blob/main/src/providers/egress.ts) — manual `redirect: 'manual'` loop, per-hop `checkEgress` + destination classification |
-| EG-8 | `src/providers/trustedBaseUrls.ts` |
-| CR-1 | header stripping on cross-origin redirect in the same loop |
-| AU-1 – AU-5 | `provider_request` records appended to the run's hash chain (`src/audit/log.ts`) |
-| PO-1 – PO-3 | `checkEgress(policy, isConfiguredEndpoint)` per hop; policy resolution in `src/core/policy.ts` |
-| BE-1 – BE-5 | `src/providers/openaiCompatible.ts`, `src/providers/anthropic.ts` |
+| EG-1 – EG-7 | A manual `redirect: 'manual'` loop that re-checked policy and re-classified the destination at **every hop**, rather than letting `fetch` follow redirects |
+| EG-8 | A trusted-base-URL list for the configured endpoint |
+| CR-1 | `authorization`, `x-api-key`, `cookie` and `proxy-authorization` stripped on any cross-origin redirect |
+| AU-1 – AU-5 | A `provider_request` record per hop, appended to the run's hash chain |
+| PO-1 – PO-3 | A per-hop egress check against the resolved policy |
+| BE-1 – BE-5 | One OpenAI-compatible adapter and one Anthropic adapter over the same governed transport |
 
-The executable suite tracking this profile is
-[issue #118](https://github.com/arthurpanhku/dvalincode/issues/118). Where the
-implementation and this profile disagree, the profile is not automatically right
-— open an issue; gaps found this way are the point.
+Two findings from running it are worth more than the mapping was. **A host must
+be classified on its parsed address, never on the shape of its string:**
+`http://[::ffff:169.254.169.254]/` is the cloud metadata service wearing an IPv6
+spelling, and a classifier written against dotted-quad IPv4 lets it through
+([GHSA-j877-46pf-ww2g](https://github.com/arthurpanhku/dvalincode/security/advisories/GHSA-j877-46pf-ww2g)).
+And **re-checking on every hop is the whole point** — a single check before the
+first request proves nothing about where the fifth one goes.
+
+The profile stands on its own: it was written to be implemented by anyone, and
+an implementation disagreeing with it is not automatically the one that is wrong.
 
 ## Appendix B — Changing this profile
 

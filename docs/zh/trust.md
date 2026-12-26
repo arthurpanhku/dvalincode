@@ -8,7 +8,7 @@
 永远不能放宽。
 
 如果你正是那个需要审批这类工具的人，请从
-[可审批性方案](../APPROVABILITY-PLAN.md)和每个版本随包发布的
+每个版本随包发布的
 [发布 provenance](https://github.com/arthurpanhku/dvalincode/attestations) 开始看（英文）。
 
 ## 可控、透明、可审计

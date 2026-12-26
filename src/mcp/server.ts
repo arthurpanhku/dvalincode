@@ -5,7 +5,6 @@ import type { Readable, Writable } from 'node:stream';
 
 import { listRuns, readRecords, type AuditRecord } from '../audit/log.js';
 import { renderRecords } from '../audit/report.js';
-import type { UnattendedPermissionMode } from '../core/policy.js';
 import {
   DVALIN_SCANNER_IDS,
   listDvalinScanners,
@@ -63,7 +62,6 @@ type JsonRpcRequest = {
 export type McpServerOptions = {
   cwd: string;
   workspaces: string[];
-  maxPermissionMode: UnattendedPermissionMode;
 };
 
 export type McpServerDependencies = {
@@ -233,7 +231,6 @@ export async function createMcpServer(
           deps,
           serverCwd,
           allowedWorkspaces,
-          maxPermissionMode: options.maxPermissionMode,
         });
         return rpcResult(request.id, result);
       } catch (err) {
@@ -273,7 +270,6 @@ async function callTool(
     deps: McpServerDependencies;
     serverCwd: string;
     allowedWorkspaces: string[];
-    maxPermissionMode: UnattendedPermissionMode;
   },
 ): Promise<{ content: Array<{ type: 'text'; text: string }>; structuredContent?: Record<string, unknown>; isError?: boolean }> {
   if (name === 'dvalin_scan' || name === 'dvalin_begin_verification') {
@@ -571,12 +567,6 @@ function requireString(value: unknown, field: string): string {
 function optionalString(value: unknown, field: string): string | undefined {
   if (value === undefined) return undefined;
   return requireString(value, field);
-}
-
-function optionalPermissionMode(value: unknown): UnattendedPermissionMode | undefined {
-  if (value === undefined) return undefined;
-  if (value === 'plan' || value === 'auto' || value === 'bypass') return value;
-  throw new Error('permission_mode must be plan, auto, or bypass');
 }
 
 function optionalSecurityThreshold(value: unknown): SecurityThreshold | undefined {
