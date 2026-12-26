@@ -34,11 +34,11 @@ const MAX_SNIPPET_CHARS = 300;
 export const NO_SEARCH_KEY_MESSAGE =
   'web_search has no backend: free search is turned off and no search API key is set. Turn free search back on, ' +
   'or add a Tavily, Brave Search or Exa key, in Settings → LLM Providers → Web search; or set TAVILY_API_KEY, ' +
-  'BRAVE_API_KEY, EXA_API_KEY, KEENABLE_API_KEY, or DVALINCODE_SEARXNG_URL. web_fetch works without a key.';
+  'BRAVE_API_KEY, EXA_API_KEY, or DVALINCODE_SEARXNG_URL. web_fetch works without a key.';
 
 const ADD_A_KEY_HINT =
-  'Add a Tavily, Brave Search, Exa or Keenable API key in Settings → LLM Providers → Web search, or set TAVILY_API_KEY, ' +
-  'BRAVE_API_KEY, EXA_API_KEY or KEENABLE_API_KEY, and web_search falls back to it when the free search fails.';
+  'Add a Tavily, Brave Search or Exa API key in Settings → LLM Providers → Web search, or set TAVILY_API_KEY, ' +
+  'BRAVE_API_KEY or EXA_API_KEY, and web_search falls back to it when the free search fails.';
 
 export const webSearchTool: Tool<Input> = {
   name: 'web_search',
