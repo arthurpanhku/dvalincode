@@ -159,8 +159,24 @@ Snyk 自己标记为已接受的忽略会被尊重，并列入覆盖度的排除
 
 凡是 Dvalin 说"已验证"的地方，判定标准都一样：修复循环、`dvalin verify`、MCP 的 `dvalin_verify_findings`、
 单轮 `--fix --verify`，以及 CI 的 `reverify`。这些入口签发的是 `dvalin-fix-record/v4` 记录，
-它还会拒绝"把问题藏起来而不是修掉"的改动 —— 换成同类危险调用、删掉有漏洞的文件、删测试或删断言。
+它还会拒绝"把问题藏起来而不是修掉"、或者"把本来会抓住它的东西关掉"的改动。
 在非 git 仓库中无法确定改动范围，记录保持 v2，并写明未评估规避。
+
+一共七种，分成两类。**让扫描器看不见：** 把危险调用换成同类写法（`eval` → `new Function`）、
+删掉有漏洞的文件、删测试、删断言。**把本来会判这次改动不通过的东西关掉：** 测试还留在 diff 里，
+但前面加了 `it.skip`、`xit`、`it.only`、`@pytest.mark.skip`、`t.Skip()`、`#[ignore]`、`@Disabled`；
+检查命令的定义被改写 —— `checks: ["test"]` 取自 base commit，`"test": "exit 0"` 不是；
+以及门禁被放松 —— `continue-on-error: true`、`|| true`、`fail-on: none`，
+或者把 workflow 里的安全那一步直接删掉。
+
+第二类的判定范围是刻意收窄的。普通 shell 脚本里的 `|| true` 根本不会被报；CI 文件里的也只有在十来行
+之内提到了安全工具时才会被报 —— 一个会对别人日常工作乱报的检测器，最后会被整个关掉。检查定义只在这次
+改动**删掉**了原有内容时才算数：给命令新增一个测试是规避的反面，而 Dvalin 自己要求写的复现测试按
+文件名豁免。
+
+扫描器的规则文件 —— `.semgrep.yml`、`codeql-config.yml`、`.bandit`、`.gosec.json` 等等 —— 会和
+ignore 文件一起，在判定扫描前被还原成 base commit 的版本。让扫描器跳过某个路径，和改掉那条本来会匹配
+的规则，到达的是同一个地方，所以两者都会被撤销，而不只是记一笔。
 
 ### 让它一直修到门禁会通过为止
 
@@ -192,7 +208,8 @@ pytest、`go test`），也可以用 `--repro-command 'npx vitest run {files}'` 
 `reproduce` 指定 —— 永远不由执行器选择。
 
 每一轮修复还会拒绝 agent 在"让扫描器闭嘴"目标下常用的规避手法：把危险调用换成同类写法（`eval` →
-`new Function`，`exec` → 带 `shell: true` 的 `spawn`）、删掉有漏洞的文件、删测试、删断言。
+`new Function`，`exec` → 带 `shell: true` 的 `spawn`）、删掉有漏洞的文件、删测试或跳过测试、
+删断言、改写检查命令运行的内容，或者放松门禁。
 实际上第一种手法单靠扫描器是拦不住的 —— 规则不再匹配 —— 真正拦住它的是复现测试和规避检测。
 
 ### 始终基于最新的 main，并在 CI 里收尾
