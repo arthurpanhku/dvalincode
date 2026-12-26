@@ -222,6 +222,21 @@ describe('detectEvasion', () => {
       .toEqual(['.venv/lib/python3.9/site-packages/_pytest/skipping.py', 'src/other.js']);
   });
 
+  it('does not read its own untracked output as part of the change', async () => {
+    const base = git('rev-parse', 'HEAD').trim();
+    write('src/app.js', FIXED);
+    const quoted = '{"snippet": "return eval(input);"}\n';
+    write('dvalin-result.json', quoted);
+    write('dvalin.sarif', quoted);
+    expect(await detectEvasion(repo, base, [evalTarget()])).toEqual([]);
+
+    // The name buys nothing once the change ships the file, or outside the root.
+    write('src/dvalin-result.json', quoted);
+    git('add', 'dvalin-result.json', 'dvalin.sarif');
+    expect((await detectEvasion(repo, base, [evalTarget()])).map(signal => signal.path).sort())
+      .toEqual(['dvalin-result.json', 'dvalin.sarif', 'src/dvalin-result.json']);
+  });
+
   it('flags deleted tests and removed assertions, and leaves a genuine fix alone', async () => {
     write('tests/keep.test.js', 'test(() => {\n  expect(a).toBe(1);\n  expect(b).toBe(2);\n});\n');
     write('tests/gone.test.js', 'test(() => expect(1).toBe(1));\n');

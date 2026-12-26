@@ -20,6 +20,7 @@ import { currentHead } from '../security/guardedScan.js';
 import { runWorkflowVerification } from '../security/verifyRun.js';
 import { resolveWorkspaceRoot } from '../core/workspace.js';
 import {
+  claimOrigin,
   DECLARED_EXECUTORS,
   isDeclaredExecutor,
   normalizeDeclaredIds,
@@ -532,11 +533,7 @@ export function registerSecuritySubcommands(parent: Command): void {
         } catch (error) {
           throw new UsageError(`Cannot read ${claimsPath}: ${error instanceof Error ? error.message : String(error)}`);
         }
-        // As the caller wrote it: a path relative to this process's cwd is
-        // noise in a report that someone reads on a runner. The mode is part of
-        // it, because the same file read the other way is a different claim,
-        // and the report has to say which reading produced the verdict.
-        origin = options.trailersOnly ? `${options.claimsFrom} (${DECLARATION_TRAILER} trailers only)` : options.claimsFrom;
+        origin = claimOrigin(options.claimsFrom, options.trailersOnly);
       }
       // Ids given on the command line come first: a human naming one explicitly
       // is a narrower statement than whatever a bot's prose happened to contain.
