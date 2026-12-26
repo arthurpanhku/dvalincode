@@ -8,9 +8,10 @@ import { upsertRemediationCases, updateRemediationCase } from '../remediation/ca
 import { resolveDiffScope } from '../remediation/diffScope.js';
 import { runProjectVerification } from '../remediation/verify.js';
 import { sha256 } from '../audit/hash.js';
-import { deriveCoverage, findingTargetFingerprint, securityProjectId, snapshotFinding, type SecurityCoverage, type SecurityThreshold } from '../security/contracts.js';
+import { reproduceFromChange } from '../security/changeReproduction.js';
+import { classifyTarget, deriveCoverage, findingTargetFingerprint, securityProjectId, snapshotFinding, type SecurityCoverage, type SecurityThreshold } from '../security/contracts.js';
 import { renderCoverage } from '../security/render.js';
-import { FIX_EXECUTORS, buildFixRecord, fixRecordVerdict, renderFixRecord, type FixExecutor, type FixRecordEvasion } from '../security/fixRecord.js';
+import { FIX_EXECUTORS, buildFixRecord, fixRecordVerdict, renderFixRecord, type FixExecutor, type FixRecordEvasion, type FixRecordReproduction } from '../security/fixRecord.js';
 import { VERDICT_LABEL, type Verdict } from '../security/verdict.js';
 import { guardedScan } from '../security/guardedScan.js';
 import type { SecurityCheckEvidence } from '../security/workflow.js';
@@ -23,7 +24,7 @@ import {
   type RemediationExecutor,
 } from '../remediation/executor.js';
 import { createRemediationWorktree } from '../remediation/worktree.js';
-import { classifyTarget, runFixLoop, type FixLoopObservation, type FixLoopResult, type FixLoopRound } from '../remediation/fixLoop.js';
+import { runFixLoop, type FixLoopObservation, type FixLoopResult, type FixLoopRound } from '../remediation/fixLoop.js';
 import { resolveReproRunner } from '../remediation/reproduce.js';
 import { describeEvasion } from '../remediation/evasion.js';
 import { loadSecurityConfig } from '../security/config.js';
@@ -342,7 +343,7 @@ async function runAutomatedRemediation(input: {
         reproduce = { runner, rounds: input.loop.reproduce.rounds };
         console.log(`\nReproduce-then-fix: code findings must first be shown failing with \`${runner.template}\` (${runner.source}).`);
       } else {
-        console.log('\nReproduce-then-fix skipped: no test runner was detected. Pass --repro-command or set `reproduce` in dvalin.security.json. The fix record will carry no reproduction.');
+        console.log('\nReproduce-then-fix skipped: no test runner was detected. Pass --repro-command or set `reproduce` in dvalin.security.json. Without a reproduction a code finding cannot be VERIFIED, only NOT DETERMINED.');
       }
     }
     console.log(`\n${executor.name}: fixing, then Dvalin judges — at most ${input.loop.maxRounds} round(s)…`);
@@ -449,6 +450,10 @@ async function runAutomatedRemediation(input: {
   const after = guarded.result;
   for (const change of guarded.suppressions) console.log(`  ! ${describeSuppressionChange(change)} — undone for this scan`);
   for (const signal of guarded.signals) console.log(`  ! ${describeEvasion(signal)}`);
+  const reproduced = input.findings.some(finding => classifyTarget(finding) === 'code')
+    ? await reproduceFromChange({ root: cwd, baseCommit: startHead.trim(), timeoutMs: input.timeoutMs })
+    : undefined;
+  if (reproduced) console.log(`Dvalin: reproduction ${reproduced.status} — ${reproduced.detail}`);
   const { stdout: status } = await execFileAsync('git', ['status', '--porcelain'], { cwd });
   const gate = evaluateVerificationGate({
     originals: input.findings,
@@ -469,9 +474,10 @@ async function runAutomatedRemediation(input: {
     after,
     targets: input.findings,
     baseline: input.baselineFindings,
-    checks: verification.evidence,
+    checks: [...verification.evidence, ...(reproduced?.check ? [reproduced.check] : [])],
     changes: await changesFrom(cwd),
     evasion: guarded.evasion,
+    reproduction: reproduced?.reproduction,
   });
   if (input.signingKey) record = signFixRecord(record, input.signingKey);
   saveFixRecord(record);
@@ -541,8 +547,10 @@ export function buildRunFixRecord(input: {
   baseline: DvalinScanSuiteResult['findings'];
   checks: SecurityCheckEvidence[];
   changes?: { files: string[]; diffHash: string };
-  /** Evasion evidence from a guarded scan; supplying it issues a v3 record. */
+  /** Evasion evidence from a guarded scan. */
   evasion?: FixRecordEvasion[];
+  /** A test observed failing without the repair and passing with it. */
+  reproduction?: FixRecordReproduction;
 }) {
   return buildFixRecord({
     projectId: securityProjectId(input.root),
@@ -567,7 +575,9 @@ export function buildRunFixRecord(input: {
       gate: { threshold: 'high', mode: 'new' },
       introduced: introducedSince(input.baseline, input.after),
     },
-    ...(input.evasion ? { evasion: input.evasion } : {}),
+    // `null`, not absent: a code finding must not fall back to v2, which would verify it with no reproduction.
+    ...(input.evasion || input.targets.some(finding => classifyTarget(finding) === 'code') ? { evasion: input.evasion ?? null } : {}),
+    ...(input.reproduction ? { reproduction: input.reproduction } : {}),
     ...(input.changes ? { changes: input.changes } : {}),
     checks: input.checks,
   });

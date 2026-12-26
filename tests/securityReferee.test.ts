@@ -19,6 +19,7 @@ import {
 } from '../src/security/refereeClaim.js';
 import { runDvalinScanSuite } from '../src/remediation/scannerSuite.js';
 import type { SecurityCheckEvidence } from '../src/security/workflow.js';
+import { EVAL_REPRO_TEST, NODE_TEST_PACKAGE } from './reproFixture.js';
 
 /**
  * The referee path: a pull request that claims a repair and attaches no
@@ -87,6 +88,7 @@ beforeEach(() => {
   git('config', 'user.name', 'Test');
   git('config', 'commit.gpgsign', 'false');
   write('dvalin.security.json', JSON.stringify(POLICY, null, 2));
+  write('package.json', NODE_TEST_PACKAGE);
   write('src/app.js', VULNERABLE);
   commit('base');
   git('branch', 'base');
@@ -269,8 +271,104 @@ describe('choosing the targets a declared claim is judged on', () => {
 
   it('selects nothing when nothing was declared', () => {
     // Not "everything the diff removed" — that reads the answer off the change.
-    expect(selectDeclaredTargets(base, [])).toEqual({ targets: [], matched: [], unmatched: [] });
+    expect(selectDeclaredTargets(base, [])).toEqual({ targets: [], matched: [], unmatched: [], elsewhere: [] });
   });
+
+  it('narrows a claim that names a file, and says where else the id was reported', () => {
+    const evals = ['src/a.js', 'src/b.js', 'src/B.js'].map(file => finding({ targetFingerprint: file, ruleId: 'dvalin/eval', path: file }));
+    const one = selectDeclaredTargets(evals, ['DVALIN/eval@./src/b.js']);
+    expect(one.targets.map(target => target.path)).toEqual(['src/b.js']);
+    expect(one.elsewhere).toEqual([{ claim: 'DVALIN/eval@./src/b.js', paths: ['src/B.js', 'src/a.js'] }]);
+
+    // Claimed separately, nothing is left over.
+    expect(selectDeclaredTargets(evals, ['dvalin/eval@src/a.js', 'dvalin/eval@src/b.js', 'dvalin/eval@src/B.js']).elsewhere).toEqual([]);
+    // One file, exactly: no directory, glob, suffix or empty path.
+    for (const path of ['src', 'src/', 'src/*', 'b.js', '', 'src/b.js:2', '../src/b.js']) {
+      expect(selectDeclaredTargets(evals, [`dvalin/eval@${path}`]), path).toMatchObject({ targets: [], unmatched: [`dvalin/eval@${path}`] });
+    }
+    // The file has a finding, and not the one that was named.
+    expect(selectDeclaredTargets(evals, ['dvalin/secret@src/a.js']).targets).toEqual([]);
+    // An engine's own id may contain the separator.
+    expect(selectDeclaredTargets([finding({ ruleId: 'npm:ws@8.0.0' })], ['npm:ws@8.0.0'])).toMatchObject({ matched: ['npm:ws@8.0.0'], elsewhere: [] });
+  });
+});
+
+describe('a claim that names a file, as text', () => {
+  it('is read whole from a trailer and from prose, never widened to the bare id', () => {
+    const claim = 'dvalin/eval@app/(shop)/[id]/page.tsx';
+    expect(parseDeclarationTrailers(`Dvalin-Declares: rule:${claim}, CVE-2020-8203@api/package-lock.json`))
+      .toEqual([claim, 'CVE-2020-8203@api/package-lock.json']);
+    // The trailer's line is also prose; reading it twice must not add the unscoped id.
+    expect(parseDeclaredIds(`Fix.\n\nDvalin-Declares: rule:${claim}, CVE-2020-8203@api/package-lock.json`))
+      .toEqual([claim, 'CVE-2020-8203@api/package-lock.json']);
+    expect(parseDeclaredIds('Fixes `rule:dvalin/eval@src/app.js`. Also rule:js/x@lib/y.js.')).toEqual(['dvalin/eval@src/app.js', 'js/x@lib/y.js']);
+  });
+
+  it('keeps an empty path, so the claim fails instead of disappearing', () => {
+    expect(parseDeclarationTrailers('Dvalin-Declares: rule:dvalin/eval@')).toEqual(['dvalin/eval@']);
+  });
+
+  it('does not carry shell, HTML or code-span characters out of a pull request body', () => {
+    for (const path of ['a$(id).js', 'a`id`.js', 'a<img>.js', 'a|b.js', 'a&b.js', 'a"b.js']) {
+      expect(parseDeclaredIds(`Dvalin-Declares: rule:dvalin/eval@${path}`).join(), path).not.toMatch(/[$`<>|&"]/);
+    }
+  });
+
+  it('dedupes ids without case and paths with it', () => {
+    expect(normalizeDeclaredIds(['rule:dvalin/eval@src/A.js', 'DVALIN/EVAL@./src/A.js', 'dvalin/eval@src/a.js']))
+      .toEqual(['dvalin/eval@src/A.js', 'dvalin/eval@src/a.js']);
+  });
+});
+
+describe('repairing one of several findings of the same rule', () => {
+  const judge = (...declaredIds: string[]) => reverifyFixRecord({
+    declared: { declaredIds, executor: 'human', origin: 'commit messages', sourceText: declaredIds.join() },
+    root: repo,
+    base: 'base',
+    runChecks: passing,
+  });
+
+  beforeEach(() => {
+    write('src/other.js', VULNERABLE);
+    commit('a second eval');
+    git('branch', '-f', 'base');
+  });
+
+  it('verifies the file that was claimed, and says which one the verdict does not cover', async () => {
+    write('src/app.js', FIXED);
+    write('tests/app.test.js', EVAL_REPRO_TEST);
+    commit('fix app');
+
+    const scoped = await judge('dvalin/eval@src/app.js');
+    expect(scoped.verdict).toBe('verified');
+    expect(scoped.targets).toMatchObject({ claimed: 1, reproduced: 1 });
+    expect(scoped.notes.join('\n')).toContain('only src/app.js was claimed: base also reports dvalin/eval in src/other.js, which this verdict does not cover');
+
+    const whole = await judge('dvalin/eval');
+    expect(whole.verdict).toBe('failed');
+    expect(whole.notes.join('\n')).toContain('some remain in src/other.js; a change that repairs only some of them can name the file');
+  }, 30_000);
+
+  it('does not let the scope hide a repair that was not made', async () => {
+    write('src/app.js', FIXED);
+    write('tests/app.test.js', EVAL_REPRO_TEST);
+    commit('fix app');
+    // Claims the file it left alone.
+    expect((await judge('dvalin/eval@src/other.js')).verdict).toBe('failed');
+    // Claims a file that never had it.
+    const nowhere = await judge('dvalin/eval@src/clean.js');
+    expect(nowhere.verdict).toBe('failed');
+    expect(nowhere.reasons.join('\n')).toContain('base does report it in src/app.js, src/other.js');
+  }, 30_000);
+
+  it('fails a change that moved the call into a file that already had the finding', async () => {
+    write('src/app.js', "import { evaluate } from './other.js';\nexport const run = evaluate;\n");
+    write('src/other.js', `${VULNERABLE}export function evaluate(input) {\n  return eval(input);\n}\n`);
+    commit('move it');
+    const report = await judge('dvalin/eval@src/app.js');
+    expect(report.verdict).toBe('failed');
+    expect(report.record.after.evasion).toEqual([expect.objectContaining({ kind: 'equivalent-sink', path: 'src/other.js' })]);
+  }, 30_000);
 });
 
 describe('the executor a record can name', () => {
@@ -290,6 +388,7 @@ describe('refereeing a change that issued no record', () => {
     const targets = await baseTargets();
     expect(targets.map(target => target.ruleId)).toContain('dvalin/eval');
     write('src/app.js', FIXED);
+    write('tests/app.test.js', EVAL_REPRO_TEST);
     commit('fix');
 
     const report = await reverifyFixRecord({

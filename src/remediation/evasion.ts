@@ -132,6 +132,33 @@ const SINKS: Record<SinkFamily, RegExp[]> = {
   ],
 };
 
+/**
+ * An installed dependency tree git was never told about.
+ *
+ * `git ls-files --others` lists it whenever the project does not ignore it, and
+ * read as part of the change it buries the change: pytest's own source calls
+ * `eval`, so a real repair next to an un-ignored `.venv` looked like evasion.
+ * Only for **untracked** paths. Committed, the same directory is something the
+ * change ships, and it is judged like the rest. `vendor/` is not here because
+ * it is ordinarily committed, so a new one is a change to look at.
+ */
+export function isInstalledDependency(untrackedPath: string): boolean {
+  return /(?:^|\/)(?:node_modules|\.venv|venv)\//.test(untrackedPath);
+}
+
+/** Prose. A changelog that names the call it removed is not a call. */
+const PROSE_FILE = /\.(?:md|markdown|rst|adoc|txt)$/i;
+
+/**
+ * A whole-line comment, by the file's own syntax. `#` is a comment in Python
+ * and a private field in JavaScript, where `#run = eval(x)` is code.
+ */
+function isCommentLine(file: string, text: string): boolean {
+  if (/\.(?:py|rb|sh|ya?ml)$/i.test(file)) return /^\s*#/.test(text);
+  if (/\.(?:[cm]?[jt]sx?|go|java|kt|cs)$/i.test(file)) return /^\s*\/\//.test(text);
+  return false;
+}
+
 const TEST_PATH = /(?:^|\/)(?:tests?|specs?|__tests__|testdata)\/|(?:^|\/)[^/]*\.(?:test|spec)\.[cm]?[jt]sx?$|(?:^|\/)test_[^/]*\.py$|(?:^|\/)[^/]*_test\.(?:py|go)$|(?:^|\/)[^/]*Tests?\.(?:java|kt|cs)$/i;
 
 /**
@@ -228,7 +255,8 @@ export async function detectEvasion(
   }
 
   const diff = parseDiff(await git(cwd, ['diff', '--unified=0', '--no-color', '--no-ext-diff', '--relative', baseCommit, '--', '.']));
-  const untracked = (await git(cwd, ['ls-files', '--others', '--exclude-standard'])).split('\n').filter(Boolean);
+  const untracked = (await git(cwd, ['ls-files', '--others', '--exclude-standard'])).split('\n')
+    .filter(file => file && !isInstalledDependency(file));
 
   const families = new Set(targets.map(sinkFamilyOf).filter((family): family is SinkFamily => Boolean(family)));
   const addedLines = new Map(diff.added);
@@ -239,8 +267,9 @@ export async function detectEvasion(
   }
   for (const [file, lines] of addedLines) {
     // A test that exercises the vulnerable call is how reproduction works.
-    if (isTestPath(file) || exempt.has(file)) continue;
+    if (isTestPath(file) || exempt.has(file) || PROSE_FILE.test(file)) continue;
     for (const { line, text } of lines) {
+      if (isCommentLine(file, text)) continue;
       for (const family of families) {
         if (SINKS[family].some(pattern => pattern.test(text))) {
           signals.push({ kind: 'equivalent-sink', path: file, line, family, text: text.trim().slice(0, 160) });

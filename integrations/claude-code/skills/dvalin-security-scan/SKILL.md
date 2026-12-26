@@ -36,8 +36,9 @@ is CVSS-shaped: ≥9 critical, ≥7 high, ≥4 medium.
 
 Fix findings the way you would fix any other bug: read the surrounding code
 first, then make the smallest change that removes the vulnerability class
-rather than the symptom. Add a regression test that fails on the old code.
-Re-run the scan to confirm.
+rather than the symptom. Add a regression test that fails on the old code:
+Dvalin runs it on both versions, and a code fix without one is reported as
+`not-determined`, not `verified`. Re-run the scan to confirm.
 
 When a reported finding will be repaired and the MCP server is available, call
 `dvalin_begin_verification` with the same scan arguments. This explicit step

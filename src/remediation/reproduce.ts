@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 
 /**
@@ -60,13 +60,32 @@ export async function resolveReproRunner(cwd: string, options: { flag?: string; 
   for (const file of ['pytest.ini', 'pyproject.toml', 'setup.cfg', 'tox.ini', 'requirements.txt', 'requirements-dev.txt']) {
     const content = await readFile(path.join(cwd, file), 'utf8').catch(() => '');
     // pytest: 2 interrupted, 3 internal error, 4 usage error, 5 no tests collected.
-    if (/\bpytest\b/.test(content)) return { template: 'python -m pytest {files}', source: 'inferred', errorExitCodes: [...ALWAYS_ERROR, 2, 3, 4, 5] };
+    if (/\bpytest\b/.test(content)) return { template: `${await pythonFor(cwd)} -m pytest {files}`, source: 'inferred', errorExitCodes: [...ALWAYS_ERROR, 2, 3, 4, 5] };
   }
   if (await readFile(path.join(cwd, 'go.mod'), 'utf8').then(() => true, () => false)) {
     return { template: 'go test {dirs}', source: 'inferred', errorExitCodes: ALWAYS_ERROR };
   }
   return undefined;
 }
+
+/**
+ * The interpreter that has the project's dependencies: its virtualenv, active
+ * or not, then whichever name this system uses. macOS ships no `python`.
+ */
+async function pythonFor(cwd: string): Promise<string> {
+  for (const candidate of ['.venv/bin/python', 'venv/bin/python', '.venv/Scripts/python.exe', 'venv/Scripts/python.exe']) {
+    if (await isFile(path.join(cwd, candidate))) return candidate;
+  }
+  const onPath = async (name: string) => {
+    for (const dir of (process.env.PATH ?? '').split(path.delimiter)) {
+      if (dir && await isFile(path.join(dir, name))) return true;
+    }
+    return false;
+  };
+  return !(await onPath('python')) && await onPath('python3') ? 'python3' : 'python';
+}
+
+const isFile = (file: string) => stat(file).then(entry => entry.isFile(), () => false);
 
 export function reproCommand(template: string, files: string[]): string {
   const quote = (value: string) => (/\s/.test(value) ? `"${value}"` : value);
@@ -81,7 +100,7 @@ export function reproCommand(template: string, files: string[]): string {
  * module that does not exist yet: a test that fails only because the fix has
  * not been written is a test of the fix's name, not of the vulnerability.
  */
-const RUNNER_ERROR = /command not found|is not recognized as an internal|could not determine executable|npx canceled|missing script|no test files found|no tests? (?:ran|found)|collected 0 items|cannot find module|err_module_not_found|modulenotfounderror/i;
+const RUNNER_ERROR = /command not found|is not recognized as an internal|could not determine executable|npx canceled|missing script|no test files found|no tests? (?:ran|found)|collected 0 items|cannot find module|err_module_not_found|modulenotfounderror|no module named/i;
 
 export function classifyReproExit(runner: Pick<ReproRunner, 'errorExitCodes'>, exitCode: number | null, output = ''): ReproOutcome {
   if (exitCode === 0) return 'passed';

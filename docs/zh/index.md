@@ -115,6 +115,8 @@ Fix record 2c9d71ac03e0 · VERIFIED · scan-and-checks
   introduced: 0 (gate high/new)
   outcome: verified
   ✓ test: npm run test (exit 0)
+  ✓ reproduce: node --test tests/injection.test.js (exit 0)
+  reproduction: reproduced · tests/injection.test.js (exit 1 before, 0 after)
   audit: run verify-36509f42 @ 414644c75af0
 ```
 

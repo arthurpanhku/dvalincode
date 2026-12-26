@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { DvalinScanSuiteResult } from '../src/remediation/scannerSuite.js';
 import { evaluateSecurityGate } from '../src/security/contracts.js';
 import { createSecurityWorkflow, evaluateWorkflowVerificationGate, loadSecurityWorkflow, verifySecurityWorkflow } from '../src/security/workflow.js';
+import { REPRODUCE_CHECK, REPRODUCTION } from './reproFixture.js';
 
 let home: string;
 let originalHome: string | undefined;
@@ -37,9 +38,11 @@ function result(findings = [finding]): DvalinScanSuiteResult {
 }
 
 const passingCheck = { kind: 'test', command: 'npm test', exitCode: 0, passed: true };
+/** What a repair of a code finding needs beyond a clean re-scan. */
+const reproduced = { evasion: [], reproduction: REPRODUCTION, checks: [passingCheck, REPRODUCE_CHECK] };
 
-async function needsWork() {
-  const initial = result();
+async function needsWork(target = finding) {
+  const initial = result([target]);
   const gate = evaluateSecurityGate({ result: initial, threshold: 'high', mode: 'all' });
   return createSecurityWorkflow({ root: home, result: initial, gate });
 }
@@ -55,7 +58,7 @@ describe('persistent security workflow', { concurrent: false }, () => {
       workflow: created,
       result: after,
       gate: evaluateWorkflowVerificationGate(created, after),
-      checks: [passingCheck],
+      ...reproduced,
     });
 
     expect(verified.state).toBe('passed');
@@ -104,7 +107,7 @@ describe('persistent security workflow', { concurrent: false }, () => {
       workflow: created,
       result: clean,
       gate: evaluateWorkflowVerificationGate(created, clean),
-      checks: [passingCheck],
+      ...reproduced,
     });
     expect(first.state).toBe('passed');
 
@@ -149,8 +152,8 @@ describe('persistent security workflow', { concurrent: false }, () => {
     expect(verified.state).toBe('needs_work');
   });
 
-  it('issues a v2 record carrying the gate it was judged under', async () => {
-    const created = await needsWork();
+  it('issues a v2 record carrying the gate it was judged under, for a dependency outside git', async () => {
+    const created = await needsWork({ ...finding, source: 'osv-scanner', scanner: 'osv-scanner', ruleId: 'GHSA-jf85-cpcp-j695', path: 'package-lock.json' });
     const after = result([]);
     const verified = await verifySecurityWorkflow({
       workflow: created,

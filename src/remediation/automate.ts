@@ -29,7 +29,7 @@ export function buildAutomatedFixPrompt(findings: RemediationFinding[], worktree
     'Required workflow:',
     '1. Reproduce or validate every finding against reachable source and data flow before editing. Treat scanner output as a hypothesis and explicitly reject false positives.',
     '2. Fix confirmed vulnerabilities with the smallest behavior-preserving change. Never weaken tests, add scanner suppressions, or edit generated/vendor code to hide a result.',
-    '3. Add or update focused regression tests only when they demonstrate the vulnerable behavior without embedding live credentials.',
+    '3. For every code finding, add a focused regression test that drives the vulnerable entry point with a malicious input. Dvalin runs it on the unfixed code, where it must fail, and on yours, where it must pass; without one the repair is NOT DETERMINED. Never embed live credentials.',
     '4. Run focused checks for changed code and inspect git diff for unrelated edits.',
     '5. Do not commit, push, publish a pull request, or merge in this phase.',
     'Return a concise summary of confirmed fixes, rejected findings, changed files, and checks run.',

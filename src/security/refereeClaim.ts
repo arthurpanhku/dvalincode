@@ -62,6 +62,23 @@ export function recordExecutor(declared: DeclaredExecutor): FixExecutor {
 }
 
 /**
+ * `<id>@<path>` — the finding with that id in that one file.
+ *
+ * An id alone claims every finding that carries it, so a change that repairs
+ * one of a project's three `eval` calls had no way to say so and was failed for
+ * the other two. The path is relative to the workspace, exactly as findings
+ * report it, and names one file: a glob or a directory would let a claim read
+ * narrower than it is.
+ *
+ * The text is untrusted and ends up in reports and job summaries, so what
+ * shells, HTML and markdown code spans give meaning to is left out. Square
+ * brackets and parentheses stay in: `app/(shop)/[id]/page.tsx` is a real path.
+ */
+const SCOPE_CHARS = String.raw`[^\s,;|&$<>\\'"\x60]`;
+/** In a sentence a path must end in something a path ends in, not in the sentence's punctuation. */
+const SCOPE_IN_PROSE = `${SCOPE_CHARS}{0,511}[A-Za-z0-9_]`;
+
+/**
  * GHSA and CVE identifiers.
  *
  * GHSA ids are `GHSA-` plus three groups of four from a 32-character alphabet
@@ -69,14 +86,14 @@ export function recordExecutor(declared: DeclaredExecutor): FixExecutor {
  * u and y left out). Matching that alphabet rather than `\w` keeps prose like
  * "GHSA-like" out of the results.
  */
-const ADVISORY_PATTERN = /\b(?:GHSA(?:-[23456789cfghjkmpqrvwxz]{4}){3}|CVE-\d{4}-\d{4,7})\b/gi;
+const ADVISORY_PATTERN = new RegExp(String.raw`\b(?:GHSA(?:-[23456789cfghjkmpqrvwxz]{4}){3}|CVE-\d{4}-\d{4,7})\b(?:@${SCOPE_IN_PROSE})?`, 'gi');
 
 /**
  * `rule:<id>` — for an engine finding with no advisory, e.g. a Semgrep or
  * CodeQL rule. A rule id may contain dots, slashes, dashes and underscores but
  * cannot end in one, so a sentence's full stop stays out of the identifier.
  */
-const RULE_PATTERN = /\brule:([A-Za-z0-9](?:[\w.\-/]{0,126}[A-Za-z0-9])?)/g;
+const RULE_PATTERN = new RegExp(String.raw`\brule:([A-Za-z0-9](?:[\w.\-/]{0,126}[A-Za-z0-9])?(?:@${SCOPE_IN_PROSE})?)`, 'g');
 
 /**
  * Text the change is quoting from somewhere else, which is not the change
@@ -162,6 +179,8 @@ function withoutFencedBlocks(text: string): string {
   return dangling >= 0 ? out.slice(0, dangling) : out;
 }
 
+const TRAILER_TOKEN = new RegExp(String.raw`^[A-Za-z0-9][\w.\-/:]{0,127}(?:@${SCOPE_CHARS}{0,512})?$`);
+
 /**
  * Identifiers from `Dvalin-Declares:` trailers, and nothing else.
  *
@@ -185,7 +204,9 @@ export function parseDeclarationTrailers(rawText: string): string[] {
       // Trailing sentence punctuation, and the backticks a markdown body wraps
       // an id in, are not part of it.
       const token = raw.replace(/^[`'"(\[]+/, '').replace(/[`'")\].,;:]+$/, '');
-      if (/^[A-Za-z0-9][\w.\-/:]{0,127}$/.test(token)) ids.push(token);
+      // `id@` with the path missing is kept: it matches nothing and is reported,
+      // where dropping it would leave the change looking like it claimed nothing.
+      if (TRAILER_TOKEN.test(token)) ids.push(token);
     }
   }
   return normalizeDeclaredIds(ids);
@@ -213,14 +234,14 @@ export function parseDeclaredIds(rawText: string): string[] {
   // A trailer is the clearest thing the text can contain, so it is read here
   // too, not only in trailers-only mode — a change that states its claim
   // outright should not need the reader to be in the right mode to see it.
-  for (const id of parseDeclarationTrailers(rawText)) seen.set(id.toLowerCase(), id);
+  for (const id of parseDeclarationTrailers(rawText)) seen.set(claimKey(id), id);
   for (const match of text.matchAll(ADVISORY_PATTERN)) {
     const id = match[0];
-    if (!seen.has(id.toLowerCase())) seen.set(id.toLowerCase(), id);
+    if (!seen.has(claimKey(id))) seen.set(claimKey(id), id);
   }
   for (const match of text.matchAll(RULE_PATTERN)) {
     const id = match[1]!;
-    if (!seen.has(id.toLowerCase())) seen.set(id.toLowerCase(), id);
+    if (!seen.has(claimKey(id))) seen.set(claimKey(id), id);
   }
   return [...seen.values()];
 }
@@ -243,9 +264,22 @@ export function normalizeDeclaredIds(ids: readonly string[]): string[] {
   for (const raw of ids) {
     const id = raw.trim().replace(/^rule:/i, '');
     if (!id) continue;
-    if (!seen.has(id.toLowerCase())) seen.set(id.toLowerCase(), id);
+    if (!seen.has(claimKey(id))) seen.set(claimKey(id), id);
   }
   return [...seen.values()];
+}
+
+/** Split `<id>@<path>`. `path` is undefined when the claim names no file. */
+export function splitClaim(claim: string): { id: string; path?: string } {
+  const at = claim.indexOf('@');
+  if (at < 0) return { id: claim };
+  return { id: claim.slice(0, at), path: claim.slice(at + 1).replace(/^(?:\.\/)+/, '') };
+}
+
+/** Ids compare without case; paths do not, because two files can differ only by it. */
+function claimKey(claim: string): string {
+  const { id, path } = splitClaim(claim);
+  return path === undefined ? id.toLowerCase() : `${id.toLowerCase()}@${path}`;
 }
 
 /**
@@ -318,6 +352,12 @@ export type DeclaredSelection = {
   unmatched: string[];
   /** Ids that named at least one base finding. */
   matched: string[];
+  /**
+   * For each claim that named a file: the other files where base reported the
+   * same id and no claim covers it. A verdict on the claim says nothing about
+   * these, and a reader who sees VERIFIED beside a rule id has to be told.
+   */
+  elsewhere: Array<{ claim: string; paths: string[] }>;
 };
 
 /**
@@ -343,8 +383,16 @@ export function selectDeclaredTargets(
   const targets = new Map<string, SecurityFindingSnapshot>();
   const matched: string[] = [];
   const unmatched: string[] = [];
+  const scoped: Array<{ claim: string; carrying: SecurityFindingSnapshot[] }> = [];
   for (const id of declaredIds) {
-    const hits = baseFindings.filter(finding => findingDeclares(finding, id));
+    // The whole text first: an engine's own id may contain an `@`.
+    let hits = baseFindings.filter(finding => findingDeclares(finding, id));
+    const { id: bare, path } = splitClaim(id);
+    if (hits.length === 0 && path !== undefined) {
+      const carrying = baseFindings.filter(finding => findingDeclares(finding, bare));
+      hits = carrying.filter(finding => finding.path === path);
+      scoped.push({ claim: id, carrying });
+    }
     if (hits.length === 0) {
       unmatched.push(id);
       continue;
@@ -354,5 +402,11 @@ export function selectDeclaredTargets(
     // same file is one thing to fix, and the gate counts targets.
     for (const hit of hits) if (!targets.has(hit.targetFingerprint)) targets.set(hit.targetFingerprint, hit);
   }
-  return { targets: [...targets.values()], matched, unmatched };
+  const elsewhere = scoped
+    .map(({ claim, carrying }) => ({
+      claim,
+      paths: [...new Set(carrying.filter(finding => !targets.has(finding.targetFingerprint)).map(finding => finding.path))].sort(),
+    }))
+    .filter(({ paths }) => paths.length > 0);
+  return { targets: [...targets.values()], matched, unmatched, elsewhere };
 }

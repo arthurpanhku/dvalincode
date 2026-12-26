@@ -7,14 +7,16 @@ import { runDvalinScanSuite } from '../src/remediation/scannerSuite.js';
 import { deriveCoverage, evaluateSecurityGate } from '../src/security/contracts.js';
 import {
   FIX_RECORD_SCHEMA_V2,
-  FIX_RECORD_SCHEMA_V4,
+  FIX_RECORD_SCHEMA_V5,
   buildFixRecord,
+  fixRecordVerdict,
   verifyFixRecord,
   type FixRecordInput,
 } from '../src/security/fixRecord.js';
 import { currentHead } from '../src/security/guardedScan.js';
 import { createSecurityWorkflow } from '../src/security/workflow.js';
 import { runWorkflowVerification } from '../src/security/verifyRun.js';
+import { EVAL_REPRO_TEST, NODE_TEST_PACKAGE } from './reproFixture.js';
 
 /**
  * "Verified" has to mean the same thing on every surface. The fix loop and CI
@@ -64,6 +66,7 @@ beforeEach(() => {
   home = mkdtempSync(path.join(os.tmpdir(), 'dvalin-consistency-home-'));
   originalHome = process.env.DVALINCODE_HOME;
   process.env.DVALINCODE_HOME = home;
+  write('package.json', NODE_TEST_PACKAGE);
   write('src/app.js', VULNERABLE);
 });
 
@@ -92,7 +95,7 @@ describe('dvalin verify / dvalin_verify_findings judge like the fix loop', () =>
 
     const updated = await verify(workflow);
     const record = updated.verification!.record!;
-    expect(record.schema).toBe(FIX_RECORD_SCHEMA_V4);
+    expect(record.schema).toBe(FIX_RECORD_SCHEMA_V5);
     expect(record.after.remainingTargets.map(target => target.ruleId)).toContain('dvalin/eval');
     expect(record.verdict.verified).toBe(false);
     expect(updated.state).toBe('needs_work');
@@ -109,24 +112,35 @@ describe('dvalin verify / dvalin_verify_findings judge like the fix loop', () =>
     expect(JSON.stringify(record)).not.toContain('new Function');
   });
 
-  it('verifies a genuine fix, as a v4 record that re-derives', async () => {
+  it('does not verify a genuine fix that brings no test, and leaves the workspace alone', async () => {
     const workflow = await startWorkflow({ git: true });
     write('src/app.js', FIXED);
     const updated = await verify(workflow);
+    expect(fixRecordVerdict(updated.verification!.record!)).toBe('not-determined');
+    expect(updated.state).toBe('needs_work');
+    expect(git('status', '--porcelain').trim()).toBe('M src/app.js');
+  });
+
+  it('verifies a genuine, uncommitted fix with a regression test, as a v5 record that re-derives', async () => {
+    const workflow = await startWorkflow({ git: true });
+    write('src/app.js', FIXED);
+    write('tests/app.test.js', EVAL_REPRO_TEST);
+    const updated = await verify(workflow);
     const record = updated.verification!.record!;
-    expect(record).toMatchObject({ schema: FIX_RECORD_SCHEMA_V4, outcome: 'verified', after: { evasion: [] } });
+    expect(record).toMatchObject({ schema: FIX_RECORD_SCHEMA_V5, outcome: 'verified', after: { evasion: [] } });
     expect(updated.state).toBe('passed');
     expect(verifyFixRecord(record).ok).toBe(true);
   });
 });
 
 describe('outside a git repository', () => {
-  it('keeps issuing v2, which says it did not evaluate evasion, and verifies as before', async () => {
+  it('cannot verify code, since there is no unfixed version to reproduce against', async () => {
     const workflow = await startWorkflow({ git: false });
     write('src/app.js', FIXED);
     const record = (await verify(workflow)).verification!.record!;
-    expect(record.schema).toBe(FIX_RECORD_SCHEMA_V2);
-    expect(record.verdict.verified).toBe(true);
+    expect(record.schema).toBe(FIX_RECORD_SCHEMA_V5);
+    expect(record.after.evasion).toBeNull();
+    expect(fixRecordVerdict(record)).toBe('not-determined');
   });
 });
 

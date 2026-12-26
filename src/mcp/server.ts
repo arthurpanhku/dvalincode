@@ -175,6 +175,8 @@ const MCP_TOOLS = [
       'Re-scan a persisted workflow and independently verify that the blocked targets are gone and no new severe findings were introduced. '
       + 'Unlike dvalin_scan, this DOES execute the project\'s own checks (test, typecheck, build) so the verdict rests on exit codes Dvalin '
       + 'observed rather than on any report it was given — every command still passes the org policy gate before it runs. '
+      + 'A repair of a code finding is VERIFIED only if it comes with a regression test that fails on the unfixed code and passes on the fix; '
+      + 'without one the verdict is NOT DETERMINED. '
       + 'Returns a Verified Fix Record: a portable, offline re-verifiable statement of what was checked and what was found.',
     inputSchema: {
       type: 'object',

@@ -245,10 +245,36 @@ decision a person makes in its own change, never a repair.
 
 The same judgement applies wherever Dvalin says "verified": the fix loop,
 `dvalin verify`, the MCP `dvalin_verify_findings` tool, single-round
-`--fix --verify`, and CI `reverify`. Those records are `dvalin-fix-record/v4`,
+`--fix --verify`, and CI `reverify`. Those records are `dvalin-fix-record/v5`,
 which also fails a repair that hid a finding instead of fixing it, or switched
-off what would have caught it. Outside a git repository, where the change
-cannot be determined, records stay v2 and say that evasion was not evaluated.
+off what would have caught it, and does not verify a repair of code that
+nothing reproduced. Outside a git repository there is no unfixed version to
+compare with: a code finding is `NOT DETERMINED` there, and a dependency finding
+gets a v2 record that says evasion was not evaluated.
+
+**A code finding needs a reproduction.** Pattern checks can always be dodged:
+`globalThis['eval'](x)` for `eval(x)`, or `"SELECT …".concat(id)` for
+`"SELECT …" + id`, quiets the rule, matches no known evasion, and is still
+exploitable. So Dvalin takes the tests the change adds or edits, runs them on
+the base commit's code, where they must fail an assertion, then with the rest of
+the change, where the same files must pass. Both runs happen in a throwaway tree
+under `~/.dvalincode/scratch/`, with your installed dependencies linked in; your
+workspace is not touched. Without such a test the verdict is `NOT DETERMINED`,
+never `FAILED`: the evidence is missing, not bad.
+
+- The runner is inferred from the **base** commit (vitest, jest, mocha,
+  `node --test`, pytest, `go test`) or set as `reproduce` in its
+  `dvalin.security.json`, e.g. `"reproduce": "npx vitest run {files}"`.
+- For pytest, the project's own `.venv` or `venv` is used, active or not. Your
+  other checks run as they do in your shell, so activate it for those.
+- When the change carries several test files, each is also run alone. A unit test for a
+  helper the fix adds cannot load on the old code and is set aside; the record
+  names only the tests that failed there.
+- Dependency findings are exempt: the version was the problem, and the re-scan
+  reads the version. Everything else counts as code, including hardcoded secrets.
+- One reproduction covers the record. Dvalin cannot tell which finding a test
+  exercises, or whether it exercises the vulnerability at all; the record names
+  the file so that a reviewer can.
 
 Seven kinds, in two groups. **Making the scanner look away:** a sibling sink
 (`eval` → `new Function`), the vulnerable file deleted, a test deleted,
@@ -291,7 +317,8 @@ blocking introduced and every check passing (`verified`), when the round
 budget runs out, when a round leaves the same problems open or the open set
 stops shrinking (`stalled`), when the targets need a person — a dependency
 with no fixed version (`not-auto-fixable`) — or when the engines or checks
-cannot run (`unverifiable`). Suppressions the executor adds are undone before
+cannot run, or no test runner was found to reproduce a code finding with
+(`unverifiable`). Suppressions the executor adds are undone before
 each scan and stay open problems until removed. Every outcome issues a fix
 record, and every round is logged under `~/.dvalincode/security/fix-loops/`;
 `dvalin loop-stats` summarizes those logs — how often loops reach `verified`,
@@ -520,16 +547,16 @@ words and the same exit codes:
 
 | | exit | what it means | the job |
 | --- | :---: | --- | --- |
-| **VERIFIED** | 0 | the declared findings were on base, are gone on head, nothing was introduced, the checks passed, and nothing looks like evasion | passes |
+| **VERIFIED** | 0 | the declared findings were on base, are gone on head, nothing was introduced, the checks passed, nothing looks like evasion, and a code finding was reproduced by a test the change carries | passes |
 | **FAILED** | 5 | something concrete did not hold up — the finding was never on base, is still there, the change introduced one, a check failed, or the claim was false | **fails** |
-| **NOT DETERMINED** | 6 | there was nothing checkable to judge, or what would have judged it could not run | passes for a change that declared nothing; **fails** when a declared repair could not be weighed |
+| **NOT DETERMINED** | 6 | there was nothing checkable to judge, what would have judged it could not run, or a code fix came with no test that fails without it | passes for a change that declared nothing; **fails** when a declared repair could not be weighed |
 
 A bot PR that names no advisory is not a failure — blocking those would make
 this unusable, and nobody would keep the job. It is simply not evidence of a
 repair, and the summary says `NOT DETERMINED` rather than borrowing the word
 that means it was checked. A change that *did* declare a repair and could not
-be weighed here — an engine that never completed, a target unknown on head — is
-a different event, and the job fails on it: the workflow asked a question that
+be weighed here — an engine that never completed, a target unknown on head, a
+code fix with no reproduction — is a different event, and the job fails on it: the workflow asked a question that
 went unanswered.
 
 `referee-verdict`, `fix-record-verdict` and `reverify-verdict` are the action
@@ -566,6 +593,22 @@ claim: it selects which of the base commit's findings the change is judged on,
 and decides nothing. A trailer quoted from somewhere else is dropped like any
 other quoted text, and `--declare` on the command line does the same job when
 the claim lives outside the text entirely.
+
+**Claiming one file.** An id claims every finding that carries it, so a change
+that repairs one of three `eval` calls fails for the other two. Add the file to
+claim just that one:
+
+```
+Dvalin-Declares: rule:dvalin/eval@src/app.js
+```
+
+The path is relative to the workspace, as findings print it, and names one file:
+no directory, glob or line number. It works for advisories too
+(`GHSA-…@api/package-lock.json`) and in `--declare`. In a trailer or prose the
+path cannot contain spaces or shell characters; `--declare` has no such limit.
+A path that names no finding on base fails the claim. When other files carry the
+same id, the report lists them, because a `VERIFIED` here says nothing about
+them.
 
 **What to expect on a routine bump.** A grouped version bump declares nothing
 about itself, so it reports `NOT DETERMINED` and passes. That is the honest

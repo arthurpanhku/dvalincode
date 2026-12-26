@@ -9,8 +9,9 @@ import {
   type DvalinScanSuiteResult,
 } from '../remediation/scannerSuite.js';
 import { UsageError } from '../core/exitCodes.js';
-import { buildFixRecord, type FixExecutor, type FixRecordEvasion, type VerifiedFixRecord } from './fixRecord.js';
+import { buildFixRecord, type FixExecutor, type FixRecordEvasion, type FixRecordReproduction, type VerifiedFixRecord } from './fixRecord.js';
 import {
+  classifyTarget,
   SECURITY_SCHEMA_VERSION,
   SECURITY_SEVERITIES,
   isSupportedSecuritySchemaVersion,
@@ -201,8 +202,10 @@ export async function verifySecurityWorkflow(input: {
   changes?: { files: string[]; diffHash: string };
   audit?: { runId: string; headHash: string };
   policyHash?: string;
-  /** Evasion evidence; supplying it (even empty) issues a v3 record. Omitted: v2. */
+  /** Evasion evidence. Omitted when there was no git history to look in. */
   evasion?: FixRecordEvasion[];
+  /** A test observed failing without the change and passing with it. */
+  reproduction?: FixRecordReproduction;
 }): Promise<SecurityWorkflow> {
   let workflow = input.workflow;
   if (workflow.state !== 'verifying') workflow = await transitionSecurityWorkflow(workflow, 'verifying');
@@ -238,7 +241,12 @@ export async function verifySecurityWorkflow(input: {
         .map(snapshotFinding)
         .filter(finding => !initialFingerprints.has(finding.fingerprint)),
     },
-    ...(input.evasion ? { evasion: input.evasion } : {}),
+    // Without history there is no base to reproduce against either. A code
+    // finding then gets a record that says so, not a v2 one that would verify.
+    ...(input.evasion || originalGate(workflow).blocking.some(finding => classifyTarget(finding) === 'code')
+      ? { evasion: input.evasion ?? null }
+      : {}),
+    ...(input.reproduction ? { reproduction: input.reproduction } : {}),
     ...(input.changes ? { changes: input.changes } : {}),
     checks,
     ...(input.audit ? { audit: input.audit } : {}),

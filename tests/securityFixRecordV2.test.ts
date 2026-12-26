@@ -261,13 +261,13 @@ describe('verification of v2 records', () => {
     expect(verifyFixRecord(withKind('dvalin-fix-record/v4', 'invented')).ok).toBe(false);
   });
 
-  it('fails a repair that only weakened the gate, under v4 as under v3', () => {
+  it('fails a repair that only weakened the gate, under the current version as under v3', () => {
     const record = buildFixRecord({
       ...input(),
       regression: { gate, introduced: [] },
       evasion: [{ kind: 'gate-weakened', path: '.github/workflows/ci.yml', detail: 'continue-on-error' }],
     });
-    expect(record.schema).toBe('dvalin-fix-record/v4');
+    expect(record.schema).toBe('dvalin-fix-record/v5');
     expect(record.verdict.verified).toBe(false);
     expect(record.outcome).toBe('evaded');
     expect(verifyFixRecord(record).ok).toBe(true);

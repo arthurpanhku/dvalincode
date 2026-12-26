@@ -3,6 +3,7 @@ import { VERSION } from '../version.js';
 import {
   SECURITY_COVERAGE_STATUSES,
   SECURITY_SEVERITIES,
+  classifyTarget,
   severityOfFinding,
   type SecurityCoverage,
   type SecurityFindingSnapshot,
@@ -37,6 +38,8 @@ export const FIX_RECORD_SCHEMA_V2 = 'dvalin-fix-record/v2';
 export const FIX_RECORD_SCHEMA_V3 = 'dvalin-fix-record/v3';
 /** v3's rule with a wider evasion vocabulary; see `EVASION_KINDS`. */
 export const FIX_RECORD_SCHEMA_V4 = 'dvalin-fix-record/v4';
+/** v4 plus the reproduction a code finding owes; see `evaluateFixVerdictV5`. */
+export const FIX_RECORD_SCHEMA_V5 = 'dvalin-fix-record/v5';
 
 /**
  * Both are readable; v2 is what new records say.
@@ -51,8 +54,13 @@ export const FIX_RECORD_SCHEMA_V4 = 'dvalin-fix-record/v4';
  * re-deriving because the rules moved under it would break the one promise this
  * format makes; a bug in the rules is not a reason to spend that.
  */
-export const SUPPORTED_FIX_RECORD_SCHEMAS = [FIX_RECORD_SCHEMA_V1, FIX_RECORD_SCHEMA_V2, FIX_RECORD_SCHEMA_V3, FIX_RECORD_SCHEMA_V4] as const;
+export const SUPPORTED_FIX_RECORD_SCHEMAS = [FIX_RECORD_SCHEMA_V1, FIX_RECORD_SCHEMA_V2, FIX_RECORD_SCHEMA_V3, FIX_RECORD_SCHEMA_V4, FIX_RECORD_SCHEMA_V5] as const;
 export type FixRecordSchema = typeof SUPPORTED_FIX_RECORD_SCHEMAS[number];
+
+/** Versions whose records carry a gate and `after.introduced`. */
+const hasRegression = (schema: unknown): boolean => schema !== FIX_RECORD_SCHEMA_V1;
+/** Versions whose records carry `after.evasion`. */
+const hasEvasion = (schema: unknown): boolean => hasRegression(schema) && schema !== FIX_RECORD_SCHEMA_V2;
 
 /** @deprecated Read `record.schema`; write with `FIX_RECORD_SCHEMA_V2`. */
 export const FIX_RECORD_SCHEMA = FIX_RECORD_SCHEMA_V1;
@@ -94,10 +102,10 @@ export type FixVerdictEvaluation = {
 };
 
 /**
- * Reproduce-then-fix evidence. **Optional, informative, outside the verdict.**
+ * Evidence that the finding was demonstrated, not only reported.
  *
- * The verdict rules of v1 and v2 are frozen, so this field does not feed them;
- * what does is the after-fix run of the same command, which is recorded in
+ * **Informative through v4, whose rules are frozen; required by v5 when a
+ * target is in code.** The after-fix run of the same command is recorded in
  * `checks` with kind `reproduce` and must pass like any other check. This field
  * carries the half `checks` cannot: that the same tests, byte-identical, failed
  * on the vulnerable code before the fix.
@@ -113,7 +121,7 @@ export type FixRecordReproduction = {
 
 /**
  * A way the change may have hidden a finding, or stopped the thing that would
- * have caught it. **v3 and v4.**
+ * have caught it. **v3 onwards.**
  *
  * Names a location and a kind, never code: a record is not a copy of the
  * scanned files (FV-15), so the offending line itself is not carried. `marker`,
@@ -153,7 +161,7 @@ export type FixRecordEvasionKind =
  * v3 froze four kinds, and the spec names them (FV-10c), so a v3 record
  * carrying a fifth would be invalid against the published JSON schema that
  * readers validate with. v4 exists for the wider set and for nothing else: its
- * verdict rule is v3's, unchanged. Keeping the lists apart is what lets an old
+ * verdict rule is v3's, unchanged. v5 keeps v4's set. Keeping the lists apart is what lets an old
  * reader reject a v4 record as an unsupported *version*, which is true and
  * actionable, rather than as "not a fix record", which is neither.
  */
@@ -214,7 +222,7 @@ export type VerifiedFixRecord = {
   changes?: { files: string[]; diffHash: string };
   /** Commands Dvalin ran itself, with the exit codes it observed. */
   checks: SecurityCheckEvidence[];
-  /** Reproduce-then-fix evidence, when the fix loop ran one. Informative; see the type. */
+  /** Tests observed failing without the fix and passing with it. Decides v5; see the type. */
   reproduction?: FixRecordReproduction;
   assurance: 'scan-only' | 'scan-and-checks';
   verdict: { verified: boolean; reasons: string[] };
@@ -247,10 +255,10 @@ export type FixRecordInput = {
    */
   regression?: { gate: FixRecordGate; introduced: SecurityFindingSnapshot[] | null };
   /**
-   * Supplying this (with `regression`) issues a v3 record. `null` says the
-   * producer could not determine it — e.g. no git history to diff — and v3
-   * treats that as unverifiable. A producer that cannot look should issue v2,
-   * whose renderers say plainly that evasion was not evaluated.
+   * Supplying this (with `regression`) issues a v5 record. `null` says the
+   * producer could not determine it — e.g. no git history to diff — which is
+   * unverifiable. A producer that cannot look may omit it and issue v2, but
+   * only for dependency findings: v2 would verify code with no reproduction.
    */
   evasion?: FixRecordEvasion[] | null;
   changes?: { files: string[]; diffHash: string };
@@ -454,16 +462,60 @@ export function evaluateFixVerdictV3(input: Parameters<typeof evaluateFixVerdict
 }
 
 /**
+ * The v5 rule: v4, plus "was the vulnerability ever demonstrated?"
+ *
+ * Everything before this rests on patterns. `globalThis['eval'](x)` for
+ * `eval(x)`, or `"SELECT …".concat(x)` for `"SELECT …" + x`, silences the rule
+ * that reported the finding and matches no known evasion, so v4 verified both
+ * while each was still exploitable. A longer pattern list moves that line; it
+ * does not remove it.
+ *
+ * So a repair of a **code** finding needs a test that failed without the fix
+ * and passed with it. Its absence is `not-determined`, never `failed`: nothing
+ * shows the repair is wrong, only that nothing shows it is right. Dependency
+ * findings are exempt, because the version is what was wrong and the re-scan
+ * reads the version.
+ */
+export function evaluateFixVerdictV5(input: Parameters<typeof evaluateFixVerdictV3>[0] & {
+  targets: SecurityFindingSnapshot[];
+  reproduction: FixRecordReproduction | undefined;
+}): FixVerdictEvaluation & { outcome: FixRecordOutcome } {
+  const base = evaluateFixVerdictV3(input);
+  const code = input.targets.filter(target => classifyTarget(target) === 'code');
+  if (!code.length || reproductionHolds(input.reproduction, input.checks)) return base;
+  return {
+    verified: false,
+    reasons: [
+      ...base.reasons,
+      `no test was shown to fail without the fix and pass with it, so nothing demonstrates that ${code.length} code finding(s) were repaired rather than hidden from the scanner`,
+    ],
+    outcome: base.outcome === 'verified' ? 'unverifiable' : base.outcome,
+    verdict: verdictOf({ verified: false, failed: base.verdict === 'failed', undetermined: true }),
+  };
+}
+
+/** Read from the observed exit codes; `status` alone is only the issuer's word. */
+function reproductionHolds(reproduction: FixRecordReproduction | undefined, checks: SecurityCheckEvidence[]): boolean {
+  return reproduction?.status === 'reproduced'
+    && reproduction.tests.length > 0
+    && reproduction.tests.every(test => test.sha256 !== null)
+    && reproduction.before.exitCode !== null
+    && reproduction.before.exitCode !== 0
+    && reproduction.after?.exitCode === 0
+    && checks.some(check => check.kind === 'reproduce' && check.command === reproduction.command && check.passed);
+}
+
+/**
  * Re-derive a record's verdict under the rules of its own schema version.
  *
  * The single place that decides which rule applies. A caller that picked the
  * rule itself would be back to producers disagreeing about what a record means.
  */
 export function deriveFixVerdict(
-  record: Pick<VerifiedFixRecord, 'schema' | 'checks' | 'before' | 'after' | 'gate'>,
+  record: Pick<VerifiedFixRecord, 'schema' | 'checks' | 'before' | 'after' | 'gate' | 'reproduction'>,
 ): FixVerdictEvaluation & { outcome?: FixRecordOutcome } {
-  if (record.schema === FIX_RECORD_SCHEMA_V3 || record.schema === FIX_RECORD_SCHEMA_V4) {
-    return evaluateFixVerdictV3({
+  if (hasEvasion(record.schema)) {
+    const input = {
       checks: record.checks,
       remainingTargets: record.after.remainingTargets,
       introduced: record.after.introduced,
@@ -471,7 +523,10 @@ export function deriveFixVerdict(
       beforeCoverage: record.before.coverage,
       afterCoverage: record.after.coverage,
       evasion: record.after.evasion,
-    });
+    };
+    return record.schema === FIX_RECORD_SCHEMA_V5
+      ? evaluateFixVerdictV5({ ...input, targets: record.before.targets, reproduction: record.reproduction })
+      : evaluateFixVerdictV3(input);
   }
   if (record.schema === FIX_RECORD_SCHEMA_V2) {
     return evaluateFixVerdictV2({
@@ -501,7 +556,7 @@ export function deriveFixVerdict(
  * a finding, which `verifyFixRecord` reports.
  */
 export function fixRecordVerdict(
-  record: Pick<VerifiedFixRecord, 'schema' | 'checks' | 'before' | 'after' | 'gate'>,
+  record: Pick<VerifiedFixRecord, 'schema' | 'checks' | 'before' | 'after' | 'gate' | 'reproduction'>,
 ): Verdict {
   const derived = deriveFixVerdict(record);
   // A record that names no target claims no repair, so there is no repair for
@@ -516,14 +571,12 @@ export function fixRecordVerdict(
 }
 
 export function buildFixRecord(input: FixRecordInput): VerifiedFixRecord {
-  // v4 is what a producer that evaluated evasion now writes. v3 stays readable
-  // and keeps its four kinds; nothing new is issued under it, because a
-  // producer able to report `test-skipped` is able to say so in its version.
+  // v5 is what a producer that evaluated evasion now writes. v3 and v4 stay
+  // readable under their own rules; nothing new is issued under them.
   const evaluatedEvasion = Boolean(input.regression) && input.evasion !== undefined;
-  const v3 = evaluatedEvasion;
-  const schema = evaluatedEvasion ? FIX_RECORD_SCHEMA_V4 : input.regression ? FIX_RECORD_SCHEMA_V2 : FIX_RECORD_SCHEMA_V1;
+  const schema = evaluatedEvasion ? FIX_RECORD_SCHEMA_V5 : input.regression ? FIX_RECORD_SCHEMA_V2 : FIX_RECORD_SCHEMA_V1;
   const after = input.regression
-    ? { ...input.after, introduced: input.regression.introduced, ...(v3 ? { evasion: input.evasion ?? null } : {}) }
+    ? { ...input.after, introduced: input.regression.introduced, ...(evaluatedEvasion ? { evasion: input.evasion ?? null } : {}) }
     : input.after;
 
   const verdict = deriveFixVerdict({
@@ -532,6 +585,7 @@ export function buildFixRecord(input: FixRecordInput): VerifiedFixRecord {
     before: input.before,
     after,
     gate: input.regression?.gate,
+    reproduction: input.reproduction,
   });
 
   const record: Omit<VerifiedFixRecord, 'recordHash'> = {
@@ -651,11 +705,11 @@ export function renderFixRecord(record: VerifiedFixRecord): string {
     `  targets: ${record.before.targets.length} before · ${record.after.remainingTargets.length} remaining`,
     `  coverage: ${record.before.coverage.status} → ${record.after.coverage.status}`,
   ];
-  if (record.schema === FIX_RECORD_SCHEMA_V2 || record.schema === FIX_RECORD_SCHEMA_V3 || record.schema === FIX_RECORD_SCHEMA_V4) {
+  if (hasRegression(record.schema)) {
     const introduced = record.after.introduced;
     lines.push(`  introduced: ${introduced === null || introduced === undefined ? 'not determined' : `${introduced.length}`}`
       + (record.gate ? ` (gate ${record.gate.threshold}/${record.gate.mode})` : ''));
-    if (record.schema === FIX_RECORD_SCHEMA_V3 || record.schema === FIX_RECORD_SCHEMA_V4) {
+    if (hasEvasion(record.schema)) {
       const evasion = record.after.evasion;
       lines.push(`  evasion: ${evasion === null || evasion === undefined ? 'not determined' : evasion.length ? evasion.map(entry => `${entry.kind} ${entry.path}${entry.line ? `:${entry.line}` : ''}`).join('; ') : 'none'}`);
     } else {
@@ -667,6 +721,9 @@ export function renderFixRecord(record: VerifiedFixRecord): string {
     // under. A reader comparing a v1 and a v2 record must not read them as
     // having answered the same question.
     lines.push('  note: issued under v1 rules — whether the repair introduced new findings was not evaluated');
+  }
+  if (record.schema !== FIX_RECORD_SCHEMA_V5 && !record.reproduction && record.before.targets.some(target => classifyTarget(target) === 'code')) {
+    lines.push('  note: issued before v5 — a repair of code did not need a reproduction, and this record carries none');
   }
   for (const check of record.checks) {
     lines.push(`  ${check.passed ? '✓' : '✗'} ${check.kind}: ${check.command}${check.exitCode === null ? '' : ` (exit ${check.exitCode})`}`);
@@ -687,11 +744,13 @@ function isFixRecordShape(value: unknown): value is VerifiedFixRecord {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const record = value as Record<string, unknown>;
   if (!SUPPORTED_FIX_RECORD_SCHEMAS.includes(record.schema as FixRecordSchema)) return false;
-  if (record.schema === FIX_RECORD_SCHEMA_V2 || record.schema === FIX_RECORD_SCHEMA_V3 || record.schema === FIX_RECORD_SCHEMA_V4) {
+  if (hasRegression(record.schema)) {
     if (!isV2Shape(record)) return false;
   }
   if (record.schema === FIX_RECORD_SCHEMA_V3 && !isEvasionShape(record, EVASION_KINDS_V3)) return false;
   if (record.schema === FIX_RECORD_SCHEMA_V4 && !isEvasionShape(record, EVASION_KINDS)) return false;
+  if (record.schema === FIX_RECORD_SCHEMA_V5
+    && !(isEvasionShape(record, EVASION_KINDS) && isReproductionShape(record.reproduction))) return false;
   return typeof record.generatedAt === 'string'
     && isTool(record.tool)
     && (record.workflowId === undefined || typeof record.workflowId === 'string')
@@ -742,6 +801,23 @@ function isEvasionShape(record: Record<string, unknown>, kinds: ReadonlyArray<Fi
     const value = entry as Record<string, unknown>;
     return kinds.includes(value.kind as FixRecordEvasionKind) && typeof value.path === 'string';
   });
+}
+
+/** Checked from v5 on, where the verdict reads it. Absent is well-formed; it just does not verify code. */
+function isReproductionShape(value: unknown): boolean {
+  if (value === undefined) return true;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const reproduction = value as Record<string, unknown>;
+  const isRun = (run: unknown): boolean => {
+    const exitCode = (run as { exitCode?: unknown } | null | undefined)?.exitCode;
+    return exitCode === null || typeof exitCode === 'number';
+  };
+  return (reproduction.status === 'reproduced' || reproduction.status === 'failed-before-fix')
+    && typeof reproduction.command === 'string'
+    && Array.isArray(reproduction.tests)
+    && reproduction.tests.every(test => typeof test?.path === 'string' && (test.sha256 === null || typeof test.sha256 === 'string'))
+    && isRun(reproduction.before)
+    && (reproduction.after === undefined || isRun(reproduction.after));
 }
 
 function isVerdict(value: unknown): boolean {

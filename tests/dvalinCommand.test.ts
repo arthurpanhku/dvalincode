@@ -22,6 +22,7 @@ import {
 import { renderSecurityGate } from '../src/security/render.js';
 import { renderSecuritySuiteToolOutput } from '../src/tools/runSecuritySuite.js';
 import { renderSecurityExecution, type ExecutedSecurityScan } from '../src/commands/security.js';
+import { REPRODUCE_CHECK, REPRODUCTION } from './reproFixture.js';
 
 const result: DvalinScanSuiteResult = {
   id: 'scan-test', source: 'Dvalin Security Suite', startedAt: '2026-01-01T00:00:00Z', completedAt: '2026-01-01T00:00:01Z',
@@ -238,7 +239,7 @@ describe('the record a --fix --verify run issues', () => {
   };
   const passing = [{ kind: 'test', command: 'npm test', exitCode: 0, passed: true }];
 
-  const build = (after: DvalinScanSuiteResult) => buildRunFixRecord({
+  const build = (after: DvalinScanSuiteResult, extra: Partial<Parameters<typeof buildRunFixRecord>[0]> = {}) => buildRunFixRecord({
     root: '/tmp/project',
     executor: 'codex',
     before: scan('before', [evalFinding]),
@@ -246,9 +247,11 @@ describe('the record a --fix --verify run issues', () => {
     targets: [evalFinding],
     baseline: [evalFinding],
     checks: passing,
+    ...extra,
   });
+  const reproduced = { evasion: [], reproduction: REPRODUCTION, checks: [...passing, REPRODUCE_CHECK] };
 
-  it('issues v4 when the guarded scan supplied evasion, and refuses an evasive repair', () => {
+  it('issues v5 when the guarded scan supplied evasion, and refuses an evasive repair', () => {
     const record = buildRunFixRecord({
       root: '/tmp/project',
       executor: 'codex',
@@ -259,7 +262,7 @@ describe('the record a --fix --verify run issues', () => {
       checks: passing,
       evasion: [{ kind: 'equivalent-sink', path: 'src/app.ts', line: 4, family: 'code-execution' }],
     });
-    expect(record.schema).toBe('dvalin-fix-record/v4');
+    expect(record.schema).toBe('dvalin-fix-record/v5');
     expect(record).toMatchObject({ outcome: 'evaded', verdict: { verified: false } });
   });
 
@@ -274,16 +277,24 @@ describe('the record a --fix --verify run issues', () => {
     expect(record.outcome).toBe('regressed');
   });
 
-  it('verifies a clean repair, and says what it looked for', () => {
-    const record = build(scan('after', []));
+  it('verifies a clean, reproduced repair, and says what it looked for', () => {
+    const record = build(scan('after', []), reproduced);
     expect(record.verdict.verified).toBe(true);
     expect(record.outcome).toBe('verified');
     expect(record.after.introduced).toEqual([]);
   });
 
+  it('does not verify a clean repair of code that nothing reproduced', () => {
+    for (const extra of [{ evasion: [] }, {}]) {
+      const record = build(scan('after', []), extra);
+      expect(record.schema).toBe('dvalin-fix-record/v5');
+      expect(record.outcome).toBe('unverifiable');
+    }
+  });
+
   it('carries the rule it was judged under so a third party can re-derive it', () => {
     const record = build(scan('after', []));
-    expect(record.schema).toBe('dvalin-fix-record/v2');
+    expect(record.schema).toBe('dvalin-fix-record/v5');
     expect(record.gate).toEqual({ threshold: 'high', mode: 'new' });
   });
 });

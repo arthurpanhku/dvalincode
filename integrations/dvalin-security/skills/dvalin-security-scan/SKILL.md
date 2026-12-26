@@ -26,8 +26,10 @@ directory. If the MCP server is absent, use the local CLI fallback below.
    workflow ID. Do not create a workflow merely to report scan results.
 4. Call `dvalin_get_finding` with that workflow ID and the finding fingerprint,
    then inspect the surrounding source and data flow.
-5. Make the smallest behavior-preserving change and add a focused regression
-   test.
+5. Make the smallest behavior-preserving change. For a code finding, add a
+   regression test that attacks the vulnerable entry point: it must fail on the
+   unfixed code and pass on yours. Dvalin runs it on both, and without it the
+   verdict is `not-determined`.
 6. Call `dvalin_verify_findings` with the workflow ID. This re-scans
    and runs the repository's configured checks before issuing a Verified Fix
    Record.
@@ -37,8 +39,9 @@ directory. If the MCP server is absent, use the local CLI fallback below.
      outcomes, and the fix-record hash.
    - `failed` — something concrete did not hold up. Fix what the reasons name
      and verify again. Do not report the repair as complete.
-   - `not-determined` — nothing was established either way, usually because no
-     check could run or the scan did not cover the question. Tell the user
+   - `not-determined` — nothing was established either way, usually because a
+     code fix came with no test that fails without it, no check could run, or
+     the scan did not cover the question. Tell the user
      which evidence is missing. Never present this as a clean result, and
      never restate it as "no problems found".
 
