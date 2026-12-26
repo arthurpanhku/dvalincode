@@ -14,7 +14,8 @@ import type { SecurityCheckEvidence } from '../security/workflow.js';
  * verification gate are observed, not reported — which is what lets the choice
  * of remediation executor be a question of cost and quality rather than trust.
  */
-const DEFAULT_KINDS: CheckKind[] = ['test', 'typecheck', 'build'];
+/** Exported so a caller resolving the same commands cannot drift from this list. */
+export const DEFAULT_KINDS: CheckKind[] = ['test', 'typecheck', 'build'];
 
 export type VerificationRun = {
   evidence: SecurityCheckEvidence[];

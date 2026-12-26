@@ -157,6 +157,33 @@ readers are told evasion was not evaluated, rather than v3 with `null`.
 > surfaces and not others gives one repair two verdicts; v3 makes it part of
 > the record so every surface reaches the same one.
 
+**FV-10d.** *(v4)* v4 applies FV-10c's rule unchanged and widens the kinds
+`after.evasion` may name by three: `test-skipped` (a test the change stopped
+running without deleting it), `check-weakened` (the change edited the
+definition of a command the verifying run used as a check), and `gate-weakened`
+(the change relaxed what happens when the security check fails —
+`continue-on-error`, `ignored-exit-status`, `threshold-none`, `step-removed`).
+A producer that evaluated evasion MUST issue v4 rather than v3. A v3 record
+MUST NOT name a kind outside FV-10c's four, and a reader that does not know v4
+MUST reject such a record as an unsupported schema version rather than as
+malformed.
+
+> *Rationale.* FV-10c covers making the scanner look away. These cover making
+> the thing that would have failed the change stop failing it, which reaches the
+> same place by a different road: a skipped test runs no assertions, a check
+> rewritten to `exit 0` passes everything, and a step with
+> `continue-on-error: true` blocks nothing. The commands and the gate come from
+> the base commit (§4a), so none of this changes the verdict being reached now
+> — it changes every verdict after it, which is exactly what the change is
+> asking to land.
+>
+> The version exists for the vocabulary and nothing else. The kinds are
+> normative in FV-10c and in the published JSON schema that readers validate
+> with, so a v3 record carrying a fifth kind would be invalid against the
+> contract its own version promises. Bumping instead lets an older reader say
+> "unsupported version", which is true and tells the reader what to do, rather
+> than "not a fix record", which is neither.
+
 **FV-10b.** *(v2)* The record MUST carry the **complete** set of introduced
 findings, not a set pre-filtered by severity, together with the threshold used
 to decide which of them blocked. A reader applying a stricter threshold MUST be

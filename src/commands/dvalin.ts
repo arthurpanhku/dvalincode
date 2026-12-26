@@ -443,6 +443,8 @@ async function runAutomatedRemediation(input: {
     scanners: input.scanners,
     timeoutMs: input.timeoutMs,
     targets: input.findings.map(snapshotFinding),
+    // The checks already ran above, so their commands are known exactly.
+    checks: verification.evidence.map(check => check.command),
   });
   const after = guarded.result;
   for (const change of guarded.suppressions) console.log(`  ! ${describeSuppressionChange(change)} — undone for this scan`);

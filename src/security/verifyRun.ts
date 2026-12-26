@@ -6,6 +6,8 @@ import { runDvalinScanSuite, type DvalinScanSuiteResult } from '../remediation/s
 import { deriveCoverage } from './contracts.js';
 import { saveFixRecord } from './fixRecordStore.js';
 import { guardedScan } from './guardedScan.js';
+import { pickProjectCheck, type CheckKind } from '../tools/runCheck.js';
+import { DEFAULT_KINDS } from '../remediation/verify.js';
 import type { DvalinSecurityConfig } from './config.js';
 import type { FixExecutor } from './fixRecord.js';
 import {
@@ -66,6 +68,13 @@ export async function runWorkflowVerification(input: {
       scanners: workflow.scanners,
       timeoutMs: input.timeoutMs,
       targets: originalGate(workflow).blocking,
+      // Resolved rather than taken from the run below, because the scan has to
+      // happen before the checks do: the checks are the reviewed change's own
+      // commands, and whatever they leave behind — build output, a coverage
+      // report — would otherwise be scanned as though the repair had added it.
+      // Picking a check is a filesystem probe with no side effects, so asking
+      // twice costs nothing and keeps that order.
+      checks: await resolveCheckCommands(workflow.root, input.checks, input.verifyCommands),
       runScan: input.runScan,
     });
     result = guarded.result;
@@ -100,4 +109,25 @@ export async function runWorkflowVerification(input: {
   });
   if (updated.verification?.record) saveFixRecord(updated.verification.record);
   return updated;
+}
+
+/**
+ * The commands the checks of this run resolve to, without running any of them.
+ *
+ * Only used to notice that the change rewrote one of them; a command that
+ * cannot be resolved here is simply not watched, which is the same silence
+ * `detectEvasion` keeps when it is given no checks at all.
+ */
+async function resolveCheckCommands(
+  root: string,
+  kinds: readonly CheckKind[] | undefined,
+  commands: readonly string[] | undefined,
+): Promise<string[]> {
+  if (commands?.length) return [...commands];
+  const out: string[] = [];
+  for (const kind of kinds ?? DEFAULT_KINDS) {
+    const picked = await pickProjectCheck(root, kind, []);
+    if (picked) out.push([picked.command, ...picked.args].join(' '));
+  }
+  return out;
 }

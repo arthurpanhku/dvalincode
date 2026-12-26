@@ -563,7 +563,10 @@ async function observe(
       checkRun.evidence.push({ kind: 'reproduce', command: repro.command, exitCode: run.exitCode, passed: classifyReproExit(repro.runner, run.exitCode, run.tail) === 'passed' });
       checkRun.outputTails.push(run.tail);
     }
-    evasion = await detectEvasion(input.cwd, input.baseCommit, targets, { exempt: repro?.tests.map(test => test.path) });
+    evasion = await detectEvasion(input.cwd, input.baseCommit, targets, {
+      exempt: repro?.tests.map(test => test.path),
+      checks: checkRun.evidence.map(check => check.command),
+    });
     hasChanges = Boolean((await git(input.cwd, ['status', '--porcelain'])).trim())
       || Boolean((await git(input.cwd, ['diff', '--name-only', input.baseCommit]).catch(() => '')).trim());
   }
