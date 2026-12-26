@@ -116,5 +116,5 @@ curl -fsSL https://raw.githubusercontent.com/arthurpanhku/dvalincode/main/script
 dvalincode trust
 ```
 
-*Read the full [threat model](/THREAT-MODEL) · [Evidence Pack](/EVIDENCE-PACK) ·
+*Read the full [threat model](/THREAT-MODEL) ·
 [GitHub](https://github.com/arthurpanhku/dvalincode).*

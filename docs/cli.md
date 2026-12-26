@@ -2,12 +2,9 @@
 
 **English** · [中文](zh/cli.md)
 
-The CLI is DvalinCode for terminals and automation: an interactive terminal
-agent, the Dvalin security scanner, headless runs for CI and schedulers, and an
-MCP server for the coding agents you already use. It runs on macOS, Linux and
-Windows. The [desktop app](gui.md) is the other product: the same engine, in a
-window. What both share is on two pages: [the built-in agent](agent.md) —
-modes, tools, providers, the architecture and the FAQ — and
+Dvalin judges whether a security fix is real: the referee, the scanner that
+feeds it, CI gates, and an MCP server for the coding agents you already use. It
+runs on macOS, Linux and Windows. What bounds it is on one page:
 [trust and governance](trust.md).
 
 ## 🚀 Install
@@ -30,8 +27,7 @@ curl -fsSL https://raw.githubusercontent.com/arthurpanhku/dvalincode/main/script
 ```
 
 Detects your OS + arch, downloads the right binary, installs to `~/.dvalincode/`,
-and adds it to your `PATH`. It installs the CLI only; the desktop app
-[installs separately](gui.md).
+and adds it to your `PATH`.
 
 After installing the CLI, reload your shell:
 
@@ -80,7 +76,9 @@ dvalincode evidence verify dvalincode-v0.14.0-evidence.json   # offline, reads o
 ```
 
 The pack's checksum is inside `SHA256SUMS.txt`, which is the subject of the
-release's build-provenance attestation. [How it is produced →](./RELEASE-EVIDENCE.md)
+release's build-provenance attestation, published through Sigstore by
+`actions/attest-build-provenance`. Verify it with
+`gh attestation verify <file> --repo arthurpanhku/dvalincode`.
 
 > **macOS Gatekeeper:** binaries are unsigned. On first run, either clear the quarantine flag with `xattr -dr com.apple.quarantine ~/.dvalincode`, or right-click the binary in Finder → Open → confirm.
 
@@ -861,15 +859,11 @@ either move on their own or stop moving in public.
 
 ![A Codex session calling the Dvalin MCP server](./screenshots/11-codex-session.png)
 
-**VS Code** — the same scanner contract, as squiggles and a status bar:
-
-![A Dvalin finding and its coverage status inside VS Code](./screenshots/09-vscode-dvalin-integration.png)
-
 ---
 
 ## 🤖 Headless runs
 
-Headless `run` and `mcp-serve` keep the same policy and audit chokepoint as
+`mcp-serve` keeps the same policy and audit chokepoint as
 the interactive clients. See the [unattended recipes](./RECIPES-UNATTENDED.md)
 for cron, CI, and external-agent examples.
 
@@ -884,7 +878,7 @@ jq -e '.verification.coverageStatus == "complete"' run.json || exit 1
 ```
 
 That is the same rule the pull-request comment applies, on the surface with no
-human watching. [Harness mode →](./HARNESS-MODE.md)
+human watching.
 
 ---
 

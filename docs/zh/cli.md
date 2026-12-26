@@ -2,10 +2,9 @@
 
 [English](../cli.md) · **中文**
 
-CLI 是面向终端与自动化的 DvalinCode：交互式终端 Agent、Dvalin 安全扫描器、供 CI
-和定时任务使用的无头运行，以及给你已经在用的编码 Agent 调用的 MCP 服务。它支持
-macOS、Linux 和 Windows。[桌面应用](gui.md)是另一个产品：同一个引擎，放在窗口里。
-两者共享的内容分在两页：[内置 Agent](agent.md)（模式、工具、Provider、架构、常见问题）和[信任与治理](trust.md)。
+Dvalin 判定一个安全修复是不是真的：裁判本身、给它供料的扫描器、CI 门禁，以及给你已经
+在用的编码 Agent 调用的 MCP 服务。它支持 macOS、Linux 和 Windows。约束它的内容在
+一页里：[信任与治理](trust.md)。
 
 ## 🚀 安装
 
@@ -26,7 +25,7 @@ curl -fsSL https://raw.githubusercontent.com/arthurpanhku/dvalincode/main/script
 ```
 
 自动检测系统和架构、下载对应二进制、安装到 `~/.dvalincode/`、添加到 `PATH`。它只装
-CLI；桌面应用[单独安装](gui.md)。
+CLI。
 
 装好 CLI 后，重新加载 shell：
 
@@ -70,7 +69,8 @@ dvalincode evidence verify dvalincode-v0.14.0-evidence.json   # 离线，只读�
 ```
 
 该文件的校验和写在 `SHA256SUMS.txt` 里，而 `SHA256SUMS.txt` 正是 release 构建溯源签名（build provenance
-attestation）的签署对象。[生成方式 →](../RELEASE-EVIDENCE.md)
+attestation）的签署对象，该签名由 `actions/attest-build-provenance` 通过 Sigstore 发布。
+可用 `gh attestation verify <文件> --repo arthurpanhku/dvalincode` 验证。
 
 > **macOS Gatekeeper：** 二进制未签名。首次运行可执行 `xattr -dr com.apple.quarantine ~/.dvalincode`，或在 Finder 中右键 → 打开一次。
 
@@ -648,10 +648,6 @@ Dvalin 在这四处背后是同一个 MCP server、同一次确定性扫描 —�
 
 ![Codex 会话调用 Dvalin MCP server](../screenshots/11-codex-session.png)
 
-**VS Code** —— 同一套扫描器契约，变成波浪线和状态栏：
-
-![VS Code 里的 Dvalin finding 与覆盖度状态](../screenshots/09-vscode-dvalin-integration.png)
-
 ---
 
 ## 🤖 无头运行
@@ -669,7 +665,7 @@ jq -e '.verification.coverageStatus == "complete"' run.json || exit 1
 ```
 
 这和 PR 评论用的是同一条规则，只是用在没有人盯着的那个界面上。
-[Harness 模式 →](../HARNESS-MODE.md)
+
 
 ---
 

@@ -1,6 +1,12 @@
 # Integrations
 
-Ways to reach DvalinCode from something other than its own CLI.
+Ways to reach Dvalin from something other than its own CLI.
+
+Dvalin judges fixes; it does not write them. Every path here exists so the
+thing that *does* write them — your agent, your scanner, your CI — can hand the
+work over and get a verdict back. **Integrations are welcome:** if the tool you
+want to connect is not here, open an issue. This is the part of the project most
+improved by someone else's use case.
 
 | Path | What it is |
 |---|---|
@@ -9,15 +15,23 @@ Ways to reach DvalinCode from something other than its own CLI.
 | [`claude-code/`](claude-code/) | A Claude Code skill that runs a Dvalin scan and reads the result. |
 | [`agents/`](agents/) | Portable security-gate instructions for coding agents. |
 | [`mcp/`](mcp/) | Editors and MCP: `dvalincode mcp-install codex\|cursor\|vscode\|claude-code\|gemini\|opencode`, `dvalincode agents` to find and connect them all, CC Switch, and why the formats differ. |
-| [`../editors/vscode/`](../editors/vscode/) | The VS Code extension — findings in the Problems panel. |
-| [`../action.yml`](../action.yml) | The GitHub Action — findings on the pull request diff. |
-| `dvalincode mcp-serve` | The MCP server, for any agent that speaks MCP. See the [CLI guide](../docs/cli.md). |
+| [`../action.yml`](../action.yml) | The GitHub Action — a verdict on the pull request diff, and it can re-execute the verification itself. |
+| [`../.pre-commit-hooks.yaml`](../.pre-commit-hooks.yaml) | A hook for the `pre-commit` framework. |
+| `dvalin mcp-serve` | The MCP server, for any agent that speaks MCP. See the [CLI guide](../docs/cli.md). |
+| `dvalin init --ci github\|gitlab` | Writes a CI gate for either provider. |
+| SARIF 2.1 | `dvalin import <report>` reads any scanner's SARIF; `dvalin scan --sarif` writes it for GitHub code scanning. |
+| [FVP-1](../docs/spec/FIX-VERIFICATION.md) | The record format, with a [JSON Schema](../docs/spec/fix-record.schema.json). Re-derivable offline by a reader that has never run Dvalin. |
 
-## Two different things called "skills"
+## Scanner engines
 
-- **DvalinCode skills** are DvalinCode's own portable instruction bundles, a
-  JSON format stored under `~/.dvalincode/skills`. See [docs/SKILLS.md](../docs/SKILLS.md).
-- **Claude Code skills** are Anthropic's `SKILL.md` directory format, loaded by
-  Claude Code. That is what lives in `claude-code/skills/`.
+Findings can come from the built-in rules or from engines you already run:
+Semgrep, CodeQL, Trivy, OSV-Scanner, Snyk Code and Snyk OSS. Dvalin runs them,
+reads their results, and re-runs them itself when it verifies — it never takes
+a scanner's word for the second scan, because that is the scan the verdict
+rests on.
 
-They are unrelated formats that happen to share a word.
+## "Skills" here means Claude Code's `SKILL.md`
+
+Dvalin had an instruction-bundle format of its own until 0.30.0; it went with
+the built-in agent. What lives in `claude-code/skills/` is Anthropic's
+`SKILL.md` directory format, loaded by Claude Code.

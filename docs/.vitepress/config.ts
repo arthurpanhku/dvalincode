@@ -40,7 +40,7 @@ export default defineConfig({
           'Your coding agent says it fixed the vulnerability. Dvalin checks with the scanners your CI already runs and your own tests, then issues a record anyone can re-check offline.',
       },
     ],
-    ['meta', { property: 'og:image', content: `${HOSTNAME}/hero.png` }],
+    ['meta', { property: 'og:image', content: `${HOSTNAME}/dvalin-verdicts.png` }],
     ['meta', { property: 'og:url', content: HOSTNAME }],
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
     // GoatCounter — cookie-less, GDPR-exempt visit counting. count.js ignores

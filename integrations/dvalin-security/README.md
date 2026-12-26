@@ -91,5 +91,3 @@ Verified from this source tree on macOS on 2026-09-03:
 The packaged extension was also installed into a clean VS Code 1.134.0 profile.
 The real editor result below shows the shared fixture finding and partial
 coverage status from the same local scanner contract.
-
-![Dvalin finding and coverage inside VS Code](../../docs/screenshots/09-vscode-dvalin-integration.png)

@@ -11,7 +11,7 @@ provider that the egress guard did not allow. A repo policy can only ever
 
 If you are the person who has to approve this class of tool, start at the
 [Approvability Plan](APPROVABILITY-PLAN.md) and the
-[Evidence Pack](EVIDENCE-PACK.md) that every release ships of itself.
+[release provenance](https://github.com/arthurpanhku/dvalincode/attestations) that every release ships of itself.
 
 ## Controllable, transparent, auditable
 
@@ -65,7 +65,7 @@ enterprise review:
   model/provider behavior, prompts, permissions, tools, audit logs, or release
   security. [Template →](governance/AI-CHANGE-IMPACT-ASSESSMENT.md)
 - **Release evidence** — every release ships an Evidence Pack the binary
-  produced of itself. [Release evidence →](RELEASE-EVIDENCE.md)
+  produced of itself. [Release attestations →](https://github.com/arthurpanhku/dvalincode/attestations)
 - **Regulated-use posture** — local-first data handling, policy-controlled
   autonomy, minimized audit records, and release supply-chain evidence for
   finance, healthcare, security-sensitive SaaS, and internal enterprise use.
