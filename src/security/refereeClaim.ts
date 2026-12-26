@@ -1,3 +1,4 @@
+import path from 'node:path';
 import type { FixExecutor } from './fixRecord.js';
 import type { SecurityFindingSnapshot } from './contracts.js';
 
@@ -409,4 +410,15 @@ export function selectDeclaredTargets(
     }))
     .filter(({ paths }) => paths.length > 0);
   return { targets: [...targets.values()], matched, unmatched, elsewhere };
+}
+
+/**
+ * How a report names the file a claim was read from: as the caller wrote it, or
+ * by file name alone when that is an absolute path, since a runner's temporary
+ * directory means nothing to whoever reads the comment. The mode is part of it,
+ * because the same file read the other way is a different claim.
+ */
+export function claimOrigin(claimsFrom: string, trailersOnly = false): string {
+  const name = path.isAbsolute(claimsFrom) ? path.basename(claimsFrom) : claimsFrom;
+  return trailersOnly ? `${name} (${DECLARATION_TRAILER} trailers only)` : name;
 }
