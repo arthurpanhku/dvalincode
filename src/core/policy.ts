@@ -3,20 +3,18 @@ import os from 'node:os';
 import path from 'node:path';
 import { z } from 'zod';
 import { sha256, canonicalJSON } from '../audit/hash.js';
+import { EXIT } from './exitCodes.js';
 
 /**
- * Org policy — the "可控 / controllable" pillar (see docs/APPROVABILITY-PLAN.md, Epic A1).
+ * Org policy: what an organization, not the developer, lets Dvalin do.
  *
- * A company, not the developer, bounds the agent's blast radius. Policy is discovered
- * from two layers and resolved by **narrowing (intersection)**: a repo-committed policy
- * can only ever make the machine-level policy *stricter*, never wider. This is the
- * keystone everyone else reads — `dvalincode trust` reports the resolved policy, the
- * Approval Pack snapshots it, and the tool layer enforces it.
+ * It bounds the commands Dvalin runs and whether they reach the network. Layers
+ * are resolved by **narrowing (intersection)**: a repo-committed policy can only
+ * make the machine-level one stricter, never wider.
  *
- * Threat model: the agent runs on the developer's own machine, so policy is
- * default-enforced and tamper-*evident* (its hash is recorded in the audit log at
- * run_start), not tamper-*proof* against a hostile local admin. Hard enforcement is the
- * job of the future server-mediated mode (A5).
+ * Dvalin runs on the developer's own machine, so policy is enforced by default
+ * and tamper-*evident* (its hash is recorded in the audit log at run_start), not
+ * tamper-*proof* against a hostile local admin.
  */
 
 export const networkLevels = ['off', 'on'] as const;
@@ -362,14 +360,44 @@ function readSource(layer: PolicySource['layer'], file: string): { source: Polic
     const parsed = orgPolicySchema.parse(JSON.parse(raw));
     return { source: { layer, path: file, present: true, hash }, parsed };
   } catch (err) {
-    // Report failures alongside the resolved layers so strict callers can reject the run.
+    // Returned rather than thrown so `loadPolicy` can name every bad layer at once.
     return { source: { layer, path: file, present: true, hash, error: errMsg(err) } };
+  }
+}
+
+/** Keys an older schema accepted. Nothing enforced them, so they were removed; see docs/POLICY-REFERENCE.md. */
+const REMOVED_POLICY_KEYS = new Set([
+  'modes', 'providers', 'models', 'paths', 'tools', 'mcp',
+  'maxToolCalls', 'maxTokens', 'maxCostUsd', 'unattended',
+]);
+
+/**
+ * A policy file exists and cannot be applied, so nothing may run under it.
+ *
+ * Falling back to the other layers would lift every limit the file sets, valid
+ * ones included, and only its author would know. The run is refused instead.
+ */
+export class PolicyLoadError extends Error {
+  readonly exitCode = EXIT.policyViolation;
+  readonly sources: PolicySource[];
+  constructor(sources: PolicySource[]) {
+    super([
+      'Refusing to run: an org policy file cannot be applied.',
+      ...sources.map(source => `  ${source.layer} policy ${source.path}\n    ${source.error}`),
+      'Fix or remove the file, then run again. See docs/POLICY-REFERENCE.md.',
+    ].join('\n'));
+    this.name = 'PolicyLoadError';
+    this.sources = sources;
   }
 }
 
 /**
  * Discover and resolve the effective policy for a workspace.
  * Reads the machine layer then the repo layer; narrows them together.
+ *
+ * An absent file sets no limits. A file that exists and cannot be read, parsed
+ * or validated throws `PolicyLoadError`: this is the one place every scan and
+ * check gets its policy from, so no caller has to remember to look.
  */
 export function loadPolicy(cwd: string = process.cwd()): LoadedPolicy {
   const results = [
@@ -378,6 +406,8 @@ export function loadPolicy(cwd: string = process.cwd()): LoadedPolicy {
   ];
   const runtime = runtimePolicyPath();
   if (runtime) results.push(readSource('runtime', runtime));
+  const unusable = results.map(r => r.source).filter(source => source.error !== undefined);
+  if (unusable.length) throw new PolicyLoadError(unusable);
   const inputs = results.flatMap(r => (r.parsed ? [r.parsed] : []));
   const policy = resolvePolicy(inputs);
   return {
@@ -391,7 +421,8 @@ export function loadPolicy(cwd: string = process.cwd()): LoadedPolicy {
 export function formatZodIssues(err: z.ZodError): string[] {
   return err.issues.map(i => {
     const field = i.path.length ? i.path.join('.') : '(root)';
-    return `${field}: ${i.message}`;
+    const hint = policyIssueHint(i);
+    return `${field}: ${i.message}${hint ? ` — ${hint}` : ''}`;
   });
 }
 
@@ -445,7 +476,7 @@ export type PolicyCheckSuccess = {
   policy: ResolvedPolicy;
   hash: string;
   sources: PolicySource[];
-  /** Set when the machine layer exists but could not be applied (mirrors runtime). */
+  /** Set when the machine layer exists but could not be applied. A run would refuse it. */
   machineWarning?: string;
 };
 
@@ -487,6 +518,16 @@ export function resolveCheckedPolicy(
     sources,
     machineWarning: machine.source.error,
   };
+}
+
+/** What to do about a key or value that an older version accepted. */
+function policyIssueHint(issue: z.core.$ZodIssue): string | undefined {
+  if (issue.code === 'unrecognized_keys' && issue.path.length === 0) {
+    const removed = issue.keys.filter(key => REMOVED_POLICY_KEYS.has(key));
+    if (removed.length) return `no longer supported, because nothing enforced it; delete ${removed.join(', ')}`;
+  }
+  if (issue.path.join('.') === 'network') return 'if this was `endpoint-only`, use "off": for the processes Dvalin starts they were the same';
+  return undefined;
 }
 
 function errMsg(err: unknown): string {

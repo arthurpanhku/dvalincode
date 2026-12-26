@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
   loadPolicy,
+  PolicyLoadError,
   resolvePolicy,
   permissivePolicy,
   checkEgress,
@@ -204,16 +205,55 @@ describe('loadPolicy (from disk)', () => {
     });
   });
 
-  it('fail-safe: a malformed policy is skipped (not treated as allow-all) and flagged', () => {
+  /** The error `loadPolicy` throws, or a failed test if it returns a policy. */
+  function refusal(cwd: string): PolicyLoadError {
+    try {
+      loadPolicy(cwd);
+    } catch (error) {
+      expect(error).toBeInstanceOf(PolicyLoadError);
+      return error as PolicyLoadError;
+    }
+    throw new Error('loadPolicy returned a policy; it should have refused');
+  }
+
+  it('refuses a repo policy that is not JSON, instead of running without it', () => {
     const repoDir = tempDir();
     writeFileSync(path.join(repoDir, 'dvalin.policy.json'), '{ not valid json');
     process.env.DVALINCODE_POLICY_FILE = path.join(tempDir(), 'absent.json');
 
-    const loaded = loadPolicy(repoDir);
-    const repoSource = loaded.sources.find(s => s.layer === 'repo');
-    expect(repoSource?.error).toBeTruthy();
-    // Skipped source means we fall back to permissive, but the error is surfaced.
-    expect(loaded.policy).toEqual(permissivePolicy());
+    const error = refusal(repoDir);
+    expect(error.exitCode).toBe(3);
+    expect(error.message).toContain(path.join(repoDir, 'dvalin.policy.json'));
+  });
+
+  it('refuses a policy naming a removed key, so its valid limits are never dropped', () => {
+    // The regression: `paths` stopped being a known key, the whole file was
+    // skipped, and `network: off` silently became `on`.
+    const repoDir = tempDir();
+    writeFileSync(path.join(repoDir, 'dvalin.policy.json'), JSON.stringify({ network: 'off', paths: { deny: ['secrets/**'] } }));
+    process.env.DVALINCODE_POLICY_FILE = path.join(tempDir(), 'absent.json');
+
+    expect(refusal(repoDir).message).toMatch(/"paths".*nothing enforced it; delete paths/);
+  });
+
+  it('says what to write in place of endpoint-only', () => {
+    const repoDir = tempDir();
+    writeFileSync(path.join(repoDir, 'dvalin.policy.json'), JSON.stringify({ network: 'endpoint-only' }));
+    process.env.DVALINCODE_POLICY_FILE = path.join(tempDir(), 'absent.json');
+
+    expect(refusal(repoDir).message).toMatch(/network: .*endpoint-only.*use "off"/);
+  });
+
+  it('names every unusable layer at once, whichever they are', () => {
+    const repoDir = tempDir();
+    writeFileSync(path.join(repoDir, 'dvalin.policy.json'), JSON.stringify({ network: 'off' }));
+    // A directory cannot be read as a file; that is unusable, not absent.
+    process.env.DVALINCODE_POLICY_FILE = tempDir();
+    const runtimeFile = path.join(tempDir(), 'runtime.json');
+    writeFileSync(runtimeFile, '[]');
+    process.env.DVALINCODE_RUNTIME_POLICY_FILE = runtimeFile;
+
+    expect(refusal(repoDir).sources.map(source => source.layer)).toEqual(['machine', 'runtime']);
   });
 });
 

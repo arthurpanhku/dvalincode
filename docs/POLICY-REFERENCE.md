@@ -12,9 +12,9 @@ names in `policyHash`.
 > `maxTokens`, `maxCostUsd` and `unattended` — controls over a built-in agent
 > that no longer exists. They were removed rather than left accepted and inert,
 > because a policy key that validates and enforces nothing is worse than no key
-> at all: it tells an operator a control is on. A policy naming any of them now
-> **fails to load** and says which key is unknown. There is no agent to bound;
-> what is left is the two things Dvalin actually does to your machine.
+> at all: it tells an operator a control is on. Dvalin now **refuses to run** under
+> a policy that names any of them, and says which key to delete. There is no agent
+> to bound; what is left is the two things Dvalin actually does to your machine.
 
 ---
 
@@ -38,8 +38,27 @@ wider. Order of discovery does not matter for safety.
 | `network` | **Most restrictive wins** — `off` < `on` |
 
 Absent fields mean **unrestricted** for that dimension, and both policy files are
-optional. A malformed policy is skipped rather than treated as allow-all, and the
-layer is reported as unusable.
+optional.
+
+### A policy that cannot be applied stops the run
+
+If a policy file exists but cannot be read, is not JSON, or does not match the
+schema, Dvalin runs nothing under it: no scanner, no project check. It exits
+**3** and names the file and the problem:
+
+```
+Refusing to run: an org policy file cannot be applied.
+  repo policy /work/app/dvalin.policy.json
+    (root): Unrecognized key: "paths" — no longer supported, because nothing enforced it; delete paths
+```
+
+Skipping the file instead would lift every limit in it, the valid ones too: one
+leftover key would turn `network: off` into `on`. Over MCP the same message comes
+back as a tool error.
+
+`referee` and `reverify` also scan the base revision, so they refuse when the
+policy committed *there* is unusable. The pull request that repairs it can pass
+the scan gate, but it cannot be refereed until the repair is on the base branch.
 
 ---
 

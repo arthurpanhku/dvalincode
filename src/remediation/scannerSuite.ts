@@ -406,6 +406,8 @@ export async function runDvalinScanSuite(
   options: DvalinScanSuiteOptions = {},
 ): Promise<DvalinScanSuiteResult> {
   const root = await resolveWorkspaceRoot(cwd);
+  // First, so an unusable policy refuses the scan before anything is created.
+  const policy = loadPolicy(root).policy;
   const started = new Date();
   const selected = new Set<DvalinScannerId>(options.scanners?.length ? options.scanners : DEFAULT_SCANNER_IDS);
   const narrowFiles = narrowedFiles(root, options.narrow);
@@ -442,7 +444,6 @@ export async function runDvalinScanSuite(
   const outcomes = new Map<DvalinScannerId, EngineOutcome>();
   await mkdir(resolvedOutputDir, { recursive: false });
   try {
-    const policy = loadPolicy(root).policy;
     const context = { root, outputDir: resolvedOutputDir, policy, timeoutMs: options.timeoutMs };
     await Promise.all([
       ...(selected.has('builtin') ? [builtinJob().then(outcome => { outcomes.set('builtin', outcome); })] : []),
