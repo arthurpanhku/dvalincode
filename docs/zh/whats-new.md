@@ -4,6 +4,47 @@
 
 每个版本的亮点，按从新到旧排列。每个版本的全部改动见 [Releases 页面](https://github.com/arthurpanhku/dvalincode/releases)。
 
+## ⭐ v0.29.0 新功能 —— 代码修复必须证明漏洞真的没了
+
+扫描干净、测试通过，都不能证明漏洞已经修好。`globalThis['eval'](x)` 能让针对 `eval(x)` 的规则不再
+报告，同样的测试照样通过，漏洞也照样可以利用。以前 DvalinCode 会把它判为 VERIFIED，现在不会了。
+
+- **⚠️ 不兼容变更：代码修复必须有复现** —— 代码类问题要判 `VERIFIED`，改动必须自带一条测试：在未修复的
+  代码上失败，加上修复后原样通过。Dvalin 会亲自在两个版本上运行它。没有这样的测试，结论是
+  `NOT DETERMINED`。依赖升级不受影响。按新规则签发的记录是 `dvalin-fix-record/v5`；旧记录仍按签发时的
+  规则复验。
+- **`dvalin verify-pr`** —— 一条命令检查一个 PR，不需要任何配置。它会自己找出 base、这次改动声称修了什么、
+  是谁写的，然后给出与 CI 里 referee 相同的结论。[工作原理 →](cli.md)
+- **⚠️ 不兼容变更：统一为三种结论、三个退出码** —— `VERIFIED`（0）、`FAILED`（5）、`NOT DETERMINED`（6），
+  CLI、MCP 工具、Action、应用和 VS Code 扩展全部一致。referee 原来的 `CONFIRMED` 和 `NOT CONFIRMED`
+  不再使用，`NOT DETERMINED` 也不再以 0 退出。
+- **可以只声明修了某个文件** —— `Dvalin-Declares: rule:dvalin/eval@src/app.js` 只认领这一个文件，三处
+  `eval` 只修一处时，不会再因为另外两处而失败。报告会列出结论没有涵盖的文件。
+- **关掉检查不算修复** —— 跳过测试、改写检查命令实际运行的内容、放松 CI 里的安全步骤，都会判失败。对扫描器
+  规则文件的修改，会在判定扫描之前撤销。
+- **误判更少** —— 没有提交的 `.venv` 或 `node_modules`，以及提到 `eval(...)` 的更新日志和注释，不再影响
+  结论。用 pytest 复现时，会直接使用项目自己的虚拟环境。
+- **`web_search` 可选用 Keenable** —— 新增一个可选的搜索后端，不填 key 也不主动开启就不会使用。
+  [配置方法 →](agent.md)
+
+**升级前请注意**
+
+- **本版本发布后，工作流会立即采用新规则，** 即使 Action 固定在旧标签上也一样，因为它默认安装最新版 CLI。
+  声明修了代码漏洞却没有附带这种测试的 PR，会让 referee 任务失败，Copilot Autofix 这类机器人的 PR 很可能
+  遇到。请补上一条攻击漏洞代码的测试。想暂时沿用旧规则，需要两处一起固定：
+  Action 用 `@v0.28.0`，它的 `version` 参数设为 `'0.28.0'`。什么都没声明的 PR 仍会通过。
+- **根据退出码 0 做判断的脚本：** 无法得出结论时，`referee` 和 `reverify` 现在以 6 退出；记录完好但修复
+  没有通过验证时，`verify-fix` 以 5 或 6 退出。
+- **读取 Action 输出的工作流：** 请改用 `referee-verdict`、`fix-record-verdict` 和 `reverify-verdict`。
+  旧的 true/false 输出仍可使用，但表达不了第三种结论。
+- **需要核验你的修复记录的人，** 要用 v0.29.0 或更高版本才能读取 v5。
+
+**已知限制** —— Dvalin 判断不了测试触发的是漏洞本身，还是这次改动影响的其他行为；记录里会写明测试文件，供
+审查者核对。在 macOS 上，需要打开本地套接字的检查会在沙箱里失败。
+[全部已知限制 →](../SECURITY-AGENT-STRATEGY.md#honest-gaps-today)
+
+---
+
 ## ⭐ v0.28.0 新功能 —— 给一个没带证据的修复做裁决
 
 今天大部分安全修复都是机器人提的 —— Dependabot、Copilot Autofix、Snyk。它们各自声称修了什么，

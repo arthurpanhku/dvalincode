@@ -5,6 +5,21 @@ All notable changes to the Dvalin Security Scan extension.
 The version tracks the `dvalincode` CLI it is built against, so a given
 extension version and CLI version always mean the same scanner.
 
+## 0.29.0
+
+Checking a fix record now gives one of three answers instead of two: `VERIFIED`,
+`FAILED` or `NOT DETERMINED`. The third means the record is intact but
+establishes nothing about the repair, and it has its own message instead of
+being reported as a failed fix. This needs CLI 0.29.0; with an older CLI the
+extension still shows two answers.
+
+The version tracks the `dvalincode` CLI this extension is built against, so it
+pairs with CLI 0.29.0. In that release a code finding is `VERIFIED` only when a
+test fails on the unfixed code and passes with the fix, so some fixes that used
+to be `VERIFIED` are now `NOT DETERMINED`. Records issued under that rule are
+`dvalin-fix-record/v5`, which older CLIs cannot read. It also adds
+`dvalin verify-pr`.
+
 ## 0.28.0
 
 No extension-facing changes: the only movement under `editors/vscode` since
