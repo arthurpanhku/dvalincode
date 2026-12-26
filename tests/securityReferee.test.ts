@@ -9,6 +9,7 @@ import { snapshotFinding, type SecurityFindingSnapshot } from '../src/security/c
 import { verifyFixRecord } from '../src/security/fixRecord.js';
 import { reverifyFixRecord } from '../src/security/reverify.js';
 import {
+  claimOrigin,
   DECLARATION_TRAILER,
   findingDeclares,
   parseDeclarationTrailers,
@@ -622,5 +623,14 @@ describe('the Dvalin-Declares trailer', () => {
 
   it('is also picked up by the prose reader, so a claim is never missed', () => {
     expect(parseDeclaredIds('Dvalin-Declares: dvalin/eval')).toEqual(['dvalin/eval']);
+  });
+});
+
+describe('naming where a claim was read from', () => {
+  it('shows the file, not the runner directory it happened to be in', () => {
+    const temporary = path.join(os.tmpdir(), 'dvalin.x1', 'dvalin-referee-claims.txt');
+    expect(claimOrigin(temporary)).toBe('dvalin-referee-claims.txt');
+    expect(claimOrigin(temporary, true)).toBe('dvalin-referee-claims.txt (Dvalin-Declares trailers only)');
+    expect(claimOrigin('claims/pr.md')).toBe('claims/pr.md');
   });
 });
