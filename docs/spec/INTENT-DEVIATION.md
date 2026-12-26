@@ -394,13 +394,14 @@ is free of defects.
 
 ## 12. Reference implementation
 
-There is none. A prototype — `dvalin review`, in
-[`src/review/`](https://github.com/arthurpanhku/dvalincode/tree/main/src/review)
-— resolves a contract from the base revision (§2, §3) and evaluates the scope,
-governing-surface, magnitude and test-integrity classes of §4, reporting the
-other three as not determined (§ID-18). It computes residue (§5) from the lines
-a coverage command it ran itself exercised, credits no mapping it did not
-produce, and hashes the regions so an attestation could name them. It satisfies
+There is none. A prototype existed in this repository until 0.30.0, when the
+project narrowed to the fix referee and the prototype was removed with the rest
+of what was not the verdict. It resolved a contract from the base revision
+(§2, §3) and evaluated the scope, governing-surface, magnitude and
+test-integrity classes of §4, reporting the other three as not determined
+(§ID-18); it computed residue (§5) from the lines a coverage command it ran
+itself exercised, credited no mapping it did not produce, and hashed the
+regions so an attestation could name them. It satisfied
 **no conformance level**: no approval is bound to a contract hash (§ID-3,
 §ID-4), no attestation exists to bind one (§ID-23), and it issues an evaluation
 rather than a record (§7). Its own output says so. The

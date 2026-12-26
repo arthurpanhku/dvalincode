@@ -76,9 +76,10 @@ the fix holds up.
 
 Dvalin is not another scanner and not another coding agent. It is the referee
 between them, and its verdict is the same whichever agent wrote the fix.
-Built-in rules make the first scan work with nothing installed, and a built-in
-agent that ships with Dvalin's security skills can act as the fixer; both are
-optional.
+Built-in rules make the first scan work with nothing installed. Dvalin writes no
+fixes of its own: being the executor as well as the verifier is the thing its
+own profile exists to prevent, so the fixing is yours to choose and ours to
+judge.
 
 Security agents from model vendors find, fix and validate inside one product,
 built on that vendor's models and API. Dvalin can import their findings and

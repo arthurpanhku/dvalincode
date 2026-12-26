@@ -4,6 +4,30 @@
 
 每个版本的亮点，按从新到旧排列。每个版本的全部改动见 [Releases 页面](https://github.com/arthurpanhku/dvalincode/releases)。
 
+## ✂️ v0.30.0 —— 只留下裁判
+
+Dvalin 过去是一个包里的两样东西:安全修复的裁判,以及一个带终端界面和 Web GUI 的编码 Agent。
+Agent 没有了,为它服务的一切也一并移除。
+
+- **⚠️ 不兼容变更:内置 Agent、终端界面和 Web GUI 已移除。** `ask`、`chat`、`tui`、`run`、
+  `serve`、`tools`、`run-tool`、`memory`、`provider`、`data`、`checkpoint`、`trust`、
+  `policy`、`evidence`、`report`、`review`、`update` 都不再存在。`dvalincode` 仍然作为
+  `dvalin` 的别名可用,被移除的命令会告诉你它的职责去了哪里,而不是报"未知命令"。
+  **判定修复的部分没有任何改变** —— `verify-pr`、`referee`、`reverify`、`verify-fix`、
+  `sign-fix` 和修复循环的行为与之前完全一致,旧版本签发的记录也仍然能重新推导。
+- **修复由你已经在用的 Agent 完成。** `--fix` 的 `--executor` 现在是以子进程方式调用的
+  Codex,并留出接入其他 Agent 的位置。Dvalin 自带 Agent 等于同时当选手和裁判,而这正是它
+  自己的规范第 2 节要防止的事。移除 Agent 是消除这个冲突,而不是把它写进文档。
+- **VS Code 扩展已移除。** 它从未上架任何商店,最近两个版本也没有任何面向扩展的改动。
+- **运行时依赖少了四个** —— `express`、`cors`、`express-rate-limit` 和 `ws` 都是为 Web GUI
+  服务的。现在只剩 `commander`、`zod` 和 `fast-glob`。本项目已公开的两份安全公告,涉及的
+  代码都在这个版本里被删掉了。
+
+没有改变的部分:判定规则、记录格式、FVP-1、GitHub Action、pre-commit 钩子、MCP 服务,以及
+`dvalin agents connect`。
+
+---
+
 ## 🔒 v0.29.2 —— 修复模型服务出站绕过
 
 - **模型服务可能把请求重定向到你的内网** —— 让出站流量只走公网的那道守卫，过去是按地址的字符串形状判断的，
@@ -87,9 +111,10 @@
 - **`Dvalin-Declares:` —— 给人手写的修复** —— 散文不算声称。手写的修复在 trailer 里写明
   漏洞编号，`--trailers-only` 只读这一处，所以一段只是**提到**某个漏洞的描述，永远不会被当作
   对它的声称来裁决。
-- **`dvalin review`，以及 IDP-1 草案** —— 另外半个问题的第一版原型：不是修复是否属实，而是
+- **`review` 原型，以及 IDP-1 草案** —— 另外半个问题的第一版原型：不是修复是否属实，而是
   这个变更是不是人所预期的。它会报告**残留**（residue）—— 那些没有任何检查看过的变更区域 ——
-  并且绝不把没有评估过的类别报成干净。[IDP-1 草案 →](../spec/INTENT-DEVIATION.md)
+  并且绝不把没有评估过的类别报成干净。*(该原型已在 0.30.0 移除;规范本身仍然有效。)*
+  [IDP-1 草案 →](../spec/INTENT-DEVIATION.md)
 - **Action 默认就拦截** —— `fail-on` 的默认值现在是 `high`，不再是只报告、总是放行：一个
   不可能失败的任务，没法给审查者任何东西。同时每次发布都会有一个会移动的 `v0` 标签跟上，
   工作流可以写大版本号，而不是一个很快就过期的版本号。

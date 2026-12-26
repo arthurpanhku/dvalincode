@@ -1,7 +1,7 @@
 import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import path from 'node:path';
-import { pickProjectCheck } from '../tools/runCheck.js';
+import { pickProjectCheck } from '../core/projectChecks.js';
 import type { DvalinScannerId } from '../remediation/scannerSuite.js';
 import type { DvalinSecurityConfig } from './config.js';
 

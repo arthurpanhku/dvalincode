@@ -156,10 +156,10 @@ export function renderDvalinResult(
   return lines.join('\n');
 }
 
-export function registerDvalinCommand(program: Command): void {
+export function registerDvalinCommand(program: Command, name = 'dvalin'): void {
   program
-    .command('dvalin')
-    .description('Run Dvalin white-box security scanners')
+    .command(name)
+    .description('Scan, hand findings to your agent, and judge each round until the fix holds')
     .argument('[path]', 'workspace path', '.')
     .option('--scanners <ids>', `comma-separated scanners: ${SCANNER_IDS.join(', ')} (Snyk engines upload to Snyk and run only when named)`, DEFAULT_SCANNER_IDS.join(','))
     .option('--timeout <seconds>', 'timeout for each external scanner', '300')
@@ -175,7 +175,7 @@ export function registerDvalinCommand(program: Command): void {
     .option('--provider <name>', 'override the configured model provider for remediation')
     .option('--diff [ref]', 'only report on changed lines; optionally against a revision (e.g. origin/main...HEAD)')
     .option('--staged', 'only report on changed lines in the git index')
-    .option('--executor <name>', `who performs a --fix: ${EXECUTOR_IDS.join(', ')}`, 'dvalin')
+    .option('--executor <name>', `who performs a --fix: ${EXECUTOR_IDS.join(', ')}`, 'codex')
     .option('--verify-command <cmd>', 'command Dvalin runs to verify a fix; repeatable. Detected from the project when omitted', collectVerifyCommand, [])
     .option('--record <file>', 'write the Verified Fix Record as JSON, whether or not the gate passed')
     .option('--until-clean', 'loop: after each fix, re-scan and re-run the checks, and send only what is still wrong back to the executor')

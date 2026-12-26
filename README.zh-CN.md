@@ -62,8 +62,8 @@ Dvalin 在这个循环里坐裁判席。它把还没解决的问题准确告诉�
 | **Dvalin** | 调用你的扫描器 | 把活交给你的 Agent | ✓ 公开透明，在你的机器上 |
 
 Dvalin 不是又一个扫描器，也不是又一个编码 Agent。它是两者之间的裁判，不管哪个 Agent
-写的修复，判定标准都一样。内置规则让你什么都不装也能完成第一次扫描；内置 Agent 自带
-Dvalin 的安全 Skills，也可以充当修复方。两者都是可选的。
+写的修复，判定标准都一样。内置规则让你什么都不装也能完成第一次扫描；修复则交给你已经在用的
+Agent —— Dvalin 自己不写修复，因为同时当选手和裁判正是它要避免的事。
 
 模型厂商的安全 Agent 在一个产品里完成发现、修复和验证，依赖的是该厂商自己的模型和 API。
 Dvalin 可以导入它们的发现，并像对待其他修复一样判定它们的修复。它自己的判定有三点不同：
@@ -201,8 +201,8 @@ joblib 曾把 `pre_dispatch` 参数直接交给 `eval` 执行
 
 ## 安装
 
-Dvalin 随 `dvalincode` 包发布，带两个命令：`dvalin` 负责安全流程，`dvalincode` 包含全部
-功能，包括内置 Agent。
+Dvalin 随 `dvalincode` 包发布，两个命令指向同一个程序：`dvalin`，以及保留为别名的
+`dvalincode` —— 因为这个名字已经出现在 Homebrew、pre-commit 钩子和 `npx` 命令里。
 
 **CLI**（macOS · Linux · Windows）：
 
@@ -211,9 +211,6 @@ curl -fsSL https://raw.githubusercontent.com/arthurpanhku/dvalincode/main/script
 ```
 
 Homebrew、Windows 和手动下载见 [CLI 指南](docs/zh/cli.md)。
-
-**桌面应用**（macOS · Windows）：把同一个引擎放进窗口，带 Dvalin 安全工作区和内置 Agent。
-见[桌面应用指南](docs/zh/gui.md)。
 
 [Code signing policy（代码签名政策）](docs/CODE-SIGNING.md) · [隐私说明](docs/PRIVACY.md)。
 正在准备 SignPath Foundation 免费 Windows 签名申请，尚未确认获批或启用正式签名。
@@ -238,8 +235,6 @@ Homebrew、Windows 和手动下载见 [CLI 指南](docs/zh/cli.md)。
 ## 文档
 
 - [CLI 指南](docs/zh/cli.md)：门禁、修复循环、CI、MCP 和无头运行
-- [桌面应用指南](docs/zh/gui.md)
-- [内置 Agent](docs/zh/agent.md)：模式、Skills、工具、Provider、架构和常见问题
 - [信任与治理](docs/zh/trust.md)：组织策略、审计日志、威胁模型和证据
 - 以下页面目前只有英文：[验证是怎么工作的（FVP-1）](docs/spec/FIX-VERIFICATION.md)、
   [Dvalin 安全工作区](docs/DVALIN.md)（扫描器、SARIF 和 Codex Security 导入）、

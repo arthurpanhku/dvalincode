@@ -72,38 +72,8 @@ describe('exit codes are one contract across commands', () => {
     }
   });
 
-  it('returns 5 when an Evidence Pack does not verify', () => {
-    const dir = workspace();
-    try {
-      const pack = path.join(dir, 'pack.json');
-      writeFileSync(pack, JSON.stringify({ runs: [], policy: {}, manifest: { sections: {} } }));
-      expect(run(['evidence', 'verify', pack], dir)).toBe(EXIT.gateNotMet);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  });
 
-  it('returns 2 when the Evidence Pack path is unreadable', () => {
-    const dir = workspace();
-    try {
-      expect(run(['evidence', 'verify', path.join(dir, 'absent.json')], dir)).toBe(EXIT.usageError);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  });
 
-  it('returns 2 for an unknown tool and 3 when policy denies one', () => {
-    const dir = workspace({ 'a.js': 'const a = 1;\n' });
-    try {
-      expect(run(['run-tool', 'no_such_tool', '-i', '{}', '--json'], dir)).toBe(EXIT.usageError);
-
-      writeFileSync(path.join(dir, 'dvalin.policy.json'), JSON.stringify({ tools: { deny: ['list_files'] } }));
-      expect(run(['run-tool', 'list_files', '-i', '{"pattern":"*.js","limit":1}', '--json'], dir))
-        .toBe(EXIT.policyViolation);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  });
 
   it('returns 2 when asked for a report that does not exist', () => {
     const dir = workspace();

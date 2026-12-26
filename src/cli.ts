@@ -1,76 +1,78 @@
-import { registerCheckpointCommands } from './commands/checkpoint.js';
 import { Command, CommanderError } from 'commander';
-import { EXIT } from './core/exitCodes.js';
-import { VERSION } from './version.js';
-import { registerAskCommand } from './commands/ask.js';
-import { registerChatCommand } from './commands/chat.js';
-import { registerInitCommand } from './commands/init.js';
-import { registerMemoryCommand } from './commands/memory.js';
-import { registerRunToolCommand } from './commands/runTool.js';
-import { registerScanCommand } from './commands/scan.js';
-import { registerToolsCommand } from './commands/tools.js';
-import { registerReportCommand } from './commands/report.js';
-import { registerTrustCommand } from './commands/trust.js';
-import { registerPolicyCommand } from './commands/policy.js';
-import { registerEvidenceCommand } from './commands/evidence.js';
-import { registerServeCommand } from './commands/serve.js';
-import { registerTuiCommand } from './commands/tui.js';
-import { registerDataCommands } from './commands/data.js';
-import { registerProviderCommand } from './commands/provider.js';
-import { registerUpdateCommand } from './commands/update.js';
+import { registerSecurityCommand, registerSecuritySubcommands } from './commands/security.js';
+import { registerVerifyPrCommand } from './commands/verifyPr.js';
 import { registerDvalinCommand } from './commands/dvalin.js';
-import { registerRunCommand } from './commands/run.js';
 import { registerMcpServeCommand } from './commands/mcpServe.js';
 import { registerMcpInstallCommand } from './commands/mcpInstall.js';
 import { registerAgentsCommand } from './commands/agents.js';
-import { registerSecurityCommand } from './commands/security.js';
-import { registerVerifyPrCommand } from './commands/verifyPr.js';
-import { createDefaultToolRegistry } from './tools/registry.js';
+import { EXIT, UsageError } from './core/exitCodes.js';
+import { VERSION } from './version.js';
+
+/**
+ * `dvalincode`, kept as an alias for `dvalin`.
+ *
+ * Dvalin used to ship a coding agent, a terminal UI and a web GUI alongside the
+ * referee. They are gone: judging a repair is the whole product, and an agent
+ * of our own was the one part of it that had to be trusted rather than checked.
+ * Fixes now come from whatever agent you already use.
+ *
+ * This binary stays because the name is in README files, Homebrew, the
+ * pre-commit hook and `npx dvalincode@…` lines that are already out there.
+ * Every command the referee needs is here, under the same names as `dvalin`,
+ * and `dvalincode security <sub>` still works. A command that was removed
+ * answers with where its job went instead of "unknown command".
+ */
+
+/** What each removed command's job is now done by, if anything. */
+const REMOVED: Record<string, string> = {
+  ask: 'The built-in coding agent was removed. Use the agent you already have — Claude Code, Codex, Cursor — and connect it with `dvalincode agents connect`.',
+  chat: 'The built-in coding agent was removed. Use the agent you already have — Claude Code, Codex, Cursor — and connect it with `dvalincode agents connect`.',
+  tui: 'The terminal UI was removed along with the built-in agent. The referee is a command, not a session: start with `dvalincode verify-pr`.',
+  run: 'Running a governed coding task was removed with the built-in agent. Let your own agent make the change, then judge it with `dvalincode verify-pr`.',
+  serve: 'The web GUI was removed. The referee reports to the terminal, the Actions log and the pull request; nothing needs a server.',
+  tools: 'The built-in agent\'s tool registry was removed with the agent.',
+  'run-tool': 'The built-in agent\'s tool registry was removed with the agent.',
+  memory: 'Agent memory was removed with the agent.',
+  provider: 'Model providers were removed: no verdict consults a model, so Dvalin no longer needs one configured.',
+  data: 'Local-data export and import were removed with the web GUI they served.',
+  checkpoint: 'Checkpoints and rollback belonged to the built-in agent. Your own agent and git cover this.',
+  trust: 'Tool trust belonged to the built-in agent. For fix records, see `dvalincode verify-fix --trusted-key`.',
+  policy: 'The agent policy commands were removed. The policy the referee reads is the project\'s own `dvalin.security.json`; see `dvalincode init`.',
+  evidence: 'Agent run evidence was removed. The evidence that matters is the fix record: `dvalincode verify-fix <record>`.',
+  report: 'Agent run reports were removed with the agent.',
+  review: 'Code review was removed. Your coding agent reviews better than we did; Dvalin judges whether a security fix is real.',
+  update: 'Self-update was removed. Upgrade the way you installed it: `npm i -g dvalincode@latest`, `brew upgrade dvalincode`, or bump the Action tag.',
+};
 
 export function buildProgram(): Command {
   const program = new Command();
-  const registry = createDefaultToolRegistry();
 
   program
     .name('dvalincode')
-    .description('Local-first coding agent — terminal UI by default, `serve` for the web GUI')
+    .description('Scanners find, agents fix, Dvalin decides whether the fix is real')
     .version(VERSION);
 
   registerVerifyPrCommand(program);
-  registerScanCommand(program);
   registerDvalinCommand(program);
+  // Flat, the same shape as the `dvalin` binary.
+  registerSecuritySubcommands(program);
+  // Nested, so `dvalincode security <sub>` keeps working.
   registerSecurityCommand(program);
-  registerToolsCommand(program, registry);
-  registerRunToolCommand(program, registry);
-  registerAskCommand(program, registry);
-  registerChatCommand(program, registry);
-  registerInitCommand(program);
-  registerMemoryCommand(program);
-  registerReportCommand(program);
-  registerCheckpointCommands(program);
-  registerTrustCommand(program);
-  registerPolicyCommand(program);
-  registerEvidenceCommand(program);
-  registerServeCommand(program);
-  registerTuiCommand(program);
-  registerDataCommands(program);
-  registerProviderCommand(program);
-  registerUpdateCommand(program);
-  registerRunCommand(program);
   registerMcpServeCommand(program);
   registerMcpInstallCommand(program);
   registerAgentsCommand(program);
 
-  // Bare invocation: launch the terminal agent in an interactive TTY,
-  // otherwise fall back to help (e.g. piped or non-interactive contexts).
-  program.action(async () => {
-    if (process.stdin.isTTY) {
-      const { runTui } = await import('./tui/app.js');
-      await runTui();
-    } else {
-      program.help();
-    }
-  });
+  for (const [name, note] of Object.entries(REMOVED)) {
+    if (program.commands.some(c => c.name() === name)) continue;
+    program
+      .command(name, { hidden: true })
+      .allowUnknownOption()
+      .allowExcessArguments()
+      .description(`removed — ${note}`)
+      .action(() => {
+        throw new UsageError(note);
+      });
+  }
 
   return program;
 }

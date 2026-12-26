@@ -13,11 +13,8 @@ export default defineConfig({
   // Internal working notes that live in docs/ but are not public documentation.
   srcExclude: [
     'bugs.md',
-    'design.md',
     'legal.md',
     'reference-notes.md',
-    'dvalincode-workflow.md',
-    'DURABLE-SESSION.md',
     'roadmap.md',
   ],
 
@@ -83,17 +80,15 @@ export default defineConfig({
       { text: 'Releases', link: `${GITHUB}/releases` },
     ],
 
-    // The Chinese pages are the two product guides, the built-in agent, trust
-    // and governance, and the release notes; every other page is English-only,
-    // so /zh/ gets a sidebar of its own.
+    // The Chinese pages are the CLI guide, trust and governance, and the
+    // release notes; every other page is English-only, so /zh/ gets a sidebar
+    // of its own.
     sidebar: {
       '/zh/': [
         {
           text: '开始使用',
           items: [
             { text: 'CLI', link: '/zh/cli' },
-            { text: '桌面应用', link: '/zh/gui' },
-            { text: '内置 Agent', link: '/zh/agent' },
             { text: '信任与治理', link: '/zh/trust' },
             { text: '新功能', link: '/zh/whats-new' },
           ],
@@ -104,8 +99,6 @@ export default defineConfig({
           text: 'Get started',
           items: [
             { text: 'CLI', link: '/cli' },
-            { text: 'Desktop app', link: '/gui' },
-            { text: 'Built-in agent', link: '/agent' },
             { text: "What's new", link: '/whats-new' },
           ],
         },
@@ -115,7 +108,6 @@ export default defineConfig({
             { text: 'Org Policy Reference', link: '/POLICY-REFERENCE' },
             { text: 'Secure Remediation', link: '/SECURE-REMEDIATION' },
             { text: 'Security Agent Strategy', link: '/SECURITY-AGENT-STRATEGY' },
-            { text: 'Skills', link: '/SKILLS' },
             { text: 'Governed MCP', link: '/GOVERNED-MCP' },
           ],
         },
@@ -135,7 +127,6 @@ export default defineConfig({
           items: [
             { text: 'Trust and governance', link: '/trust' },
             { text: 'Approvability Plan', link: '/APPROVABILITY-PLAN' },
-            { text: 'Evidence Pack', link: '/EVIDENCE-PACK' },
             { text: 'Release Evidence Pack', link: '/RELEASE-EVIDENCE' },
             { text: 'ISO/IEC 42001 AIMS', link: '/governance/ISO-42001-AIMS' },
             { text: 'AI Change Impact Assessment', link: '/governance/AI-CHANGE-IMPACT-ASSESSMENT' },

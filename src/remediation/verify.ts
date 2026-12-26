@@ -3,7 +3,7 @@ import { stripVTControlCharacters } from 'node:util';
 import { redactCredentials } from '../core/redactSecrets.js';
 import type { FailedCheckOutput } from '../security/checkOutput.js';
 import { runGovernedProcess } from '../core/subprocessSandbox.js';
-import { pickProjectCheck, type CheckKind } from '../tools/runCheck.js';
+import { pickProjectCheck, type CheckKind } from '../core/projectChecks.js';
 import { sha256 } from '../audit/hash.js';
 import type { AuditSink } from '../audit/log.js';
 import type { SecurityCheckEvidence } from '../security/workflow.js';

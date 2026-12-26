@@ -3,7 +3,6 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { dvalinScannerInstallPlan, listDvalinScanners, runDvalinScanSuite } from '../src/remediation/scannerSuite.js';
-import { consumeScannerWorkspaceGrant, issueScannerWorkspaceGrant } from '../src/server/scannerWorkspaceGrants.js';
 import { deriveCoverage } from '../src/security/contracts.js';
 
 /**
@@ -272,10 +271,4 @@ if (args[1] === 'analyze') {
     await rm(bin, { recursive: true, force: true });
   });
 
-  it('uses short-lived one-use workspace grants at the scanner API boundary', () => {
-    const grant = issueScannerWorkspaceGrant(cwd);
-    expect(consumeScannerWorkspaceGrant(grant)).toBe(cwd);
-    expect(() => consumeScannerWorkspaceGrant(grant)).toThrow('invalid or expired');
-    expect(() => consumeScannerWorkspaceGrant('/safe/../outside')).toThrow('invalid');
-  });
 });
