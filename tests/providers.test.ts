@@ -238,6 +238,70 @@ describe('governed provider egress', () => {
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 
+  // ── IPv4-mapped IPv6 and other embedded forms (GHSA-j877) ──────────────
+  //
+  // The guard used to classify a host by the shape of `URL.hostname`, so an
+  // IPv4-mapped IPv6 literal such as `[::ffff:169.254.169.254]` — which the
+  // kernel still routes to the embedded IPv4 address — slipped through as
+  // public. Each of these must be refused before the request leaves.
+
+  it('blocks a base URL that embeds a metadata address as IPv4-mapped IPv6', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const { createOpenAICompatibleProvider } = await import('../src/providers/openaiCompatible.js');
+    const provider = createOpenAICompatibleProvider({ baseUrl: 'http://[::ffff:169.254.169.254]/v1', model: 'm' });
+
+    await expect(provider.chat({
+      messages: [{ role: 'user', content: 'hello' }],
+      runtime: { policy: resolvePolicy([{ network: 'on' }]) },
+    })).rejects.toThrow('restricted network address');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('blocks a base URL that embeds a metadata address in hex-group form', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const { createOpenAICompatibleProvider } = await import('../src/providers/openaiCompatible.js');
+    const provider = createOpenAICompatibleProvider({ baseUrl: 'http://[::ffff:a9fe:a9fe]/v1', model: 'm' });
+
+    await expect(provider.chat({
+      messages: [{ role: 'user', content: 'hello' }],
+      runtime: { policy: resolvePolicy([{ network: 'on' }]) },
+    })).rejects.toThrow('restricted network address');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('blocks a redirect to an IPv4-mapped loopback address', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(null, { status: 307, headers: { location: 'http://[::ffff:127.0.0.1]:6379/' } }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const { createOpenAICompatibleProvider } = await import('../src/providers/openaiCompatible.js');
+    const provider = createOpenAICompatibleProvider({ baseUrl: 'https://provider.example/v1', model: 'm' });
+
+    await expect(provider.chat({
+      messages: [{ role: 'user', content: 'hello' }],
+      runtime: { policy: resolvePolicy([{ network: 'on' }]) },
+    })).rejects.toThrow('restricted network address');
+    // The guard stops the hop: only the first request to the provider was made.
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it('blocks a redirect to a NAT64-embedded private address', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(null, { status: 307, headers: { location: 'http://[64:ff9b::a9fe:a9fe]/latest/meta-data' } }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const { createOpenAICompatibleProvider } = await import('../src/providers/openaiCompatible.js');
+    const provider = createOpenAICompatibleProvider({ baseUrl: 'https://provider.example/v1', model: 'm' });
+
+    await expect(provider.chat({
+      messages: [{ role: 'user', content: 'hello' }],
+      runtime: { policy: resolvePolicy([{ network: 'on' }]) },
+    })).rejects.toThrow('restricted network address');
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
   // ── EG-5 / EG-6 on the redirect hop ────────────────────────────────────
   //
   // The base-URL cases live above. These two cover the hop that a configured
