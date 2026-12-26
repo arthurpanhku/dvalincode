@@ -130,6 +130,20 @@ configRouter.post('/web-search', async (req, res) => {
     res.json(maskConfig(updated).webSearch ?? { provider: 'exa', apiKeySet: false });
     return;
   }
+  if (body.provider === 'keenable') {
+    // A Keenable key is an opt-in fallback like any other; an empty key removes it. The mask keeps only a key saved for Keenable itself.
+    if (typeof body.apiKey !== 'string') {
+      res.status(400).json({ error: 'Missing apiKey' });
+      return;
+    }
+    const current = await readConfig();
+    const previous = current.webSearch?.provider === 'keenable' ? current.webSearch : undefined;
+    const apiKey = persistableApiKey({ apiKey: body.apiKey.trim() }, previous);
+    const updated: AppConfig = { ...current, webSearch: apiKey ? { provider: 'keenable', apiKey } : undefined };
+    await writeConfig(updated);
+    res.json(maskConfig(updated).webSearch ?? { provider: 'keenable', apiKeySet: false });
+    return;
+  }
   if (body.provider === 'searxng') {
     const endpoint = typeof body.endpoint === 'string' ? body.endpoint.trim() : '';
     if (endpoint) {
@@ -147,7 +161,7 @@ configRouter.post('/web-search', async (req, res) => {
     return;
   }
   if (body.provider !== 'tavily' && body.provider !== 'brave') {
-    res.status(400).json({ error: 'provider must be "tavily", "brave", "searxng", or "exa"' });
+    res.status(400).json({ error: 'provider must be "tavily", "brave", "searxng", "exa", or "keenable"' });
     return;
   }
   if (typeof body.apiKey !== 'string') {

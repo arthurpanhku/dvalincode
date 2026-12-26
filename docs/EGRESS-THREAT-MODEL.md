@@ -185,9 +185,15 @@ every request, and every redirect hop, through one function:
   refused. `web_search` talks only to fixed search services and does not ask.
   By default it first uses Exa's free tier: Exa is a third-party service that
   receives the queries, with no key and at a rate limit. If that fails, it falls
-  back to the Tavily, Brave or Exa API keys the user configured. A SearXNG
-  endpoint the user configures replaces Exa. Turning the free step off
-  (`freeWebSearch: false`) leaves only the configured keys and endpoint. A
+  back to the Tavily, Brave, Exa or Keenable API keys the user configured.
+  Keenable is opt-in: it is only tried when a Keenable key is configured, or
+  when keyless Keenable search is turned on with
+  `DVALINCODE_KEENABLE_KEYLESS=1` (while free search is enabled). The
+  `KEENABLE_API_KEY` fallback and the keyless opt-in are always last. A
+  Keenable key travels in an `x-api-key` header, and keyless calls name the
+  app in `X-Keenable-Title`. A SearXNG endpoint the user configures replaces
+  Exa. Turning the free step off (`freeWebSearch: false`) disables both free
+  Exa and keyless Keenable, leaving only the configured keys and endpoint. A
   policy block or an interrupted turn ends the search without a fallback, and
   an Exa key travels in an `x-api-key` header, never in the URL.
 - **Redirects.** A redirect to the same host (ignoring `www.`) is followed and

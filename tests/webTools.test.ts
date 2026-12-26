@@ -61,6 +61,8 @@ beforeEach(() => {
   vi.stubEnv('BRAVE_API_KEY', '');
   vi.stubEnv('EXA_API_KEY', '');
   vi.stubEnv('DVALINCODE_SEARXNG_URL', '');
+  vi.stubEnv('KEENABLE_API_KEY', '');
+  vi.stubEnv('DVALINCODE_KEENABLE_KEYLESS', '');
   // Tests of one API backend turn the free first step off; the free-first tests turn it back on.
   savedConfig.current = { llm: { provider: 'deepseek' }, freeWebSearch: false };
 });
@@ -507,6 +509,98 @@ describe('Exa web search', () => {
     await expect(webSearchTool.run({ query: 'q', maxResults: 1 },
       context({ policy: resolvePolicy([{ network: 'endpoint-only' }]) }))).rejects.toThrow(PolicyViolationError);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('Keenable web search', () => {
+  const keenableAnswer = (results: unknown): Response => textResponse(JSON.stringify({ results }), 'application/json');
+
+  it('is opt-in: joins only with a Keenable key or the keyless opt-in, and always after the other backends', () => {
+    expect(order(undefined, true, { KEENABLE_API_KEY: '  ' })).toEqual(['exa (free)']);
+    expect(order(undefined, true, { KEENABLE_API_KEY: 'k' })).toEqual(['exa (free)', 'keenable']);
+    expect(order(undefined, false, { TAVILY_API_KEY: 't', BRAVE_API_KEY: 'b', EXA_API_KEY: 'e', KEENABLE_API_KEY: 'k' }))
+      .toEqual(['tavily', 'brave', 'exa', 'keenable']);
+    expect(order({ provider: 'keenable', apiKey: 'saved' }, false, { TAVILY_API_KEY: 't', KEENABLE_API_KEY: 'k' }))
+      .toEqual(['keenable', 'tavily']);
+    expect(order(undefined, true, { DVALINCODE_KEENABLE_KEYLESS: 'yes' })).toEqual(['exa (free)']);
+    expect(order(undefined, false, { DVALINCODE_KEENABLE_KEYLESS: '1' })).toEqual([]);
+    expect(order(undefined, true, { DVALINCODE_KEENABLE_KEYLESS: '1', TAVILY_API_KEY: 't' }))
+      .toEqual(['exa (free)', 'tavily', 'keenable (free)']);
+    expect(order(undefined, false, { DVALINCODE_KEENABLE_KEYLESS: 'true', KEENABLE_API_KEY: 'k' })).toEqual(['keenable']);
+  });
+
+  it('calls the keyed endpoint with the key in a header and keeps the query and key out of the audit trail', async () => {
+    savedConfig.current = {
+      llm: { provider: 'deepseek' },
+      freeWebSearch: false,
+      webSearch: { provider: 'keenable', apiKey: 'keen-saved-key' },
+    };
+    const audit = recorder();
+    const fetchMock = vi.fn(async () =>
+      keenableAnswer([
+        { title: 'Keenable hit', url: 'https://example.org/k', description: '', snippet: 'matched  text\nfrom the page' },
+        { title: 'Older field', url: 'https://example.org/d', description: 'only a description' },
+      ]),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await webSearchTool.run({ query: 'node private-term', maxResults: 2 }, context({ audit: audit.sink }));
+
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [URL, RequestInit];
+    expect(String(url)).toBe('https://api.keenable.ai/v1/search');
+    const headers = init.headers as Record<string, string>;
+    expect(headers['x-api-key']).toBe('keen-saved-key');
+    expect(headers['x-keenable-title']).toBeUndefined();
+    expect(JSON.parse(String(init.body))).toEqual({ query: 'node private-term', max_results: 2 });
+    expect(result.output).toContain('1. Keenable hit\n   https://example.org/k\n   matched text from the page');
+    expect(result.output).toContain('2. Older field\n   https://example.org/d\n   only a description');
+    expect(result.metadata).toEqual({ backend: 'keenable', results: 2 });
+    expect(audit.events).toContainEqual(
+      expect.objectContaining({ type: 'web_request', tool: 'web_search', origin: 'https://api.keenable.ai', outcome: 'ok' }),
+    );
+    const trail = JSON.stringify(audit.events);
+    expect(trail).not.toContain('private-term');
+    expect(trail).not.toContain('keen-saved-key');
+  });
+
+  it('uses KEENABLE_API_KEY as the last fallback when the free search fails', async () => {
+    savedConfig.current = { llm: { provider: 'deepseek' } };
+    vi.stubEnv('KEENABLE_API_KEY', 'keen-env-key');
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(exaAnswer({ isError: true, content: [{ type: 'text', text: 'web_search_exa error (429): Rate limit exceeded.' }] }))
+      .mockResolvedValueOnce(keenableAnswer([{ title: 'Fallback hit', url: 'https://example.org/f', snippet: 'ok' }]));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await webSearchTool.run({ query: 'q', maxResults: 3 }, context());
+
+    expect(String(fetchMock.mock.calls[1]![0])).toBe('https://api.keenable.ai/v1/search');
+    expect(result.metadata).toEqual({ backend: 'keenable', results: 1, fallbackFrom: ['exa'] });
+  });
+
+  it('searches the keyless endpoint with an app title when keyless Keenable is turned on', async () => {
+    savedConfig.current = { llm: { provider: 'deepseek' } };
+    vi.stubEnv('DVALINCODE_KEENABLE_KEYLESS', '1');
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(exaAnswer({ isError: true, content: [{ type: 'text', text: 'web_search_exa error (429): Rate limit exceeded.' }] }))
+      .mockResolvedValueOnce(keenableAnswer([{ title: 'Keyless hit', url: 'https://example.org/n', snippet: 'free' }]));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await webSearchTool.run({ query: 'q', maxResults: 1 }, context());
+
+    const [url, init] = fetchMock.mock.calls[1] as unknown as [URL, RequestInit];
+    expect(String(url)).toBe('https://api.keenable.ai/v1/search/public');
+    const headers = init.headers as Record<string, string>;
+    expect(headers['x-keenable-title']).toBe('DvalinCode');
+    expect(headers['x-api-key']).toBeUndefined();
+    expect(result.metadata).toEqual({ backend: 'keenable', results: 1, fallbackFrom: ['exa'] });
+  });
+
+  it('reports a failed Keenable call, or an answer without a results list, naming the service', async () => {
+    vi.stubEnv('KEENABLE_API_KEY', 'keen-bad');
+    vi.stubGlobal('fetch', vi.fn(async () => textResponse('{"code":"invalid_api_key"}', 'application/json', 401)));
+    await expect(webSearchTool.run({ query: 'x', maxResults: 5 }, context())).rejects.toThrow(/^Keenable search failed with HTTP 401$/);
+    vi.stubGlobal('fetch', vi.fn(async () => textResponse('{}', 'application/json')));
+    await expect(webSearchTool.run({ query: 'x', maxResults: 5 }, context())).rejects.toThrow('Keenable returned an invalid results list');
   });
 });
 

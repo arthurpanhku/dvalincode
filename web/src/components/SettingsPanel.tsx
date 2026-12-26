@@ -203,6 +203,7 @@ function WebSearchSection() {
           <option value="tavily" className="bg-surface">Tavily</option>
           <option value="brave" className="bg-surface">Brave Search</option>
           <option value="exa" className="bg-surface">Exa (API key)</option>
+          <option value="keenable" className="bg-surface">Keenable</option>
           <option value="searxng" className="bg-surface">SearXNG (your own)</option>
         </select>
         {provider === 'searxng' ? (
@@ -252,7 +253,7 @@ function WebSearchSection() {
       </div>
       <p className="text-[11px] text-muted-fg">
         Stored in <code>~/.dvalincode/config.json</code>, which the CLI reads too. The CLI also falls back to{' '}
-        <code>TAVILY_API_KEY</code>, <code>BRAVE_API_KEY</code> or <code>EXA_API_KEY</code>, and uses{' '}
+        <code>TAVILY_API_KEY</code>, <code>BRAVE_API_KEY</code>, <code>EXA_API_KEY</code> or <code>KEENABLE_API_KEY</code>, and uses{' '}
         <code>DVALINCODE_SEARXNG_URL</code> in place of Exa.
       </p>
       {status && <p className="text-[11px] text-muted-fg">{status}</p>}
