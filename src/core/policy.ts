@@ -19,24 +19,15 @@ import { sha256, canonicalJSON } from '../audit/hash.js';
  * job of the future server-mediated mode (A5).
  */
 
-export const networkLevels = ['off', 'endpoint-only', 'on'] as const;
+export const networkLevels = ['off', 'on'] as const;
 export type NetworkLevel = (typeof networkLevels)[number];
 
-export const agentModes = ['chat', 'cowork', 'code', 'dvalin'] as const;
-export type AgentMode = (typeof agentModes)[number];
-
-export const unattendedPermissionModes = ['plan', 'auto', 'bypass'] as const;
-export type UnattendedPermissionMode = (typeof unattendedPermissionModes)[number];
-
 /** Restrictiveness rank — lower is stricter. Used to pick the most restrictive level. */
-const NETWORK_RANK: Record<NetworkLevel, number> = { off: 0, 'endpoint-only': 1, on: 2 };
+const NETWORK_RANK: Record<NetworkLevel, number> = { off: 0, on: 1 };
 
 /** The shape of a policy file as authored. Every field is optional; absent = unrestricted. */
 export const orgPolicySchema = z
   .object({
-    modes: z.array(z.enum(agentModes)).optional(),
-    providers: z.object({ allow: z.array(z.string()).optional() }).strict().optional(),
-    models: z.object({ allow: z.array(z.string()).optional() }).strict().optional(),
     commands: z
       .object({
         allow: z.array(z.string()).optional(),
@@ -45,27 +36,7 @@ export const orgPolicySchema = z
       })
       .strict()
       .optional(),
-    paths: z
-      .object({
-        allow: z.array(z.string()).optional(),
-        deny: z.array(z.string()).optional(),
-      })
-      .strict()
-      .optional(),
-    tools: z.object({ deny: z.array(z.string()).optional() }).strict().optional(),
-    mcp: z.object({ allow: z.array(z.string()).optional() }).strict().optional(),
     network: z.enum(networkLevels).optional(),
-    maxToolCalls: z.number().int().positive().optional(),
-    maxTokens: z.number().int().positive().optional(),
-    maxCostUsd: z.number().positive().max(1_000_000).optional(),
-    unattended: z
-      .object({
-        maxPermissionMode: z.enum(unattendedPermissionModes).optional(),
-        maxIterations: z.number().int().positive().optional(),
-        maxWallMinutes: z.number().positive().optional(),
-      })
-      .strict()
-      .optional(),
   })
   .strict();
 
@@ -73,46 +44,17 @@ export type OrgPolicyInput = z.infer<typeof orgPolicySchema>;
 
 /** A fully-resolved policy: defaults applied, all sources narrowed together. */
 export type ResolvedPolicy = {
-  /** Modes the agent may run in (default: all). */
-  modes: AgentMode[];
-  /** Provider id allowlist; undefined = any provider. */
-  providers: { allow?: string[] };
-  /** Model id allowlist; undefined = any model. */
-  models: { allow?: string[] };
   /** Shell command policy. `allow` (if set) is an allowlist; `deny` always blocks. */
   commands: { allow?: string[]; deny: string[]; defaultDeny: boolean };
-  /** Filesystem path policy, layered on top of .dvalincodeignore. Globs. */
-  paths: { allow?: string[]; deny: string[] };
-  /** Tool-name denylist. */
-  tools: { deny: string[] };
-  /** MCP server-id allowlist; undefined = any configured server is permitted. */
-  mcp: { allow?: string[] };
-  /** Outbound network posture. */
+  /** Outbound network posture for the processes Dvalin starts. */
   network: NetworkLevel;
-  /** Hard cap on tool calls per run; undefined = unlimited. */
-  maxToolCalls?: number;
-  maxTokens?: number;
-  maxCostUsd?: number;
-  /** Bounds applied to headless runs where no human is present. */
-  unattended: {
-    maxPermissionMode?: UnattendedPermissionMode;
-    maxIterations?: number;
-    maxWallMinutes?: number;
-  };
 };
 
 /** The most permissive policy — equivalent to having no policy file at all. */
 export function permissivePolicy(): ResolvedPolicy {
   return {
-    modes: [...agentModes],
-    providers: {},
-    models: {},
     commands: { deny: [], defaultDeny: false },
-    paths: { deny: [] },
-    tools: { deny: [] },
-    mcp: {},
     network: 'on',
-    unattended: {},
   };
 }
 
@@ -174,59 +116,15 @@ function minDefined(a: number | undefined, b: number | undefined): number | unde
   return Math.min(a, b);
 }
 
-const UNATTENDED_PERMISSION_RANK: Record<UnattendedPermissionMode, number> = {
-  plan: 0,
-  auto: 1,
-  bypass: 2,
-};
-
-/** Return the stricter of two unattended permission ceilings. */
-export function narrowerUnattendedPermissionMode(
-  a: UnattendedPermissionMode | undefined,
-  b: UnattendedPermissionMode | undefined,
-): UnattendedPermissionMode | undefined {
-  if (a === undefined) return b;
-  if (b === undefined) return a;
-  return UNATTENDED_PERMISSION_RANK[a] <= UNATTENDED_PERMISSION_RANK[b] ? a : b;
-}
-
-/** True when `requested` stays at or below the configured ceiling. */
-export function unattendedPermissionAllowed(
-  requested: UnattendedPermissionMode,
-  ceiling: UnattendedPermissionMode,
-): boolean {
-  return UNATTENDED_PERMISSION_RANK[requested] <= UNATTENDED_PERMISSION_RANK[ceiling];
-}
-
 /** Narrow a resolved policy by one authored source. Result is never wider than `base`. */
 function narrow(base: ResolvedPolicy, next: OrgPolicyInput): ResolvedPolicy {
   return {
-    modes: next.modes ? intersectList(base.modes, next.modes) : base.modes,
-    providers: { allow: intersectAllow(base.providers.allow, next.providers?.allow) },
-    models: { allow: intersectAllow(base.models.allow, next.models?.allow) },
     commands: {
       allow: intersectAllow(base.commands.allow, next.commands?.allow),
       deny: union(base.commands.deny, next.commands?.deny),
       defaultDeny: base.commands.defaultDeny || (next.commands?.defaultDeny ?? false),
     },
-    paths: {
-      allow: intersectAllow(base.paths.allow, next.paths?.allow),
-      deny: union(base.paths.deny, next.paths?.deny),
-    },
-    tools: { deny: union(base.tools.deny, next.tools?.deny) },
-    mcp: { allow: intersectAllow(base.mcp.allow, next.mcp?.allow) },
     network: next.network ? moreRestrictiveNetwork(base.network, next.network) : base.network,
-    maxToolCalls: minDefined(base.maxToolCalls, next.maxToolCalls),
-    maxTokens: minDefined(base.maxTokens, next.maxTokens),
-    maxCostUsd: minDefined(base.maxCostUsd, next.maxCostUsd),
-    unattended: {
-      maxPermissionMode: narrowerUnattendedPermissionMode(
-        base.unattended.maxPermissionMode,
-        next.unattended?.maxPermissionMode,
-      ),
-      maxIterations: minDefined(base.unattended.maxIterations, next.unattended?.maxIterations),
-      maxWallMinutes: minDefined(base.unattended.maxWallMinutes, next.unattended?.maxWallMinutes),
-    },
   };
 }
 
@@ -237,34 +135,15 @@ export function resolvePolicy(sources: OrgPolicyInput[]): ResolvedPolicy {
 
 // ── Decision functions (enforced by the tool layer in A2) ───────────────────────
 
-export function checkMode(p: ResolvedPolicy, mode: AgentMode): Decision {
-  return p.modes.includes(mode) ? ALLOW : deny(`mode "${mode}" is not permitted by policy`);
-}
-
-export function checkProvider(p: ResolvedPolicy, provider: string): Decision {
-  if (!p.providers.allow) return ALLOW;
-  return p.providers.allow.includes(provider) ? ALLOW : deny(`provider "${provider}" is not in the allowlist`);
-}
-
-export function checkModel(p: ResolvedPolicy, model: string): Decision {
-  if (!p.models.allow) return ALLOW;
-  return p.models.allow.includes(model) ? ALLOW : deny(`model "${model}" is not in the allowlist`);
-}
-
-export function checkTool(p: ResolvedPolicy, toolName: string): Decision {
-  return p.tools.deny.includes(toolName) ? deny(`tool "${toolName}" is denied by policy`) : ALLOW;
-}
-
-export function checkMcpServer(p: ResolvedPolicy, serverId: string): Decision {
-  if (!p.mcp.allow) return ALLOW;
-  return p.mcp.allow.includes(serverId) ? ALLOW : deny(`MCP server "${serverId}" is not in the allowlist`);
-}
-
-/** Is an outbound connection permitted? `isModelEndpoint` flags the configured LLM host. */
-export function checkEgress(p: ResolvedPolicy, isModelEndpoint: boolean): Decision {
-  if (p.network === 'on') return ALLOW;
-  if (p.network === 'off') return deny('network egress is disabled by policy (network: off)');
-  return isModelEndpoint ? ALLOW : deny('only the configured model endpoint is reachable (network: endpoint-only)');
+/**
+ * Is an outbound connection permitted for a process Dvalin starts?
+ *
+ * There is no model endpoint to make an exception for: no verdict consults a
+ * model. So this is the whole of it — the posture either permits the process to
+ * reach the network or it does not.
+ */
+export function checkEgress(p: ResolvedPolicy): Decision {
+  return p.network === 'on' ? ALLOW : deny('network egress is disabled by policy (network: off)');
 }
 
 /**
@@ -392,18 +271,6 @@ export function checkCommand(p: ResolvedPolicy, commandLine: string): Decision {
     if (segments.length === 0) return deny('command is not in the allowlist');
   } else if (p.commands.defaultDeny) {
     return deny('command blocked by default-deny (no allowlist match)');
-  }
-  return ALLOW;
-}
-
-export function checkPath(p: ResolvedPolicy, filePath: string): Decision {
-  const norm = filePath.replace(/\\/g, '/');
-  for (const glob of p.paths.deny) {
-    if (globToRegExp(glob).test(norm)) return deny(`path is denied by policy: ${glob}`);
-  }
-  if (p.paths.allow) {
-    const ok = p.paths.allow.some(glob => globToRegExp(glob).test(norm));
-    if (!ok) return deny('path is outside the policy allowlist');
   }
   return ALLOW;
 }

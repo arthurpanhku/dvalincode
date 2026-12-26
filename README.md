@@ -160,7 +160,7 @@ observed these exit codes.* It does not say the code is safe. Every record
 carries what the scan covered (`complete`, `partial` or `unknown`). A fix no
 check could confirm does not pass. A fix that removes one finding and introduces
 another is recorded as `regressed`. Evasion checks match known patterns; their
-limits are listed under [honest gaps](docs/SECURITY-AGENT-STRATEGY.md#honest-gaps-today).
+limits are listed under [what the threat model does not claim](docs/THREAT-MODEL.md#what-this-model-deliberately-does-not-claim).
 [The open profile, FVP-1 →](docs/spec/FIX-VERIFICATION.md)
 
 ## Use it where you already work
@@ -308,7 +308,6 @@ and production signing have not been confirmed.
 - [How verification works (FVP-1)](docs/spec/FIX-VERIFICATION.md)
 - [Dvalin security workspace](docs/DVALIN.md): scanners, SARIF and Codex Security import
 - [Trust and governance](docs/trust.md): org policy, audit trail, threat model and evidence
-- [Security strategy](docs/SECURITY-AGENT-STRATEGY.md): what Dvalin competes on, and what it doesn't
 
 ## Contributing
 

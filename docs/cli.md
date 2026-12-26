@@ -864,7 +864,7 @@ either move on their own or stop moving in public.
 ## 🤖 Headless runs
 
 `mcp-serve` keeps the same policy and audit chokepoint as
-the interactive clients. See the [unattended recipes](./RECIPES-UNATTENDED.md)
+the interactive clients.
 for cron, CI, and external-agent examples.
 
 A run that scanned or filed a fix record also carries a `verification` envelope

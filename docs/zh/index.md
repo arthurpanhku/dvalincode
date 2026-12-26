@@ -130,7 +130,7 @@ Windows 构建和各平台手动下载见
 运行过，Dvalin 观察到了这些退出码。* 它没有说代码是安全的。每份记录都带着这次扫描的覆盖
 范围（`complete`、`partial` 或 `unknown`）。没有任何检查能确认的修复不会通过 ——「没东西
 可跑」不算通过；消除了一个 finding 却引入另一个的修复会记为 `regressed`。规避检测基于已知
-模式，局限列在[诚实的差距](/SECURITY-AGENT-STRATEGY#honest-gaps-today)里（英文）。
+模式，局限列在[威胁模型明确不声称的部分](/THREAT-MODEL#what-this-model-deliberately-does-not-claim)里（英文）。
 [开放规范 →](/spec/FIX-VERIFICATION)
 
 ## 在你已有的工具里用

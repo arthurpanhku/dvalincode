@@ -37,7 +37,7 @@ const REMOVED: Record<string, string> = {
   data: 'Local-data export and import were removed with the web GUI they served.',
   checkpoint: 'Checkpoints and rollback belonged to the built-in agent. Your own agent and git cover this.',
   trust: 'Tool trust belonged to the built-in agent. For fix records, see `dvalincode verify-fix --trusted-key`.',
-  policy: 'The agent policy commands were removed. The policy the referee reads is the project\'s own `dvalin.security.json`; see `dvalincode init`.',
+  policy: 'The policy commands were removed with the agent. Dvalin still reads `dvalin.policy.json`, now bounding only the commands it runs and whether they reach the network — see docs/POLICY-REFERENCE.md.',
   evidence: 'Agent run evidence was removed. The evidence that matters is the fix record: `dvalincode verify-fix <record>`.',
   report: 'Agent run reports were removed with the agent.',
   review: 'Code review was removed. Your coding agent reviews better than we did; Dvalin judges whether a security fix is real.',

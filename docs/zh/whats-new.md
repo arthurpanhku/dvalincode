@@ -104,7 +104,7 @@ Agent 没有了,为它服务的一切也一并移除。
 
 **已知限制** —— Dvalin 判断不了测试触发的是漏洞本身，还是这次改动影响的其他行为；记录里会写明测试文件，供
 审查者核对。在 macOS 上，需要打开本地套接字的检查会在沙箱里失败。
-[全部已知限制 →](../SECURITY-AGENT-STRATEGY.md#honest-gaps-today)
+[威胁模型明确不声称的部分 →](../THREAT-MODEL.md#what-this-model-deliberately-does-not-claim)
 
 ---
 
@@ -293,7 +293,7 @@ DvalinCode 现在以两个产品发布，底下是同一个引擎；两者各自
 - **🔒 组织级策略** —— 一个 `dvalin.policy.json` 让*公司*、而非开发者来约束 Agent：允许哪些模式、shell 命令、文件路径、工具与模型。两层(机器级 `~/.dvalincode/policy.json` + 仓库级)按**收窄**解析 —— 仓库策略只能让机器策略更严、永不放宽。没有策略文件时,行为与之前完全一致。在唯一关卡强制执行;每次拦截都是行内 `⛔ Blocked by policy` 加一条 `policy_violation` 审计事件。[策略参考 →](../POLICY-REFERENCE.md)
 - **🔎 `dvalincode trust`** —— 一条命令打印本机的实时安全态势:生效策略 + 来源哈希、审计状态、运行时、依赖 —— 让审批人直接核验 Agent 能做什么、不能做什么,而不是听口头承诺。`--json` 供工具消费。
 - **🧾 策略感知的审计** —— 每次运行都在 `run_start` 记录所遵循策略的哈希(以及哪些文件参与),让防篡改日志能证明*当时生效的是哪套规则*。
-- **📐 可审批性方案** —— 这条主线记录在 [docs/APPROVABILITY-PLAN.md](../APPROVABILITY-PLAN.md):让 DvalinCode 能被任何公司轻松批准 —— 可控、透明、可审计。
+- **📐 可审批性方案** —— 这条主线记录在 `docs/APPROVABILITY-PLAN.md`:让 DvalinCode 能被任何公司轻松批准 —— 可控、透明、可审计。
 
 </details>
 

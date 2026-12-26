@@ -111,10 +111,10 @@ describe('governed subprocess restricted-network fail-closed integration', () =>
       sandboxReason: 'win32 has no supported subprocess network sandbox in Governed Network v1',
     },
     {
-      name: 'Linux without Bubblewrap and endpoint-only network',
+      name: 'Linux without Bubblewrap and network off',
       platform: 'linux' as NodeJS.Platform,
-      policy: resolvePolicy([{ network: 'endpoint-only' }]),
-      egressRule: 'only the configured model endpoint is reachable (network: endpoint-only)',
+      policy: resolvePolicy([{ network: 'off' }]),
+      egressRule: 'network egress is disabled by policy (network: off)',
       sandboxReason: 'Bubblewrap is unavailable; restricted subprocess launch fails closed',
     },
   ])('refuses to spawn and records a policy violation on $name', async ({ platform, policy, egressRule, sandboxReason }) => {

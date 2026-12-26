@@ -1,88 +1,88 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { orgPolicySchema, resolvePolicy, type OrgPolicyInput } from '../../src/core/policy.js';
 
-/** Copy-paste recipes from docs/POLICY-REFERENCE.md — must stay in sync with the doc. */
-const COMPLETE_EXAMPLE = {
-  modes: ['chat', 'cowork', 'code'],
-  providers: { allow: ['deepseek', 'openai', 'ollama'] },
-  models: { allow: ['deepseek-chat', 'gpt-4o-mini', 'qwen2.5-coder'] },
-  commands: {
-    allow: ['^npm\\b', '^node\\b', '^git\\b', '^pytest\\b'],
-    deny: ['^curl\\b', '^wget\\b', '^rm\\b', '^ssh\\b'],
-    defaultDeny: false,
-  },
-  paths: {
-    allow: ['src/**', 'tests/**', 'docs/**'],
-    deny: ['**/.env*', 'secrets/**', '**/*.pem'],
-  },
-  tools: { deny: ['memory_import'] },
-  mcp: { allow: ['github', 'jira'] },
-  network: 'endpoint-only',
-  maxToolCalls: 75,
-  unattended: { maxPermissionMode: 'auto', maxIterations: 40, maxWallMinutes: 30 },
-} satisfies OrgPolicyInput;
+/**
+ * The recipes in docs/POLICY-REFERENCE.md, kept honest two ways.
+ *
+ * The literals below assert what each recipe resolves to. The last test reads
+ * the document itself and validates every JSON block in it, so a recipe that
+ * stops matching the schema fails the build rather than sitting in the docs
+ * telling an operator to write a policy that will not load.
+ */
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
-const RECIPE_FINANCE_MACHINE = {
-  modes: ['chat', 'cowork'],
-  providers: { allow: ['openai'] },
-  models: { allow: ['gpt-4o-mini'] },
+const LOCKED_DOWN_MACHINE = {
   commands: {
-    allow: ['^npm test\\b', '^npm run lint\\b', '^git status\\b', '^git diff\\b'],
-    deny: ['^curl\\b', '^wget\\b', '^rm\\b', '^ssh\\b', '^scp\\b'],
+    allow: ['^npm test\\b', '^npm run lint\\b', '^pytest\\b'],
+    deny: ['^curl\\b', '^wget\\b', '^ssh\\b', '^scp\\b'],
     defaultDeny: true,
   },
-  paths: {
-    allow: ['src/**', 'tests/**', 'docs/**'],
-    deny: ['**/.env*', 'secrets/**', '**/*.pem', '**/*.key', 'infra/credentials/**'],
-  },
-  tools: { deny: ['shell', 'memory_write', 'memory_import', 'delete_file'] },
-  mcp: { allow: [] },
   network: 'off',
-  maxToolCalls: 25,
 } satisfies OrgPolicyInput;
 
-const RECIPE_FINANCE_REPO = {
-  modes: ['chat'],
-  paths: { deny: ['payments/**', 'compliance/**'] },
+const LOCKED_DOWN_REPO = {
+  commands: { allow: ['^npm test\\b'], deny: ['^npm run\\b'] },
 } satisfies OrgPolicyInput;
 
-const RECIPE_ENDPOINT_DEFAULT = {
-  modes: ['chat', 'cowork', 'code'],
-  providers: { allow: ['deepseek', 'openai', 'groq'] },
-  commands: { deny: ['^curl\\b', '^wget\\b', '^nc\\b', '^ssh\\b', '^scp\\b'] },
-  paths: { deny: ['**/.env*', 'secrets/**', '**/*.pem', '**/*.key'] },
-  network: 'endpoint-only',
-  maxToolCalls: 100,
-} satisfies OrgPolicyInput;
+const PERMISSIVE_DEV = { network: 'on' } satisfies OrgPolicyInput;
 
-const RECIPE_PERMISSIVE_DEV = {
-  commands: { deny: ['^rm -rf\\b'] },
-  paths: { deny: ['**/.env', '**/.env.local'] },
-  network: 'on',
-} satisfies OrgPolicyInput;
-
-describe('POLICY-REFERENCE.md recipes (schema-valid)', () => {
-  it('validates the complete example', () => {
-    expect(() => orgPolicySchema.parse(COMPLETE_EXAMPLE)).not.toThrow();
+describe('POLICY-REFERENCE.md recipes', () => {
+  it('validates locked down, and permissive dev', () => {
+    for (const recipe of [LOCKED_DOWN_MACHINE, LOCKED_DOWN_REPO, PERMISSIVE_DEV]) {
+      expect(orgPolicySchema.safeParse(recipe).success).toBe(true);
+    }
   });
 
-  it('validates locked-down finance (machine + repo)', () => {
-    expect(() => orgPolicySchema.parse(RECIPE_FINANCE_MACHINE)).not.toThrow();
-    expect(() => orgPolicySchema.parse(RECIPE_FINANCE_REPO)).not.toThrow();
-  });
+  it('the repo layer narrows the machine layer and cannot widen it', () => {
+    const effective = resolvePolicy([LOCKED_DOWN_MACHINE, LOCKED_DOWN_REPO]);
 
-  it('validates endpoint-only default', () => {
-    expect(() => orgPolicySchema.parse(RECIPE_ENDPOINT_DEFAULT)).not.toThrow();
-  });
-
-  it('validates permissive dev', () => {
-    expect(() => orgPolicySchema.parse(RECIPE_PERMISSIVE_DEV)).not.toThrow();
-  });
-
-  it('finance repo layer narrows machine (does not widen)', () => {
-    const effective = resolvePolicy([RECIPE_FINANCE_MACHINE, RECIPE_FINANCE_REPO]);
-    expect(effective.modes).toEqual(['chat']);
+    // The allowlist is the intersection, so the repo's narrower set wins.
+    expect(effective.commands.allow).toEqual(['^npm test\\b']);
+    // The denylist is the union of both layers.
+    expect(effective.commands.deny.sort()).toEqual(
+      ['^curl\\b', '^npm run\\b', '^scp\\b', '^ssh\\b', '^wget\\b'],
+    );
+    // defaultDeny stays on: the repo never set it, and could not unset it.
+    expect(effective.commands.defaultDeny).toBe(true);
     expect(effective.network).toBe('off');
-    expect(effective.paths.deny).toContain('payments/**');
+  });
+
+  it('permissive dev resolves to the same thing as writing no policy at all', () => {
+    expect(resolvePolicy([PERMISSIVE_DEV])).toEqual(resolvePolicy([]));
+  });
+
+  it('every JSON block in the document is a policy the schema accepts', () => {
+    const doc = readFileSync(path.join(repoRoot, 'docs/POLICY-REFERENCE.md'), 'utf8');
+    const blocks = [...doc.matchAll(/```json\n([\s\S]*?)```/g)].map(match => match[1]!);
+
+    // A document with no recipes left would pass vacuously, which is the one
+    // way this test could stop checking anything.
+    expect(blocks.length).toBeGreaterThanOrEqual(4);
+
+    for (const block of blocks) {
+      const parsed: unknown = JSON.parse(block);
+      const result = orgPolicySchema.safeParse(parsed);
+      expect(result.success, `POLICY-REFERENCE.md block is not a valid policy:\n${block}`).toBe(true);
+    }
+  });
+
+  it('rejects a policy naming a control that was removed', () => {
+    // The point of the removal: these fail to load rather than validating and
+    // enforcing nothing.
+    for (const removed of [
+      { modes: ['chat'] },
+      { providers: { allow: ['openai'] } },
+      { paths: { deny: ['secrets/**'] } },
+      { tools: { deny: ['shell'] } },
+      { mcp: { allow: ['github'] } },
+      { maxToolCalls: 25 },
+      { unattended: { maxIterations: 10 } },
+      { network: 'endpoint-only' },
+    ]) {
+      expect(orgPolicySchema.safeParse(removed).success, JSON.stringify(removed)).toBe(false);
+    }
   });
 });

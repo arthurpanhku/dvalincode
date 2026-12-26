@@ -44,7 +44,7 @@ export type GovernedProcessOptions = {
 export type GovernedExecutableOptions = GovernedProcessOptions;
 
 export async function runGovernedProcess(options: GovernedProcessOptions): Promise<GovernedProcessResult> {
-  const egress = checkEgress(options.policy, false);
+  const egress = checkEgress(options.policy);
   const preferSandboxWhenUnrestricted = options.skipNetworkSandboxWhenPolicyAllows
     ? false
     : options.preferSandboxWhenUnrestricted;
@@ -83,7 +83,7 @@ export async function runGovernedProcess(options: GovernedProcessOptions): Promi
  * by fixed security scanners so request data can never reach `/bin/sh -c`.
  */
 export async function runGovernedExecutable(options: GovernedExecutableOptions): Promise<GovernedProcessResult> {
-  const egress = checkEgress(options.policy, false);
+  const egress = checkEgress(options.policy);
   const preferSandboxWhenUnrestricted = options.skipNetworkSandboxWhenPolicyAllows
     ? false
     : options.preferSandboxWhenUnrestricted;
@@ -129,7 +129,7 @@ export type GovernedSession = {
 export function spawnGovernedSession(
   options: Omit<GovernedProcessOptions, 'timeoutMs'>,
 ): GovernedSession {
-  const egress = checkEgress(options.policy, false);
+  const egress = checkEgress(options.policy);
   const plan = selectSubprocessSandbox(
     process.platform,
     !egress.allowed,

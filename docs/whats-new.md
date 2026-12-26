@@ -144,7 +144,7 @@ exploitable. Until now DvalinCode called that VERIFIED. It no longer does.
 **Known limits** — Dvalin cannot tell whether a test exercises the vulnerability
 or something else the change altered; the record names the test so that a
 reviewer can. On macOS, checks that open local sockets fail in the sandbox.
-[All honest gaps →](SECURITY-AGENT-STRATEGY.md#honest-gaps-today)
+[What the threat model does not claim →](THREAT-MODEL.md#what-this-model-deliberately-does-not-claim)
 
 ---
 
@@ -393,7 +393,7 @@ installed and documented on its own.
 - **🔎 `dvalincode trust`** — prints this install's live security posture in one command — active policy + source hashes, audit status, runtime, dependencies — so a reviewer can verify what the agent may and may not do directly, instead of taking claims on trust. `--json` for tooling.
 - **`dvalincode policy check`** — validates `dvalin.policy.json` against the schema, prints the resolved policy + canonical hash (after narrowing with the machine layer), and exits non-zero on failure — for CI and policy authoring. [Policy reference →](./POLICY-REFERENCE.md)
 - **🧾 Policy-aware audit** — every run records the hash of the governing policy (and which files contributed) in `run_start`, so the tamper-evident log proves *which* rules were in force.
-- **📐 Approvability plan** — the through-line is documented in [docs/APPROVABILITY-PLAN.md](./APPROVABILITY-PLAN.md): make DvalinCode trivially approvable by any company — controllable, transparent, auditable.
+- **📐 Approvability plan** — the through-line was documented in `docs/APPROVABILITY-PLAN.md`: make DvalinCode trivially approvable by any company — controllable, transparent, auditable.
 
 </details>
 

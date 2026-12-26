@@ -143,7 +143,7 @@ carries what the scan covered (`complete`, `partial` or `unknown`). A fix no
 check could confirm does not pass — "there was nothing to run" is not a pass. A
 fix that removes one finding and introduces another is recorded as
 `regressed`. Evasion checks match known patterns; their limits are listed under
-[honest gaps](/SECURITY-AGENT-STRATEGY#honest-gaps-today).
+[what this model deliberately does not claim](/THREAT-MODEL#what-this-model-deliberately-does-not-claim).
 [The open profile →](/spec/FIX-VERIFICATION)
 
 ## Use it where you already work

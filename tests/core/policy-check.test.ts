@@ -25,12 +25,12 @@ describe('validatePolicyFile', () => {
   it('accepts a valid policy file', () => {
     const dir = tempDir();
     const file = path.join(dir, 'dvalin.policy.json');
-    writeFileSync(file, JSON.stringify({ modes: ['chat'], network: 'endpoint-only' }));
+    writeFileSync(file, JSON.stringify({ network: 'off', commands: { deny: ['^curl\\b'] } }));
 
     const result = validatePolicyFile(file);
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.parsed.modes).toEqual(['chat']);
+      expect(result.parsed.commands?.deny).toEqual(['^curl\\b']);
       expect(result.fileHash).toMatch(/^[a-f0-9]{64}$/);
     }
   });
@@ -59,14 +59,14 @@ describe('validatePolicyFile', () => {
     const file = path.join(dir, 'dvalin.policy.json');
     writeFileSync(
       file,
-      JSON.stringify({ modes: ['agent'], network: 'full', extra: true }),
+      JSON.stringify({ commands: 'not-an-object', network: 'full', extra: true }),
     );
 
     const result = validatePolicyFile(file);
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.kind).toBe('schema');
-      expect(result.errors.some(e => e.includes('modes'))).toBe(true);
+      expect(result.errors.some(e => e.includes('commands'))).toBe(true);
       expect(result.errors.some(e => e.includes('network'))).toBe(true);
       expect(result.errors.some(e => e.includes('extra'))).toBe(true);
     }
@@ -90,32 +90,31 @@ describe('resolveCheckedPolicy', () => {
     process.env.DVALINCODE_POLICY_FILE = path.join(tempDir(), 'absent.json');
     const repoDir = tempDir();
     const file = path.join(repoDir, 'dvalin.policy.json');
-    writeFileSync(file, JSON.stringify({ modes: ['chat'], network: 'off' }));
+    writeFileSync(file, JSON.stringify({ commands: { defaultDeny: true }, network: 'off' }));
 
     const result = resolveCheckedPolicy(file, repoDir);
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.policy.modes).toEqual(['chat']);
+      expect(result.policy.commands.defaultDeny).toBe(true);
       expect(result.policy.network).toBe('off');
-      expect(result.hash).toBe(policyHash(resolvePolicy([{ modes: ['chat'], network: 'off' }])));
+      expect(result.hash).toBe(policyHash(resolvePolicy([{ commands: { defaultDeny: true }, network: 'off' }])));
     }
   });
 
   it('narrows with a valid machine layer', () => {
     const machineDir = tempDir();
     const machineFile = path.join(machineDir, 'policy.json');
-    writeFileSync(machineFile, JSON.stringify({ modes: ['chat', 'cowork'], network: 'endpoint-only' }));
+    writeFileSync(machineFile, JSON.stringify({ network: 'off' }));
     process.env.DVALINCODE_POLICY_FILE = machineFile;
 
     const repoDir = tempDir();
     const file = path.join(repoDir, 'dvalin.policy.json');
-    writeFileSync(file, JSON.stringify({ modes: ['chat', 'cowork', 'code'], network: 'on' }));
+    writeFileSync(file, JSON.stringify({ network: 'on' }));
 
     const result = resolveCheckedPolicy(file, repoDir);
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.policy.modes).toEqual(['chat', 'cowork']);
-      expect(result.policy.network).toBe('endpoint-only');
+      expect(result.policy.network).toBe('off');
       expect(result.sources.some(s => s.layer === 'machine')).toBe(true);
     }
   });

@@ -45,7 +45,7 @@ disable search, updates, external scanners, or integration traffic.
 
 Organization policy can constrain supported network operations. Its limits
 and documented exemptions are described in the
-[egress threat model](EGRESS-THREAT-MODEL.md); it is not a guarantee that
+[threat model](THREAT-MODEL.md); it is not a guarantee that
 arbitrary user-installed programs cannot access the network.
 
 ## Documentation website

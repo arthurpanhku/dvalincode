@@ -118,4 +118,4 @@ Official references:
 
 For Dvalin's product boundary, competitive differentiation, current gaps, and
 roadmap, see
-[Security Agent Strategy](../../docs/SECURITY-AGENT-STRATEGY.md).
+the [threat model](../../docs/THREAT-MODEL.md).
