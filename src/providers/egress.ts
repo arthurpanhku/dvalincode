@@ -1,4 +1,6 @@
+import { isIP } from 'node:net';
 import { checkEgress, permissivePolicy, PolicyViolationError } from '../core/policy.js';
+import { isPublicAddress } from '../core/webEgress.js';
 import type { ChatRequest } from './types.js';
 
 const MAX_REDIRECTS = 5;
@@ -135,41 +137,19 @@ function classifyHost(hostname: string): 'public' | 'loopback' | 'private' {
   if (!host) return 'private';
   if (host === 'localhost' || host.endsWith('.localhost')) return 'loopback';
 
-  const ipv4 = parseIpv4(host);
-  if (ipv4) {
-    const [a, b] = ipv4;
-    if (a === 127) return 'loopback';
-    if (
-      a === 0 ||
-      a === 10 ||
-      (a === 100 && b >= 64 && b <= 127) ||
-      (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && (b === 0 || b === 168)) ||
-      (a === 198 && (b === 18 || b === 19)) ||
-      a >= 224
-    ) {
-      return 'private';
-    }
-    return 'public';
-  }
+  // A DNS name, not an IP literal: fetch resolves it itself, and its string
+  // shape says nothing about the address it resolves to, so classify it as
+  // public and leave the per-request egress policy to decide.
+  if (isIP(host) === 0) return 'public';
 
-  if (host === '::1') return 'loopback';
-  if (host === '::' || host.startsWith('fc') || host.startsWith('fd')) return 'private';
-  if (/^fe[89ab][0-9a-f]*:/i.test(host)) return 'private';
-  return 'public';
-}
-
-function parseIpv4(host: string): [number, number, number, number] | null {
-  const parts = host.split('.');
-  if (parts.length !== 4) return null;
-  const octets = parts.map(part => {
-    if (!/^\d{1,3}$/.test(part)) return Number.NaN;
-    const value = Number(part);
-    return value >= 0 && value <= 255 ? value : Number.NaN;
-  });
-  if (octets.some(Number.isNaN)) return null;
-  return octets as [number, number, number, number];
+  // An IP literal. Decide on the parsed address, never on the string shape, so
+  // that IPv4-mapped IPv6 (e.g. ::ffff:127.0.0.1), NAT64 and 6to4 forms cannot
+  // carry a loopback or private target past the guard the way the old
+  // shape-based rules let them: those embed an IPv4 address that the kernel
+  // still routes to, but spell it in hex groups that matched none of the rules.
+  if (isPublicAddress(host)) return 'public';
+  if (host === '::1' || /^127\./.test(host)) return 'loopback';
+  return 'private';
 }
 
 function isRedirect(status: number): boolean {
