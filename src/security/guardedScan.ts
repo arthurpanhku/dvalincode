@@ -39,6 +39,8 @@ export async function guardedScan(input: {
   timeoutMs?: number;
   targets: SecurityFindingSnapshot[];
   exempt?: string[];
+  /** Check commands this run used, so a change that rewrote one of them is seen. */
+  checks?: string[];
   runScan?: (cwd: string, options: NonNullable<Parameters<typeof runDvalinScanSuite>[1]>) => ReturnType<typeof runDvalinScanSuite>;
 }): Promise<GuardedScan> {
   const scan = input.runScan ?? runDvalinScanSuite;
@@ -58,7 +60,7 @@ export async function guardedScan(input: {
   } else {
     result = await scan(input.root, { scanners: input.scanners, timeoutMs: input.timeoutMs });
   }
-  const signals = await detectEvasion(input.root, base, input.targets, { exempt: input.exempt });
+  const signals = await detectEvasion(input.root, base, input.targets, { exempt: input.exempt, checks: input.checks });
   return { result, suppressions, signals, evasion: signals.map(toRecordEvasion), base };
 }
 

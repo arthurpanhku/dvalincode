@@ -264,7 +264,7 @@ export type DvalinFixRecordCheck = {
 
 /** Public subset of the portable fix record consumed by the Web UI. */
 export type DvalinVerifiedFixRecord = {
-  schema: 'dvalin-fix-record/v1' | 'dvalin-fix-record/v2' | 'dvalin-fix-record/v3';
+  schema: 'dvalin-fix-record/v1' | 'dvalin-fix-record/v2' | 'dvalin-fix-record/v3' | 'dvalin-fix-record/v4';
   generatedAt: string;
   tool: { name: 'dvalincode'; version: string };
   workflowId?: string;
@@ -282,7 +282,7 @@ export type DvalinVerifiedFixRecord = {
     coverage: DvalinSecurityCoverage;
     remainingTargets: unknown[];
     introduced?: unknown[] | null;
-    evasion?: Array<{ kind: string; path: string; line?: number }> | null;
+    evasion?: Array<{ kind: string; path: string; line?: number; detail?: string; marker?: string; command?: string }> | null;
   };
   gate?: { threshold: DvalinSecurityGate['threshold']; mode: DvalinSecurityGate['mode'] };
   outcome?: 'verified' | 'target-remains' | 'regressed' | 'evaded' | 'unverifiable';

@@ -435,7 +435,11 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
   const reproTests = Array.isArray(claim?.reproduction?.tests)
     ? claim!.reproduction!.tests.map(test => test?.path).filter((file): file is string => typeof file === 'string' && isTestPath(file))
     : [];
-  const evasionSignals = await detectEvasion(root, baseCommit, reproduced, { exempt: reproTests });
+  const evasionSignals = await detectEvasion(root, baseCommit, reproduced, {
+    exempt: reproTests,
+    // The commands came from the base commit's policy; what they run did not.
+    checks: checks.map(check => check.command),
+  });
   for (const signal of evasionSignals) notes.push(`not a fix: ${describeEvasion(signal)}`);
 
   const changes = await changedFiles(root, baseCommit);

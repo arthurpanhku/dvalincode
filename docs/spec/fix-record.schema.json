@@ -20,7 +20,7 @@
   "properties": {
     "schema": {
       "description": "Identifies the format and version (FV-11). Readers MUST re-derive under the rules of exactly this version (FV-12a); a v1 record stays a v1 record forever.",
-      "enum": ["dvalin-fix-record/v1", "dvalin-fix-record/v2", "dvalin-fix-record/v3"]
+      "enum": ["dvalin-fix-record/v1", "dvalin-fix-record/v2", "dvalin-fix-record/v3", "dvalin-fix-record/v4"]
     },
     "generatedAt": { "type": "string", "format": "date-time" },
     "tool": {
@@ -123,12 +123,31 @@
       "then": {
         "required": ["gate"],
         "properties": {
+          "after": {
+            "required": ["scanId", "completedAt", "coverage", "remainingTargets", "introduced", "evasion"],
+            "properties": { "evasion": { "$ref": "#/$defs/evasionV3" } }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "schema": { "const": "dvalin-fix-record/v4" } }, "required": ["schema"] },
+      "then": {
+        "required": ["gate"],
+        "properties": {
           "after": { "required": ["scanId", "completedAt", "coverage", "remainingTargets", "introduced", "evasion"] }
         }
       }
     }
   ],
   "$defs": {
+    "evasionV3": {
+      "description": "FV-10c froze four kinds for v3, so a v3 record naming a fifth is invalid; v4 exists for the wider set. The constraint lives here rather than on the shared property so one definition still describes both.",
+      "oneOf": [
+        { "type": "array", "items": { "properties": { "kind": { "enum": ["equivalent-sink", "target-file-deleted", "test-deleted", "assertions-removed"] } } } },
+        { "type": "null" }
+      ]
+    },
     "signature": {
       "description": "An Ed25519 signature over the RFC 8785 canonical JSON of {context: \"dvalin-fix-record-signature/v1\", recordHash, keyId, signedAt} (FV-26).",
       "type": "object",
@@ -229,7 +248,7 @@
           ]
         },
         "evasion": {
-          "description": "v3 only (FV-10c). Signs the change hid a finding instead of fixing it. `[]` looked and found none; `null` not determined, which fails the v3 verdict. Locations and kinds only, never code (FV-15).",
+          "description": "v3 and v4 (FV-10c, FV-10d). Signs the change hid a finding, or stopped the thing that would have caught it. `[]` looked and found none; `null` not determined, which fails the verdict. Locations and kinds only, never code (FV-15). v3 admits the four kinds FV-10c froze; v4 adds test-skipped, check-weakened and gate-weakened and is otherwise identical.",
           "oneOf": [
             {
               "type": "array",
@@ -237,12 +256,16 @@
                 "type": "object",
                 "required": ["kind", "path"],
                 "properties": {
-                  "kind": { "enum": ["equivalent-sink", "target-file-deleted", "test-deleted", "assertions-removed"] },
+                  "kind": { "enum": ["equivalent-sink", "target-file-deleted", "test-deleted", "assertions-removed", "test-skipped", "check-weakened", "gate-weakened"] },
                   "path": { "type": "string" },
                   "line": { "type": "integer" },
                   "family": { "type": "string" },
                   "ruleId": { "type": "string" },
-                  "removed": { "type": "integer" }
+                  "removed": { "type": "integer" },
+                  "skipped": { "description": "test-skipped: how many tests stopped running.", "type": "integer" },
+                  "marker": { "description": "test-skipped: which marker did it, e.g. it.skip.", "type": "string" },
+                  "command": { "description": "check-weakened: the check command whose definition the change edited.", "type": "string" },
+                  "detail": { "description": "gate-weakened: which relaxation.", "enum": ["continue-on-error", "ignored-exit-status", "threshold-none", "step-removed"] }
                 }
               }
             },

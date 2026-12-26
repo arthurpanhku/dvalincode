@@ -101,6 +101,13 @@ judge their fixes like anyone else's. Its own verdict differs in three ways:
 - **Silencing the scanner is not a fix.** Moving a sink to a sibling
   (`eval` → `new Function`), deleting the vulnerable file, deleting tests or
   removing assertions all fail.
+- **Neither is switching off what would have caught it.** A test left in the
+  diff with `it.skip`, `@pytest.mark.skip` or `t.Skip()`. A `"test"` script
+  rewritten to `exit 0` — the commands come from the base commit, but what they
+  run does not. `continue-on-error: true`, `|| true`, `fail-on: none`, or the
+  security step deleted from the workflow. Scanner rule files are restored to
+  the base commit's version before the judging scan, the same as ignore files:
+  weakening the rule and ignoring the path reach the same place.
 - **Reproduce, then fix.** For code findings, a test must fail on the unfixed
   code and pass after the fix, unchanged.
 - **Proof that travels.** The record re-derives offline, with no workspace and
