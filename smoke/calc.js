@@ -1,4 +1,4 @@
-// Deliberately vulnerable, for a referee test. Never merged to main.
 export function calculate(input) {
-  return eval(input);
+  if (!/^\d+$/.test(input)) throw new Error('not a number');
+  return Number(input);
 }
