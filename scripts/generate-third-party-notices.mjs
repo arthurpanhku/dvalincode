@@ -5,7 +5,6 @@ import path from 'node:path';
 const root = process.cwd();
 const lockfiles = [
   { label: 'CLI package', file: 'package-lock.json' },
-  { label: 'Web package', file: 'web/package-lock.json' },
 ];
 
 function readJson(file) {
@@ -13,7 +12,7 @@ function readJson(file) {
 }
 
 function packageNameFromPath(pkgPath) {
-  return pkgPath.replace(/^node_modules\//, '').replace(/^web\/node_modules\//, '');
+  return pkgPath.replace(/^node_modules\//, '');
 }
 
 function normalizeRepository(repository) {

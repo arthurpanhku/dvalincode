@@ -98,9 +98,6 @@ ${block('linuxIntel', '      ')}
   end
 
   def install
-    # The binary resolves its web assets as dirname(execPath)/web/dist, so it
-    # has to stay next to the extracted tree. Homebrew resolves the symlink
-    # when the executable starts, which keeps that lookup pointing at libexec.
     libexec.install Dir["*"]
     binary = Dir[libexec/"dvalincode-*"].find { |f| File.file?(f) && File.executable?(f) }
     odie "no dvalincode binary in the archive" if binary.nil?

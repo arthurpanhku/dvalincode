@@ -92,7 +92,6 @@ mkdir -p "$RELEASE_DIR/tmp" "$RELEASE_DIR/pkg"
 
 # ── 3. Compile + package each target ──────────────────────────────────
 # Unified entry: the binary is the full CLI. Bare `dvalincode` opens the
-# terminal agent (TUI); `dvalincode serve` starts the web server + GUI.
 ENTRY="src/index.ts"
 
 for i in "${!BUN_TARGETS[@]}"; do
@@ -193,11 +192,9 @@ done
 rm -rf "${RELEASE_DIR}/tmp" "${RELEASE_DIR}/pkg"
 
 # ── 4. Checksums ──────────────────────────────────────────────────────
-echo "▶ Generating runtime dependency SBOMs…"
+echo "▶ Generating the runtime dependency SBOM…"
 npm sbom --sbom-format=cyclonedx --omit=dev --package-lock-only \
   > "${RELEASE_DIR}/dvalincode-v${VERSION}-cli.cdx.json"
-npm --prefix web sbom --sbom-format=cyclonedx --omit=dev --package-lock-only \
-  > "${RELEASE_DIR}/dvalincode-v${VERSION}-web.cdx.json"
 
 echo "▶ Generating SHA256SUMS.txt"
 (
@@ -267,9 +264,8 @@ echo "━━━━━━━━━━━━━━━━━━━━━━━━�
 echo
 echo "All archives passed the structure + checksum smoke test."
 echo
-echo "Manual verification before publishing:"
-echo "  • macOS/Linux: tar xzf the archive, run ./dvalincode-<platform>/<binary> serve"
-echo "    → DvalinCode serves http://localhost:3000 (the web GUI)."
-echo "    Bare ./dvalincode-<platform>/<binary> opens the terminal agent (TUI)."
-echo "  • Windows: unzip and run dvalincode-windows-x64.exe serve → opens http://localhost:3000."
-echo "    Regression signal: ENOENT mentioning B:\\~BUN\\root\\web\\dist\\index.html."
+echo "Manual verification before publishing:
+  • macOS/Linux: tar xzf the archive, then run
+    ./dvalincode-<platform>/<binary> --version and
+    ./dvalincode-<platform>/<binary> verify-pr --help
+  • Windows: unzip and run dvalincode-windows-x64.exe --version"

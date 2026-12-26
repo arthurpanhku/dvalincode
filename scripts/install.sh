@@ -112,10 +112,6 @@ fi
 ARCHIVE_ROOT="$(find "$TMP" -mindepth 1 -maxdepth 1 -type d -name 'dvalincode-*' | head -1)"
 [ -n "$ARCHIVE_ROOT" ] || fail "Could not find extracted directory."
 
-# The binary resolves web/dist/ relative to its own location, so the binary
-# must live at $INSTALL_DIR/ (not a bin/ subdirectory) and web/ must be
-# adjacent: $INSTALL_DIR/web/dist/.  A thin wrapper at bin/dvalincode
-# exec's the real binary so PATH stays tidy.
 
 rm -rf "${INSTALL_DIR}/web" "${INSTALL_DIR}/bin" "${INSTALL_DIR}/dvalincode"
 mkdir -p "${INSTALL_DIR}/bin"
