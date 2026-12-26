@@ -118,12 +118,21 @@ export function resolveSigningKey(explicitFile?: string, env: NodeJS.ProcessEnv 
  * change under review's own code — its tests, its build — and they inherit this
  * process's environment. A key left in `DVALIN_SIGNING_KEY` while they run is a
  * key the reviewed change can read and use to sign whatever it likes. Taken
- * into memory here, it never reaches a child process.
+ * into memory here, it is not inherited by a child process.
+ *
+ * `DVALIN_INPUT_SIGNING_KEY` is the Action's own copy. Up to v0.29.0 the Action
+ * set it on the step that runs the checks, and it was inherited by them.
+ *
+ * This is not isolation. On Linux a process of the same user can still read the
+ * environment this one was started with. To sign for code you do not trust, run
+ * the verification without a key and sign afterwards with `sign-fix`, which is
+ * what the Action does.
  */
 export function takeSigningKey(explicitFile?: string, env: NodeJS.ProcessEnv = process.env): KeyObject | undefined {
   const key = resolveSigningKey(explicitFile, env);
   delete env.DVALIN_SIGNING_KEY;
   delete env.DVALIN_SIGNING_KEY_FILE;
+  delete env.DVALIN_INPUT_SIGNING_KEY;
   return key;
 }
 

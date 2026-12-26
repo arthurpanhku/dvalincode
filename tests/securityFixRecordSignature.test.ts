@@ -151,11 +151,13 @@ describe('key configuration', () => {
   });
 
   it('takes the signing key out of the environment so the checks it precedes cannot read it', () => {
-    const env: NodeJS.ProcessEnv = { DVALIN_SIGNING_KEY: ci.privateKeyPem, DVALIN_SIGNING_KEY_FILE: '/nope' };
+    const env: NodeJS.ProcessEnv = { DVALIN_SIGNING_KEY: ci.privateKeyPem, DVALIN_SIGNING_KEY_FILE: '/nope', DVALIN_INPUT_SIGNING_KEY: ci.privateKeyPem };
     const key = takeSigningKey(undefined, env);
     expect(key?.asymmetricKeyType).toBe('ed25519');
     expect(env.DVALIN_SIGNING_KEY).toBeUndefined();
     expect(env.DVALIN_SIGNING_KEY_FILE).toBeUndefined();
+    // What Actions pinned to v0.22.0 through v0.29.0 set beside it.
+    expect(env.DVALIN_INPUT_SIGNING_KEY).toBeUndefined();
   });
 
   it('treats no configured key as unsigned, not as an error', () => {

@@ -19,7 +19,7 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 const actionYaml = readFileSync(path.join(repoRoot, 'action.yml'), 'utf8').replace(/\r\n/g, '\n');
 
 function scanScript(): string {
-  const step = actionYaml.slice(actionYaml.indexOf('- name: Run Dvalin scan'), actionYaml.indexOf('- name: Build summary'));
+  const step = actionYaml.slice(actionYaml.indexOf('- name: Run Dvalin scan'), actionYaml.indexOf('- name: Sign the fresh record'));
   const body = step.slice(step.indexOf('run: |\n') + 'run: |\n'.length);
   return body.split('\n').map(line => line.replace(/^ {8}/, '')).join('\n');
 }
@@ -89,5 +89,59 @@ describe.skipIf(process.platform === 'win32')('the scan step and the checkout it
     const run = runStep({ STAND_IN_FAILS: '1' });
     expect(run.status).toBe(1);
     expect(existsSync(path.join(dir, 'repo/reports/dvalin.sarif'))).toBe(true);
+  });
+});
+
+/**
+ * Up to v0.29.0 the step that ran the reviewed change's own code also held the
+ * signing key. Asserted on the text of the step because that is where the
+ * exposure is: whatever its `env:` names, every process it starts can read.
+ */
+describe('the signing key and the code under review', () => {
+  const steps = actionYaml.slice(actionYaml.indexOf('\nruns:')).split(/\n {4}- name: /).slice(1);
+
+  it('is given only to a step that runs no checks, after the one that does', () => {
+    const holding = steps.filter(step => step.includes('inputs.signing-key'));
+    expect(holding.map(step => step.split('\n')[0])).toEqual(['Sign the fresh record']);
+    expect(holding[0]).not.toMatch(/security (?:reverify|referee|verify)\b/);
+    const names = steps.map(step => step.split('\n')[0]);
+    expect(names.indexOf('Sign the fresh record')).toBeGreaterThan(names.indexOf('Run Dvalin scan'));
+    expect(names.indexOf('Sign the fresh record')).toBeLessThan(names.indexOf('Build summary'));
+  });
+
+  it.skipIf(process.platform === 'win32')('signs the record that was issued, and refuses one that changed since', () => {
+    const step = steps.find(each => each.startsWith('Sign the fresh record'))!;
+    const script = step.slice(step.indexOf('run: |\n') + 'run: |\n'.length).split('\n').map(line => line.replace(/^ {8}/, '')).join('\n');
+    writeFileSync(path.join(dir, 'action/dist/index.js'), `
+      const fs = require('fs');
+      const file = process.argv[4];
+      if (process.argv[3] !== 'sign-fix' || !process.env.DVALIN_SIGNING_KEY) process.exit(9);
+      fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')), signatures: [{ keyId: 'k' }] }));
+    `);
+    const record = path.join(dir, 'repo/fresh.json');
+    const report = path.join(dir, 'temp/dvalin-reverify.json');
+    const sign = (hash: string) => {
+      writeFileSync(record, JSON.stringify({ recordHash: 'issued' }));
+      writeFileSync(report, JSON.stringify({ verdict: 'verified', record: { recordHash: 'issued' } }));
+      return spawnSync('bash', ['--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', script], {
+        cwd: path.join(dir, 'repo'),
+        encoding: 'utf8',
+        env: {
+          ...process.env, GITHUB_ACTION_PATH: path.join(dir, 'action'), DVALIN_VERSION: 'local', DVALIN_SIGNING_KEY: 'key',
+          DVALIN_REVERIFIED: 'fresh.json', DVALIN_RECORD_HASH: hash, DVALIN_WORK: path.join(dir, 'temp'),
+        },
+      });
+    };
+
+    const signed = sign('issued');
+    expect(signed.stderr).toBe('');
+    expect(signed.status).toBe(0);
+    // The summary reads the report, and names the key from there.
+    expect(JSON.parse(readFileSync(report, 'utf8'))).toMatchObject({ verdict: 'verified', record: { signatures: [{ keyId: 'k' }] } });
+
+    const swapped = sign('something-else');
+    expect(swapped.status).toBe(1);
+    expect(swapped.stdout).toContain('was not signed');
+    expect(readFileSync(record, 'utf8')).not.toContain('signatures');
   });
 });

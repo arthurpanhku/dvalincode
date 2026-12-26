@@ -495,9 +495,13 @@ says it fixed and *who* the executor was. Everything else is observed again:
 - a fresh record is issued from those observations, and the job fails unless it
   verifies.
 
-With `signing-key` the fresh record is signed (Ed25519, over its hash). The key
-is taken into memory and removed from the environment before the project's
-checks run, so the code under review cannot read it. Downstream — a release
+With `signing-key` the fresh record is signed (Ed25519, over its hash). The
+Action signs in a step of its own, after the project's checks have finished, so
+the step that runs the code under review never holds the key. **Before v0.29.1
+it did:** if you used `signing-key` with v0.22.0 to v0.29.0, move the Action to
+`@v0` or `@v0.29.1` and replace the key. A job is still one machine, so for code
+you do not trust at all, sign in a separate job with `dvalin sign-fix`. The same
+applies to `--sign-key` on a command that also runs checks. Downstream — a release
 job, another repository, an auditor — can then require that signature:
 
 ```sh
