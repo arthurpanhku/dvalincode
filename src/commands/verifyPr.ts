@@ -2,6 +2,7 @@ import path from 'node:path';
 import { mkdir, writeFile } from 'node:fs/promises';
 import type { Command } from 'commander';
 import { EXIT, UsageError } from '../core/exitCodes.js';
+import { printFailedCheck } from '../security/checkOutput.js';
 import { resolveWorkspaceRoot } from '../core/workspace.js';
 import { parseDvalinScannerIds } from './dvalin.js';
 import {
@@ -100,6 +101,7 @@ export function registerVerifyPrCommand(parent: Command): void {
       // before the checks run — the checks are the reviewed change's own code.
       const signingKey = takeSigningKey(options.signKey);
       const report = await reverifyFixRecord({
+        onFailedCheck: printFailedCheck,
         declared: {
           declaredIds,
           executor: context.executor,

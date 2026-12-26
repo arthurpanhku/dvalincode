@@ -1,4 +1,7 @@
 import { checkCommand, loadPolicy } from '../core/policy.js';
+import { stripVTControlCharacters } from 'node:util';
+import { redactCredentials } from '../core/redactSecrets.js';
+import type { FailedCheckOutput } from '../security/checkOutput.js';
 import { runGovernedProcess } from '../core/subprocessSandbox.js';
 import { pickProjectCheck, type CheckKind } from '../tools/runCheck.js';
 import { sha256 } from '../audit/hash.js';
@@ -79,6 +82,13 @@ export async function runProjectVerification(options: VerifyOptions): Promise<Ve
   return { evidence, outputTails, skipped };
 }
 
+/** The checks of a run that did not pass, with what each printed. */
+export function failedOutputs(run: VerificationRun): FailedCheckOutput[] {
+  return run.evidence.flatMap((check, index) => check.passed
+    ? []
+    : [{ command: check.command, exitCode: check.exitCode, output: run.outputTails[index] ?? '' }]);
+}
+
 async function runOne(
   kind: string,
   picked: { command: string; args: string[] },
@@ -109,7 +119,8 @@ async function runOne(
 const TAIL_LINES = 40;
 
 function tailOf(output: string): string {
-  return output.trimEnd().split('\n').slice(-TAIL_LINES).join('\n');
+  // Before the cut: a credential that straddles it would no longer be recognized.
+  return redactCredentials(stripVTControlCharacters(output)).trimEnd().split('\n').slice(-TAIL_LINES).join('\n');
 }
 
 async function execute(
@@ -139,6 +150,7 @@ async function execute(
     policy,
     toolName: 'dvalin_verify',
     preferSandboxWhenUnrestricted: true,
+    keepOutput: 'end',
   });
 
   // Same shape the tool-layer tap emits for `run_check`, so anything already

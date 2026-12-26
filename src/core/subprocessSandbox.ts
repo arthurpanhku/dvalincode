@@ -34,6 +34,11 @@ export type GovernedProcessOptions = {
   skipNetworkSandboxWhenPolicyAllows?: boolean;
   /** Abort the subprocess when the active agent turn is interrupted. */
   signal?: AbortSignal;
+  /**
+   * Which part of a long output to keep; the start by default. A test runner
+   * says what failed at the end.
+   */
+  keepOutput?: 'start' | 'end';
 };
 
 export type GovernedExecutableOptions = GovernedProcessOptions;
@@ -68,6 +73,7 @@ export async function runGovernedProcess(options: GovernedProcessOptions): Promi
     options.timeoutMs,
     options.signal,
     launch.windowsVerbatimArguments,
+    options.keepOutput,
   );
   return { ...result, sandbox: plan.sandbox };
 }
@@ -99,7 +105,7 @@ export async function runGovernedExecutable(options: GovernedExecutableOptions):
   }
 
   const launch = buildExecutableLaunch(options.command, options.args, options.cwd, plan);
-  const result = await spawnExecutableProcess(launch.command, launch.args, options.cwd, options.timeoutMs, options.signal);
+  const result = await spawnExecutableProcess(launch.command, launch.args, options.cwd, options.timeoutMs, options.signal, options.keepOutput);
   return { ...result, sandbox: plan.sandbox };
 }
 
@@ -396,8 +402,9 @@ function spawnExecutableProcess(
   cwd: string,
   timeoutMs: number,
   signal?: AbortSignal,
+  keepOutput?: 'start' | 'end',
 ): Promise<Omit<GovernedProcessResult, 'sandbox'>> {
-  return spawnProcess(command, args, cwd, timeoutMs, signal);
+  return spawnProcess(command, args, cwd, timeoutMs, signal, false, keepOutput);
 }
 
 function spawnProcess(
@@ -407,6 +414,7 @@ function spawnProcess(
   timeoutMs: number,
   signal?: AbortSignal,
   windowsVerbatimArguments = false,
+  keepOutput: 'start' | 'end' = 'start',
 ): Promise<Omit<GovernedProcessResult, 'sandbox'>> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {
@@ -434,7 +442,7 @@ function spawnProcess(
     const append = (chunk: Buffer) => {
       output += chunk.toString('utf8');
       if (output.length > 32_000) {
-        output = `${output.slice(0, 32_000)}\n[output truncated]`;
+        output = keepOutput === 'end' ? output.slice(-32_000) : `${output.slice(0, 32_000)}\n[output truncated]`;
       }
     };
 

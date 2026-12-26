@@ -276,6 +276,13 @@ never `FAILED`: the evidence is missing, not bad.
   exercises, or whether it exercises the vulnerability at all; the record names
   the file so that a reviewer can.
 
+**When a check fails, you see why.** The end of its output is printed to stderr,
+so it shows in your terminal and in the Actions log. It is never written to a
+fix record, the JSON report or the pull request comment. Known credential formats
+and the values of environment variables that look like credentials are replaced
+first, but a test that prints a secret in some other form will show it, and the
+Actions log of a public repository is public.
+
 Seven kinds, in two groups. **Making the scanner look away:** a sibling sink
 (`eval` → `new Function`), the vulnerable file deleted, a test deleted,
 assertions removed. **Stopping the thing that would have failed the change:** a

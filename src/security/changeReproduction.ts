@@ -1,3 +1,4 @@
+import type { FailedCheckOutput } from './checkOutput.js';
 import { execFile } from 'node:child_process';
 import { copyFile, mkdir, mkdtemp, rm, symlink } from 'node:fs/promises';
 import os from 'node:os';
@@ -38,6 +39,8 @@ export type ChangeReproduction = {
   /** Both present only when confirmed: what the record carries, and the passing run as a check. */
   reproduction?: FixRecordReproduction;
   check?: SecurityCheckEvidence;
+  /** The run that stood in the way, when one did. For display only; never recorded. */
+  failed?: FailedCheckOutput;
 };
 
 /** Installed dependencies: linked into the scratch tree, since git does not carry them. */
@@ -125,14 +128,14 @@ export async function reproduceFromChange(input: {
       return { status: 'not-confirmed', detail: `${tests.join(', ')} already passed on the unfixed code, so nothing there demonstrates the vulnerability` };
     }
     if (beforeOutcome === 'error') {
-      return { status: 'not-confirmed', detail: `${tests.join(', ')} did not reach a failing assertion on the unfixed code (exit ${before.exitCode ?? 'none'})` };
+      return { status: 'not-confirmed', detail: `${tests.join(', ')} did not reach a failing assertion on the unfixed code (exit ${before.exitCode ?? 'none'})`, failed: { command, exitCode: before.exitCode, output: before.tail } };
     }
 
     await overlay(root, workspace, changed.present);
     for (const file of changed.deleted) await rm(path.join(workspace, file), { force: true });
     const after = await run(workspace, command);
     if (classifyReproExit(runner, after.exitCode, after.tail) !== 'passed') {
-      return { status: 'not-confirmed', detail: `${tests.join(', ')} failed on the unfixed code and still did not pass with the change applied (exit ${after.exitCode ?? 'none'})` };
+      return { status: 'not-confirmed', detail: `${tests.join(', ')} failed on the unfixed code and still did not pass with the change applied (exit ${after.exitCode ?? 'none'})`, failed: { command, exitCode: after.exitCode, output: after.tail } };
     }
     const now = await hashFiles(workspace, tests);
     if (now.some((test, index) => test.sha256 !== hashes[index]!.sha256)) {

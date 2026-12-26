@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { AuditSink } from '../audit/log.js';
 import { loadPolicy } from '../core/policy.js';
-import { runProjectVerification } from '../remediation/verify.js';
+import { failedOutputs, runProjectVerification } from '../remediation/verify.js';
+import type { FailedCheckOutput } from './checkOutput.js';
 import { runDvalinScanSuite, type DvalinScanSuiteResult } from '../remediation/scannerSuite.js';
 import { reproduceFromChange, type ChangeReproduction } from './changeReproduction.js';
 import { classifyTarget, deriveCoverage } from './contracts.js';
@@ -30,6 +31,8 @@ export async function runWorkflowVerification(input: {
   workflow: SecurityWorkflow;
   checks: DvalinSecurityConfig['checks'];
   timeoutMs?: number;
+  /** Told what each failing check printed; see checkOutput.ts for why that is not in the result. */
+  onFailedCheck?: (failed: FailedCheckOutput) => void;
   executor?: FixExecutor;
   verifyCommands?: string[];
   /** Dependency seam used by MCP hosts and deterministic contract tests. */
@@ -113,6 +116,7 @@ export async function runWorkflowVerification(input: {
     ...(guarded.evasion ? { evasion: guarded.evasion } : {}),
     ...(reproduced?.reproduction ? { reproduction: reproduced.reproduction } : {}),
   });
+  for (const each of [...failedOutputs(verification), ...(reproduced?.failed ? [reproduced.failed] : [])]) input.onFailedCheck?.(each);
   if (updated.verification?.record) saveFixRecord(updated.verification.record);
   return updated;
 }

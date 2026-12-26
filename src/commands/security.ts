@@ -15,6 +15,7 @@ import {
   takeSigningKey,
 } from '../security/fixRecordSignature.js';
 import type { KeyObject } from 'node:crypto';
+import { printFailedCheck } from '../security/checkOutput.js';
 import { reverifyFixRecord, type ReverificationReport } from '../security/reverify.js';
 import { currentHead } from '../security/guardedScan.js';
 import { runWorkflowVerification } from '../security/verifyRun.js';
@@ -336,6 +337,7 @@ export function registerSecuritySubcommands(parent: Command): void {
       const loaded = await loadSecurityConfig(workflow.root);
       const timeoutMs = positiveInteger(options.timeout, '--timeout') * 1000;
       const updated = await runWorkflowVerification({
+        onFailedCheck: printFailedCheck,
         workflow,
         checks: loaded.config.checks,
         timeoutMs,
@@ -482,6 +484,7 @@ export function registerSecuritySubcommands(parent: Command): void {
       // are the reviewed change's own code and would otherwise inherit the key.
       const signingKey = takeSigningKey(options.signKey);
       const report = await reverifyFixRecord({
+        onFailedCheck: printFailedCheck,
         claim,
         root: await resolveWorkspaceRoot(path.resolve(process.cwd(), inputPath)),
         base: options.base,
@@ -545,6 +548,7 @@ export function registerSecuritySubcommands(parent: Command): void {
       // before the checks run — the checks are the reviewed change's own code.
       const signingKey = takeSigningKey(options.signKey);
       const report = await reverifyFixRecord({
+        onFailedCheck: printFailedCheck,
         declared: {
           declaredIds,
           executor: options.executor,
