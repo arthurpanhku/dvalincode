@@ -5,6 +5,11 @@ All notable changes to the Dvalin Security Scan extension.
 The version tracks the `dvalincode` CLI it is built against, so a given
 extension version and CLI version always mean the same scanner.
 
+## 0.29.2
+
+No extension-facing changes. The version tracks the `dvalincode` CLI, so it pairs
+with CLI 0.29.2, which fixes a provider-egress bypass for IPv4-mapped IPv6 addresses.
+
 ## 0.29.1
 
 No extension-facing changes. The version tracks the `dvalincode` CLI, so it pairs
