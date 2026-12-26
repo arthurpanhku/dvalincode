@@ -20,6 +20,25 @@ export function redactToolText(value: string): { text: string; count: number } {
   return { text: value, count };
 }
 
+/** A key block whose first line was cut off, as the end of a long output can be. */
+const headlessKey = /(?:^[ \t]*[A-Za-z0-9+/=]{16,}[ \t]*\r?\n)+[ \t]*-----END (?:[A-Z0-9]+ )*PRIVATE KEY-----/gm;
+const SENSITIVE_NAME = /TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|PRIVATE|API_?KEY|ACCESS_?KEY|SIGNING_?KEY|(?:^|_)(?:PAT|AUTH)$/i;
+
+/**
+ * For program output shown to people. A program inherits this environment, so
+ * the values it could have printed are known exactly, whatever format they
+ * have; the patterns above then catch what came from anywhere else.
+ */
+export function redactCredentials(value: string, env: NodeJS.ProcessEnv = process.env): string {
+  const secrets = Object.entries(env)
+    .filter(([name, secret]) => SENSITIVE_NAME.test(name) && (secret ?? '').trim().length >= 8)
+    .map(([, secret]) => secret!.trim())
+    // Longest first, so one that contains another is replaced whole.
+    .sort((a, b) => b.length - a.length);
+  for (const secret of secrets) value = value.split(secret).join(REDACTION_PLACEHOLDER);
+  return redactToolText(value).text.replace(headlessKey, REDACTION_PLACEHOLDER);
+}
+
 /**
  * Refuse a write that would add redaction placeholders to a file. The model
  * only ever saw the placeholder, so writing it back (a whole-file rewrite of a

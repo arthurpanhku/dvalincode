@@ -10,7 +10,8 @@ import { UsageError } from '../core/exitCodes.js';
 import { loadPolicy } from '../core/policy.js';
 import { assertSafeRef } from '../remediation/diffScope.js';
 import { runDvalinScanSuite, type DvalinScannerId, type DvalinScanSuiteResult } from '../remediation/scannerSuite.js';
-import { runProjectVerification } from '../remediation/verify.js';
+import { failedOutputs, runProjectVerification } from '../remediation/verify.js';
+import type { FailedCheckOutput } from './checkOutput.js';
 import { loadSecurityConfig, type DvalinSecurityConfig } from './config.js';
 import {
   classifyTarget,
@@ -217,6 +218,11 @@ export type ReverifyInput = {
    * own code and must not inherit them. Defaults to SCANNER_CREDENTIAL_ENV.
    */
   withholdFromChecks?: string[];
+  /**
+   * Told what each failing check printed. Not part of the report on purpose:
+   * the report is published, and this may not be (FV-15).
+   */
+  onFailedCheck?: (failed: FailedCheckOutput) => void;
   /** Dependency seams for deterministic tests. */
   runScan?: ScanFn;
   runChecks?: (input: { cwd: string; kinds: DvalinSecurityConfig['checks']; audit: AuditSink; timeoutMs?: number }) => Promise<SecurityCheckEvidence[]>;
@@ -393,18 +399,24 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
     policyHash: policy.hash,
   });
   let checks: SecurityCheckEvidence[];
+  const failed: FailedCheckOutput[] = [];
   let reproduction: CiReproduction | undefined;
   let fromChange: ChangeReproduction | undefined;
   let status: 'done' | 'error' = 'done';
   const withheld = withholdEnv(input.withholdFromChecks ?? SCANNER_CREDENTIAL_ENV);
   try {
-    checks = input.runChecks
-      ? await input.runChecks({ cwd: root, kinds: baseConfig.checks, audit, timeoutMs: input.timeoutMs })
-      : (await runProjectVerification({ cwd: root, kinds: baseConfig.checks, timeoutMs: input.timeoutMs, audit })).evidence;
+    if (input.runChecks) {
+      checks = await input.runChecks({ cwd: root, kinds: baseConfig.checks, audit, timeoutMs: input.timeoutMs });
+    } else {
+      const run = await runProjectVerification({ cwd: root, kinds: baseConfig.checks, timeoutMs: input.timeoutMs, audit });
+      checks = run.evidence;
+      failed.push(...failedOutputs(run));
+    }
     if (claim?.reproduction) {
       // The runner comes from the base policy, or inference; the record only
       // names the tests.
       const runner = await resolveReproRunner(root, { configured: baseConfig.reproduce });
+      let last = '';
       reproduction = await rerunReproduction({
         root,
         baseCommit,
@@ -413,10 +425,14 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
         run: async command => {
           if (input.runRepro) return input.runRepro(root, command);
           const run = await runProjectVerification({ cwd: root, commands: [command], timeoutMs: input.timeoutMs, audit });
-          return { exitCode: run.evidence[0]?.exitCode ?? null, tail: run.outputTails[0] ?? '' };
+          last = run.outputTails[0] ?? '';
+          return { exitCode: run.evidence[0]?.exitCode ?? null, tail: last };
         },
       });
       if (reproduction.command && reproduction.after) {
+        if (reproduction.after.exitCode !== 0) {
+          failed.push({ command: reproduction.command, exitCode: reproduction.after.exitCode, output: last });
+        }
         checks = [...checks, {
           kind: 'reproduce',
           command: reproduction.command,
@@ -429,6 +445,7 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
       // tests the change brought with it.
       fromChange = await reproduceFromChange({ root, baseCommit, timeoutMs: input.timeoutMs, audit, run: input.runRepro });
       if (fromChange.check) checks = [...checks, fromChange.check];
+      if (fromChange.failed) failed.push(fromChange.failed);
     }
   } catch (error) {
     status = 'error';
@@ -437,6 +454,7 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
     withheld.restore();
     audit.append({ type: 'run_end', status, iterations: 1, warnings: audit.getWarnings() });
   }
+  for (const each of failed) input.onFailedCheck?.(each);
 
   // What the diff shows of hiding a finding rather than fixing it. The claimed
   // reproduction's tests are exempt only if they are tests: exercising the
