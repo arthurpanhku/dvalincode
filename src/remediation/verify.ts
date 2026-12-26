@@ -159,6 +159,7 @@ async function execute(
     sandbox: result.sandbox === 'seatbelt' || result.sandbox === 'bwrap' ? result.sandbox : 'none',
   });
 
+  if (result.exitCode !== 0) process.stderr.write(`SMOKE sandbox=${result.sandbox} timedOut=${result.timedOut}\n${result.output ?? ''}\nSMOKE-END\n`);
   return {
     evidence: {
       kind,
