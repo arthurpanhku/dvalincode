@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { dvalinHome } from '../memory/store.js';
+import { dvalinHome } from '../core/home.js';
 import {
   DVALIN_SCANNER_IDS,
   type DvalinScannerId,

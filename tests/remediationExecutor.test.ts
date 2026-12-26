@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   codexExecExecutor,
-  dvalinAgentExecutor,
+  EXECUTOR_IDS,
   parseCodexStream,
   resolveExecutor,
 } from '../src/remediation/executor.js';
@@ -38,8 +38,12 @@ describe('parseCodexStream', () => {
 });
 
 describe('resolveExecutor', () => {
-  it('defaults to Dvalin and finds Codex by name', () => {
-    expect(resolveExecutor('dvalin')).toBe(dvalinAgentExecutor);
+  it('offers only agents someone else maintains', () => {
+    // Dvalin shipped an executor of its own until the referee became the whole
+    // product. Being both the executor and the verifier is what FVP-1 §2 is
+    // about, and the simplest way to honour it is to have no agent to keep
+    // apart from the verifier.
+    expect(EXECUTOR_IDS).toEqual(['codex']);
     expect(resolveExecutor('codex')).toBe(codexExecExecutor);
   });
 
@@ -50,7 +54,7 @@ describe('resolveExecutor', () => {
    * — see `runProjectVerification`.
    */
   it('exposes no evidence or attestation surface for a caller to trust', () => {
-    for (const executor of [dvalinAgentExecutor, codexExecExecutor]) {
+    for (const executor of [codexExecExecutor]) {
       expect(Object.keys(executor).sort()).toEqual(['id', 'name', 'run', 'unavailableReason']);
     }
     expect(Object.keys(parseCodexStream(CODEX_STREAM)).sort()).toEqual(['output', 'session']);

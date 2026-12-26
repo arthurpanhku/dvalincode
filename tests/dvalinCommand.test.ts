@@ -20,7 +20,7 @@ import {
   verificationEvidenceFromAudit,
 } from '../src/remediation/automate.js';
 import { renderSecurityGate } from '../src/security/render.js';
-import { renderSecuritySuiteToolOutput } from '../src/tools/runSecuritySuite.js';
+import { renderSecuritySuiteToolOutput } from '../src/security/render.js';
 import { renderSecurityExecution, type ExecutedSecurityScan } from '../src/commands/security.js';
 import { REPRODUCE_CHECK, REPRODUCTION } from './reproFixture.js';
 

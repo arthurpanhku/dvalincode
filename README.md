@@ -71,9 +71,10 @@ the fix holds up.
 
 Dvalin is not another scanner and not another coding agent. It is the referee
 between them, and its verdict is the same whichever agent wrote the fix.
-Built-in rules make the first scan work with nothing installed, and a built-in
-agent that ships with Dvalin's security skills can act as the fixer; both are
-optional.
+Built-in rules make the first scan work with nothing installed. Dvalin writes no
+fixes of its own: being the executor as well as the verifier is the thing its
+own profile exists to prevent, so the fixing is yours to choose and ours to
+judge.
 
 Security agents from model vendors find, fix and validate inside one product,
 built on that vendor's models and API. Dvalin can import their findings and
@@ -137,7 +138,7 @@ Fix record 2c9d71ac03e0 · VERIFIED · scan-and-checks
 ### Three answers, one vocabulary
 
 Every surface — the CLI, the MCP tools your agent calls, the GitHub Action's
-outputs, the desktop app — answers in the same three words, with the same exit
+outputs, the MCP tools — answers in the same three words, with the same exit
 codes:
 
 | | exit | when |
@@ -245,9 +246,9 @@ Dvalin's sandbox blocks them.
 
 ## Install
 
-Dvalin ships in the `dvalincode` package with two commands: `dvalin` for the
-security workflow, and `dvalincode` for everything, including the built-in
-agent.
+Dvalin ships in the `dvalincode` package as two commands for one program:
+`dvalin`, and `dvalincode` kept as an alias because the name is already in
+Homebrew taps, pre-commit hooks and `npx` lines.
 
 **CLI** (macOS · Linux · Windows):
 
@@ -256,10 +257,6 @@ curl -fsSL https://raw.githubusercontent.com/arthurpanhku/dvalincode/main/script
 ```
 
 Homebrew, Windows and manual downloads are in the [CLI guide](docs/cli.md).
-
-**Desktop app** (macOS · Windows): the same engine in a window, with the Dvalin
-security workspace and the built-in agent. See the
-[desktop app guide](docs/gui.md).
 
 [Code signing policy](docs/CODE-SIGNING.md) · [Privacy notice](docs/PRIVACY.md).
 Free Windows signing through SignPath Foundation is being prepared; approval
@@ -288,10 +285,8 @@ and production signing have not been confirmed.
 ## Documentation
 
 - [CLI guide](docs/cli.md): gates, the fix loop, CI, MCP and headless runs
-- [Desktop app guide](docs/gui.md)
 - [How verification works (FVP-1)](docs/spec/FIX-VERIFICATION.md)
 - [Dvalin security workspace](docs/DVALIN.md): scanners, SARIF and Codex Security import
-- [The built-in agent](docs/agent.md): modes, skills, tools, providers, architecture and FAQ
 - [Trust and governance](docs/trust.md): org policy, audit trail, threat model and evidence
 - [Security strategy](docs/SECURITY-AGENT-STRATEGY.md): what Dvalin competes on, and what it doesn't
 

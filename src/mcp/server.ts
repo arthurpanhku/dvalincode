@@ -5,13 +5,6 @@ import type { Readable, Writable } from 'node:stream';
 
 import { listRuns, readRecords, type AuditRecord } from '../audit/log.js';
 import { renderRecords } from '../audit/report.js';
-import type { CodePermissionMode } from '../agent/modes.js';
-import {
-  executeHarnessRun,
-  type HarnessRunExecution,
-  type HarnessRunHooks,
-  type HarnessRunRequest,
-} from '../harness/run.js';
 import type { UnattendedPermissionMode } from '../core/policy.js';
 import {
   DVALIN_SCANNER_IDS,
@@ -33,8 +26,6 @@ import {
   loadSecurityWorkflow,
   verifySecurityWorkflow,
 } from '../security/workflow.js';
-import { readJournal, type JournalTurnEnd } from '../sessions/journal.js';
-import { loadSession, type Session } from '../sessions/store.js';
 import { VERSION } from '../version.js';
 
 /**
@@ -76,9 +67,7 @@ export type McpServerOptions = {
 };
 
 export type McpServerDependencies = {
-  executeRun: (request: HarnessRunRequest, hooks?: HarnessRunHooks) => Promise<HarnessRunExecution>;
   runScan: (cwd: string, options: { scanners?: DvalinScannerId[]; timeoutMs?: number; scope?: DiffScope }) => Promise<DvalinScanSuiteResult>;
-  loadSession: (id: string) => Promise<Session | null>;
   readAuditRecords: typeof readRecords;
   listAuditRuns: typeof listRuns;
   createWorkflow: typeof createSecurityWorkflow;
@@ -111,37 +100,6 @@ const MCP_TOOLS = [
       + 'that will be repaired; it returns a workflow ID for dvalin_get_finding and dvalin_verify_findings. It never edits project files.',
     inputSchema: scanInputSchema(),
     annotations: stateAnnotations(true),
-    outputSchema: objectOutputSchema(),
-  },
-  {
-    name: 'dvalin_run_task',
-    description: 'Run a complete governed coding task inside DvalinCode. Long calls are expected; callers should use a generous timeout.',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        prompt: { type: 'string' },
-        cwd: { type: 'string' },
-        permission_mode: { type: 'string', enum: ['plan', 'auto', 'bypass'] },
-        session_id: { type: 'string' },
-        max_iterations: { type: 'integer', minimum: 1 },
-        timeout_minutes: { type: 'number', exclusiveMinimum: 0 },
-      },
-      required: ['prompt'],
-      additionalProperties: false,
-    },
-    annotations: writeAnnotations(),
-    outputSchema: objectOutputSchema(),
-  },
-  {
-    name: 'dvalin_get_session',
-    description: 'Get a durable DvalinCode session summary and its latest audit anchor.',
-    inputSchema: {
-      type: 'object',
-      properties: { session_id: { type: 'string' } },
-      required: ['session_id'],
-      additionalProperties: false,
-    },
-    annotations: readAnnotations(),
     outputSchema: objectOutputSchema(),
   },
   {
@@ -226,9 +184,7 @@ export async function createMcpServer(
   overrides: Partial<McpServerDependencies> = {},
 ): Promise<DvalinMcpServer> {
   const deps: McpServerDependencies = {
-    executeRun: executeHarnessRun,
     runScan: runDvalinScanSuite,
-    loadSession,
     readAuditRecords: readRecords,
     listAuditRuns: listRuns,
     createWorkflow: createSecurityWorkflow,
@@ -380,51 +336,6 @@ async function callTool(
       })),
       coverage,
       gate,
-    };
-    return toolResult(JSON.stringify(body), false, body);
-  }
-
-  if (name === 'dvalin_run_task') {
-    const prompt = requireString(args.prompt, 'prompt');
-    if (!prompt.trim()) throw new Error('prompt must not be empty');
-    const cwd = args.cwd === undefined ? context.serverCwd : requireString(args.cwd, 'cwd');
-    const resolvedCwd = await resolveAllowedWorkspace(cwd, context.allowedWorkspaces);
-    const permissionMode = optionalPermissionMode(args.permission_mode);
-    const sessionId = optionalString(args.session_id, 'session_id');
-    const maxIterations = optionalPositiveNumber(args.max_iterations, 'max_iterations', true);
-    const timeoutMinutes = optionalPositiveNumber(args.timeout_minutes, 'timeout_minutes', false);
-
-    const execution = await context.deps.executeRun({
-      content: prompt,
-      cwd: resolvedCwd,
-      sessionId,
-      mode: 'code',
-      permissionMode: permissionMode as CodePermissionMode | undefined,
-      maxIterations,
-      timeoutMinutes,
-      maxPermissionMode: context.maxPermissionMode,
-      unattended: true,
-      origin: 'mcp-serve',
-    });
-    return toolResult(JSON.stringify(execution.result), execution.exitCode !== 0, execution.result as unknown as Record<string, unknown>);
-  }
-
-  if (name === 'dvalin_get_session') {
-    const sessionId = requireString(args.session_id, 'session_id');
-    const session = await context.deps.loadSession(sessionId);
-    if (!session) throw new Error(`Session not found: ${sessionId}`);
-    await resolveAllowedWorkspace(session.cwd, context.allowedWorkspaces);
-    const latest = [...readJournal(session.id)].reverse().find(
-      (entry): entry is JournalTurnEnd & { seq: number; ts: string } =>
-        entry.type === 'turn_end' && !!(entry.runId || entry.auditHead),
-    );
-    const body = {
-      sessionId: session.id,
-      cwd: session.cwd,
-      summary: session.summary ?? '',
-      messageCount: session.messages.length,
-      runId: latest?.runId,
-      auditHead: latest?.auditHead,
     };
     return toolResult(JSON.stringify(body), false, body);
   }

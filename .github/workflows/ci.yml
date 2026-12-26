@@ -24,25 +24,6 @@ jobs:
       - run: npm ci
       - run: npm run check
 
-  e2e:
-    name: Web end-to-end
-    runs-on: ubuntu-latest
-    steps:
-      # actions/checkout v7.0.1
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      # actions/setup-node v7.2.0
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm ci
-        working-directory: web
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
-
   shell-cross-platform:
     name: Native shell (${{ matrix.os }})
     strategy:
@@ -148,32 +129,3 @@ jobs:
       - run: npx vitest run tests/mcp/clientInterop.test.ts
         env:
           DVALIN_REQUIRE_MCP_INTEROP: '1'
-
-  # The VS Code extension has its own package and tsconfig, so the root
-  # `npm run check` does not reach it. Without this job it would be invisible to
-  # CI the way src/gui is — broken only at publish time.
-  vscode-extension:
-    name: VS Code extension
-    runs-on: ubuntu-latest
-    steps:
-      # actions/checkout v7.0.1
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      # actions/setup-node v7.2.0
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: 22
-      # npm ci, so the job actually checks the lockfile Dependabot updates.
-      - run: npm ci
-        working-directory: editors/vscode
-      - run: npm run check
-        working-directory: editors/vscode
-      # Proves the bundle esbuild ships is actually producible.
-      - run: npm run build
-        working-directory: editors/vscode
-      # vsce rejects a manifest whose @types/vscode sits above engines.vscode.
-      # Packaging only in the release workflow meant CI passed #363 and the
-      # release would have been the one to fail.
-      - run: npm run package
-        working-directory: editors/vscode

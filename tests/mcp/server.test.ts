@@ -4,7 +4,6 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { createMcpServer, negotiateProtocolVersion } from '../../src/mcp/server.js';
-import type { HarnessRunExecution } from '../../src/harness/run.js';
 import { AuditSink, listRuns, readRecords } from '../../src/audit/log.js';
 
 const cleanups: Array<() => void> = [];
@@ -42,10 +41,11 @@ describe('task-level stdio MCP server', () => {
 
     const listed = await server.handleLine(request(2, 'tools/list'));
     const tools = (listed as any).result.tools;
-    // The security workflow leads; general coding remains available as an
-    // implementation helper rather than the product's trust boundary.
+    // Every tool here serves the verdict. Running a coding task and reading a
+    // session went with the built-in agent: a fix comes from the caller's own
+    // agent, and this server judges it.
     expect(tools.map((tool: any) => tool.name)).toEqual([
-      'dvalin_scan', 'dvalin_begin_verification', 'dvalin_run_task', 'dvalin_get_session', 'dvalin_get_evidence',
+      'dvalin_scan', 'dvalin_begin_verification', 'dvalin_get_evidence',
       'dvalin_get_finding', 'dvalin_verify_findings', 'dvalin_verify_fix', 'dvalin_list_scanners',
     ]);
     const readOnly = Object.fromEntries(
@@ -54,8 +54,6 @@ describe('task-level stdio MCP server', () => {
     expect(readOnly).toEqual({
       dvalin_scan: true,
       dvalin_begin_verification: false,
-      dvalin_run_task: false,
-      dvalin_get_session: true,
       dvalin_get_evidence: true,
       dvalin_get_finding: true,
       dvalin_verify_findings: false,
@@ -73,99 +71,9 @@ describe('task-level stdio MCP server', () => {
     expect((await server.handleLine(request(1, 'resources/list'))) as any).toMatchObject({ id: 1, error: { code: -32601 } });
   });
 
-  it('rejects bypass above the default auto ceiling as a tool-level policy error', async () => {
-    const cwd = tempDir();
-    process.env.DVALINCODE_POLICY_FILE = path.join(cwd, 'machine-policy.json');
-    writeFileSync(process.env.DVALINCODE_POLICY_FILE, '{}');
-    process.env.DVALINCODE_SESSIONS_DIR = path.join(cwd, 'sessions');
-    const server = await createMcpServer({ cwd, workspaces: [cwd], maxPermissionMode: 'auto' });
-    const response = await server.handleLine(request(1, 'tools/call', {
-      name: 'dvalin_run_task',
-      arguments: { prompt: 'change a file', permission_mode: 'bypass' },
-    }));
-    const payload = toolPayload(response);
-    expect(payload.isError).toBe(true);
-    const result = JSON.parse(payload.content[0].text);
-    expect(result).toMatchObject({ ok: false, stopReason: 'error' });
-    expect(result.error).toMatch(/ceiling "auto"/);
-  });
 
-  it('rejects cwd outside the launch allowlist before executing a task', async () => {
-    const allowed = tempDir();
-    const outside = tempDir();
-    const executeRun = vi.fn();
-    const server = await createMcpServer(
-      { cwd: allowed, workspaces: [allowed], maxPermissionMode: 'auto' },
-      { executeRun },
-    );
-    const response = await server.handleLine(request(1, 'tools/call', {
-      name: 'dvalin_run_task', arguments: { prompt: 'work', cwd: outside },
-    }));
-    expect(toolPayload(response)).toMatchObject({ isError: true });
-    expect(toolPayload(response).content[0].text).toMatch(/outside.*allowlist/);
-    expect(executeRun).not.toHaveBeenCalled();
-  });
 
-  it('delegates dvalin_run_task through the shared runner with mcp audit provenance', async () => {
-    const cwd = tempDir();
-    const execution: HarnessRunExecution = {
-      exitCode: 0,
-      result: {
-        ok: true,
-        sessionId: 'dc_1',
-        runId: 'run_1',
-        auditHead: 'head',
-        policyHash: 'policy',
-        provider: 'mock',
-        model: 'm',
-        iterationsUsed: 1,
-        toolCalls: 0,
-        usage: { inputTokens: 1, outputTokens: 1 },
-        wallSeconds: 0.1,
-        output: 'done',
-        stopReason: 'done',
-      },
-    };
-    const executeRun = vi.fn(async () => execution);
-    const server = await createMcpServer(
-      { cwd, workspaces: [cwd], maxPermissionMode: 'auto' },
-      { executeRun },
-    );
-    const response = await server.handleLine(request(1, 'tools/call', {
-      name: 'dvalin_run_task', arguments: { prompt: 'work' },
-    }));
-    expect(JSON.parse(toolPayload(response).content[0].text)).toMatchObject({ ok: true, runId: 'run_1' });
-    expect(executeRun).toHaveBeenCalledWith(expect.objectContaining({
-      cwd: realpathSync(cwd),
-      unattended: true,
-      origin: 'mcp-serve',
-      maxPermissionMode: 'auto',
-    }));
-  });
 
-  it('returns session summaries from the read-only tool', async () => {
-    const cwd = tempDir();
-    const server = await createMcpServer(
-      { cwd, workspaces: [cwd], maxPermissionMode: 'auto' },
-      {
-        loadSession: async () => ({
-          id: 'dc_read',
-          createdAt: '2026-01-01T00:00:00.000Z',
-          updatedAt: '2026-01-01T00:00:00.000Z',
-          cwd: realpathSync(cwd),
-          summary: 'finished the task',
-          messages: [{ role: 'assistant', content: 'done' }],
-        }),
-      },
-    );
-
-    const sessionResponse = await server.handleLine(request(1, 'tools/call', {
-      name: 'dvalin_get_session', arguments: { session_id: 'dc_read' },
-    }));
-    expect(JSON.parse(toolPayload(sessionResponse).content[0].text)).toMatchObject({
-      sessionId: 'dc_read', summary: 'finished the task', messageCount: 1,
-    });
-  });
 
   it('returns evidence only from runs in the launch allowlist', async () => {
     const cwd = tempDir();

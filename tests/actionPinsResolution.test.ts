@@ -203,7 +203,7 @@ describe('the pins this repository actually has', () => {
     // Guards against the parser silently matching nothing, which would make
     // the CI job pass while checking zero pins.
     const pins = collectPins();
-    expect(pins.length).toBeGreaterThan(50);
+    expect(pins.length).toBeGreaterThan(30);
     expect(pins.every((pin: { digest: string }) => /^[0-9a-f]{40}$/.test(pin.digest))).toBe(true);
   });
 

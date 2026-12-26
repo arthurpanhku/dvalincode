@@ -4,7 +4,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { runProjectVerification, splitCommand } from '../src/remediation/verify.js';
 import { AuditSink, readRecords, verifyRecords } from '../src/audit/log.js';
-import { pickProjectCheck } from '../src/tools/runCheck.js';
+import { pickProjectCheck } from '../src/core/projectChecks.js';
 import { evaluateVerificationGate } from '../src/remediation/automate.js';
 import type { DvalinScanSuiteResult } from '../src/remediation/scannerSuite.js';
 import type { RemediationFinding } from '../src/remediation/sarif.js';

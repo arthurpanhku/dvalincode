@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { mkdir, realpath } from 'node:fs/promises';
-import { homedir } from 'node:os';
 import path from 'node:path';
+import { dvalinHome } from '../core/home.js';
 import { promisify } from 'node:util';
 import { assertInsidePath, resolveWorkspaceRoot } from '../core/workspace.js';
 import type { RemediationFinding } from './sarif.js';
@@ -22,10 +22,6 @@ export type RemediationWorktreeResult = {
 };
 
 type WorktreeFinding = Pick<RemediationFinding, 'id' | 'ruleId' | 'path' | 'startLine' | 'message' | 'prompt'>;
-
-function dvalinHome(): string {
-  return process.env.DVALINCODE_HOME ?? path.join(homedir(), '.dvalincode');
-}
 
 function slug(value: string): string {
   let out = '';

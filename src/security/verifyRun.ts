@@ -8,7 +8,7 @@ import { reproduceFromChange, type ChangeReproduction } from './changeReproducti
 import { classifyTarget, deriveCoverage } from './contracts.js';
 import { saveFixRecord } from './fixRecordStore.js';
 import { guardedScan } from './guardedScan.js';
-import { pickProjectCheck, type CheckKind } from '../tools/runCheck.js';
+import { pickProjectCheck, type CheckKind } from '../core/projectChecks.js';
 import { DEFAULT_KINDS } from '../remediation/verify.js';
 import type { DvalinSecurityConfig } from './config.js';
 import type { FixExecutor } from './fixRecord.js';

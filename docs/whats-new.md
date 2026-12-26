@@ -5,6 +5,38 @@
 Highlights of each release, newest first. Every change in every version is on
 the [releases page](https://github.com/arthurpanhku/dvalincode/releases).
 
+## ✂️ What's New in v0.30.0 — only the referee is left
+
+Dvalin was two things in one package: a referee for security fixes, and a coding
+agent with a terminal UI and a web GUI. The agent is gone, and so is everything
+that served it.
+
+- **⚠️ Breaking: the built-in agent, the terminal UI and the web GUI were
+  removed.** `ask`, `chat`, `tui`, `run`, `serve`, `tools`, `run-tool`,
+  `memory`, `provider`, `data`, `checkpoint`, `trust`, `policy`, `evidence`,
+  `report`, `review` and `update` no longer exist. `dvalincode` still works as
+  an alias for `dvalin`, and a removed command answers with where its job went
+  rather than "unknown command".
+  **Nothing about judging a fix changed** — `verify-pr`, `referee`, `reverify`,
+  `verify-fix`, `sign-fix` and the fix loop behave exactly as before, and every
+  record issued by an older version still re-derives.
+- **Fixes come from the agent you already have.** The `--executor` for a `--fix`
+  run is now Codex, reached as a subprocess, with room for the others.
+  Dvalin shipping an agent of its own made it both the executor and the
+  verifier, which is what §2 of its own profile exists to prevent. Removing the
+  agent removes the conflict instead of documenting it.
+- **The VS Code extension was removed.** It never reached a marketplace and had
+  no extension-facing change in its last two releases.
+- **Four runtime dependencies fewer** — `express`, `cors`, `express-rate-limit`
+  and `ws` served the web GUI. What is left is `commander`, `zod` and
+  `fast-glob`. Both security advisories this project has published were in code
+  that this release deletes.
+
+What this does not change: the verdict rules, the record format, FVP-1, the
+GitHub Action, the pre-commit hook, the MCP server, or `dvalin agents connect`.
+
+---
+
 ## 🔒 What's New in v0.29.2 — security fix for provider egress
 
 - **A model provider could redirect requests into your internal network** — the
@@ -122,10 +154,11 @@ the claim, re-derive it, and answer.
   hand-written fix names its advisory ids in a trailer, and `--trailers-only`
   reads nothing else, so a description that merely *mentions* an advisory is
   never refereed as a claim about it.
-- **`dvalin review`, and the IDP-1 draft** — a first prototype for the other
+- **A `review` prototype, and the IDP-1 draft** — a first prototype for the other
   half of the question: not whether a fix is real, but whether a change is what
   a person expected. It reports **residue** — the changed regions nothing
   examined — and never reports a class it did not evaluate as clean.
+  *(The prototype was removed in 0.30.0; the profile stands.)*
   [IDP-1 draft →](spec/INTENT-DEVIATION.md)
 - **The Action gates by default** — `fail-on` now defaults to `high` rather than
   reporting and passing, because a job that cannot fail tells a reviewer

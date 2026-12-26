@@ -1,5 +1,4 @@
 import { spawn } from 'node:child_process';
-import { runAgentTurn } from '../agent/session.js';
 
 /**
  * Who performs a remediation.
@@ -9,10 +8,17 @@ import { runAgentTurn } from '../agent/session.js';
  * there is no trust surface on this interface to get wrong. Choosing an
  * executor is a question of cost and quality, not of what it may be believed
  * about.
+ *
+ * Every executor here is a coding agent someone else maintains, reached as a
+ * subprocess. Dvalin used to ship one of its own, which made it both the
+ * executor and the verifier in the same process; §2 of FVP-1 exists to keep
+ * those apart, and the cleanest way to honour it is to have nothing of our own
+ * to keep apart from. Adding an agent means adding a subprocess backend, not
+ * an SDK.
  */
-export type ExecutorId = 'dvalin' | 'codex';
+export type ExecutorId = 'codex';
 
-export const EXECUTOR_IDS: ExecutorId[] = ['dvalin', 'codex'];
+export const EXECUTOR_IDS: ExecutorId[] = ['codex'];
 
 /** The subset of agent activity the remediation console renders. */
 export type ExecutorEvent =
@@ -41,37 +47,6 @@ export type RemediationExecutor = {
   /** `undefined` when usable; otherwise the reason it is not. */
   unavailableReason(): Promise<string | undefined>;
   run(request: ExecutorRequest, onEvent?: (event: ExecutorEvent) => void): Promise<ExecutorTurn>;
-};
-
-/** Dvalin's own agent: the existing behaviour, unchanged. */
-export const dvalinAgentExecutor: RemediationExecutor = {
-  id: 'dvalin',
-  name: 'Dvalin agent',
-
-  async unavailableReason() {
-    return undefined;
-  },
-
-  async run(request, onEvent) {
-    const turn = await runAgentTurn(
-      {
-        content: request.prompt,
-        cwd: request.cwd,
-        sessionId: request.resume,
-        mode: 'dvalin',
-        codePermissionMode: 'bypass',
-        providerOverride: request.provider,
-      },
-      {
-        onEvent: event => {
-          if (event.type === 'tool_call') onEvent?.({ type: 'tool_call', name: event.name });
-          if (event.type === 'tool_error') onEvent?.({ type: 'tool_error', name: event.name, error: event.error });
-        },
-      },
-    );
-
-    return { output: turn.result.output, session: turn.sessionId };
-  },
 };
 
 /**
@@ -153,8 +128,8 @@ export function parseCodexStream(stdout: string): ExecutorTurn {
   return { output, session };
 }
 
-export function resolveExecutor(id: ExecutorId): RemediationExecutor {
-  return id === 'codex' ? codexExecExecutor : dvalinAgentExecutor;
+export function resolveExecutor(_id: ExecutorId): RemediationExecutor {
+  return codexExecExecutor;
 }
 
 function runCodex(

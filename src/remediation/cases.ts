@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { dvalinHome } from '../memory/store.js';
+import { dvalinHome } from '../core/home.js';
 import type { RemediationFinding } from './sarif.js';
 
 export type RemediationCaseStatus = 'open' | 'worktree_ready' | 'fixing' | 'verified' | 'dismissed';
