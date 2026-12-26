@@ -102,8 +102,13 @@
       "type": "array",
       "items": { "$ref": "#/$defs/signature" }
     },
+    "attestations": {
+      "description": "Optional on every schema version (FV-25a). Each entry is a Sigstore bundle binding a signing identity to the record hash. Excluded from recordHash (FV-12c), so attaching one never changes the hash. A record MAY carry several, and MAY carry both `signatures` (keys) and `attestations` (identities); whether an identity is trusted is the reader's decision (FV-27a).",
+      "type": "array",
+      "items": { "$ref": "#/$defs/attestation" }
+    },
     "recordHash": {
-      "description": "SHA-256 hex digest of the RFC 8785 canonical serialization of every other field except `signatures` (FV-12, FV-12b).",
+      "description": "SHA-256 hex digest of the RFC 8785 canonical serialization of every other field except `signatures` and `attestations` (FV-12, FV-12b, FV-12c).",
       "type": "string",
       "pattern": "^[0-9a-f]{64}$"
     }
@@ -158,6 +163,16 @@
         "publicKey": { "description": "Base64 SPKI DER of the signing key.", "type": "string" },
         "signedAt": { "type": "string", "format": "date-time" },
         "signature": { "description": "Base64 Ed25519 signature.", "type": "string" }
+      }
+    },
+    "attestation": {
+      "description": "A Sigstore bundle wrapping a DSSE envelope whose payload is an in-toto Statement (FV-25a). Its single subject digest.sha256 is the record's recordHash without the sha256: prefix, which binds the attestation to every field the hash covers; the predicate does not repeat the record. The bundle's own shape is specified by sigstore/protobuf-specs — only what FVP-1 constrains is described here.",
+      "type": "object",
+      "required": ["mediaType", "verificationMaterial", "dsseEnvelope"],
+      "properties": {
+        "mediaType": { "description": "The Sigstore bundle media type, e.g. application/vnd.dev.sigstore.bundle.v0.3+json.", "type": "string" },
+        "verificationMaterial": { "description": "The signing certificate and transparency log entries. MUST carry a timestamp source — a log's signed entry timestamp or a timestamp authority token — because the certificate is short-lived and MUST be evaluated at signing time, never against the verifier's clock (FV-26a).", "type": "object" },
+        "dsseEnvelope": { "description": "The DSSE envelope. `payloadType` MUST be application/vnd.in-toto+json.", "type": "object" }
       }
     },
     "coverage": {

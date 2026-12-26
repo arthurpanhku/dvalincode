@@ -1,6 +1,6 @@
 # Fix Verification Profile v1 (FVP-1)
 
-**Status:** draft · **Version:** 1.0.0-draft.2 · **Machine-readable:**
+**Status:** draft · **Version:** 1.0.0-draft.3 · **Machine-readable:**
 [`docs/spec/fix-record.schema.json`](https://github.com/arthurpanhku/dvalincode/blob/main/docs/spec/fix-record.schema.json) ·
 **License:** MIT, same as the project — copy it, fork it, implement it, no permission needed.
 
@@ -76,6 +76,8 @@ never renumbered, only deprecated.
 | **Observed exit code** | An exit code the verifier read from a process it started itself. |
 | **Coverage** | What the scan actually examined, and what it did not. |
 | **Record** | The issued artifact described in §4. |
+| **Trust parameters** | The public roots and log keys a signature is checked against. The same for every record; specific to none. |
+| **Signing identity** | The subject a signing certificate names, together with the issuer that authenticated it. |
 
 ## 2. Separation of executor and verifier
 
@@ -301,6 +303,16 @@ hex digest of that byte sequence.
 > the serialization JSON.stringify and default string sort already produce in
 > an ECMAScript environment.
 
+**FV-12c.** The serialization FV-12 requires MUST also exclude `attestations`
+(§4a). Records issued before `attestations` existed never carried it, so
+excluding it leaves their hashes unchanged.
+
+> *Rationale.* The exclusion is what lets a record be signed, and then signed
+> again by a re-verifier, without either signature invalidating the other or
+> changing what the first one covered. An attestation that altered the hash
+> would commit the record to its own attestation, so a second one could never
+> be attached.
+
 **FV-13.** The verdict MUST be **derivable** from the rest of the record by the
 rules in §FV-10. It is stored for convenience, not as an independent input.
 
@@ -349,11 +361,131 @@ unless at least one signature is valid **and** from a named key. A valid
 signature from a key the reader did not name MUST NOT be presented as
 establishing who issued the record.
 
+The assertions above bind a **key** to a record. Those below bind a **signing
+identity** instead. An implementation MAY offer either or both; §7 says what
+claiming Level 3 requires.
+
+**FV-25a.** A record MAY carry `attestations`, an array of
+[Sigstore bundles](https://github.com/sigstore/protobuf-specs) serialized as
+JSON. Each bundle MUST wrap a
+[DSSE](https://github.com/secure-systems-lab/dsse) envelope whose payload is an
+[in-toto Statement](https://github.com/in-toto/attestation) (`_type` of
+`https://in-toto.io/Statement/v1`) with
+
+- exactly one `subject`, whose `digest.sha256` is the record's `recordHash`
+  with the `sha256:` prefix removed;
+- a `predicateType` that names the record's declared `schema`;
+- a `predicate` that MUST NOT contain the record.
+
+As with FV-25, `attestations` is excluded from `recordHash` (FV-12c), so
+attaching one never changes the hash and a record MAY carry several.
+
+> *Rationale.* The subject digest already commits to every field of the record,
+> by the same argument FV-26 makes for signing the hash rather than the record:
+> it reuses FV-12b's canonicalization instead of introducing a second one two
+> implementations could disagree on. A copy of the record inside the predicate
+> would therefore add nothing — and because `attestations` is itself excluded
+> from the hash, a record carrying its own attestations in their predicates
+> could not be built without recursion. The predicate is for what the
+> *attestation* says about the verification, such as the workflow that ran it;
+> it is not a second copy of what the record already says.
+
+**FV-26a.** A verifier checking an FV-25a attestation MUST establish the time at
+which the signature was made, taking it from a source the bundle itself carries
+— a transparency log's signed entry timestamp, or a timestamp authority's token
+— and MUST evaluate the signing certificate's validity at that time. It MUST
+NOT evaluate the certificate against the clock at verification time, and MUST
+reject a bundle that carries no such timestamp source.
+
+> *Rationale.* Certificates issued for this kind of signature are deliberately
+> short-lived; ten minutes is usual, so that a leaked credential is worthless
+> almost at once. A verifier that checks such a certificate against its own
+> clock therefore rejects every attestation older than that lifetime, sound ones
+> included, while a verifier that skips the check accepts a certificate that may
+> never have been valid. Neither failure announces itself: the first looks like
+> a broken chain, the second like a good signature. The timestamp is what makes
+> a short lifetime safe rather than fatal, so it is not optional; a bundle
+> without one carries a certificate that cannot be placed in time at all.
+
+**FV-27a.** A verified FV-25a attestation establishes a signing identity.
+Re-derivation MUST fail if any attestation the record carries does not verify.
+Where the reader names trusted identities, re-derivation MUST also fail unless
+at least one attestation verifies **and** names an identity the reader named. A
+verified attestation from an identity the reader did not name MUST NOT be
+presented as establishing who issued the record.
+
+An identity MUST be compared in full. A reader MUST be able to name both the
+certificate subject and the issuer that authenticated it, and matching on the
+subject alone MUST NOT be the default. Comparison MUST NOT be by substring,
+prefix, or suffix.
+
+> *Rationale.* FV-27 lets a reader name keys; this lets it name identities, and
+> the difference is the point. A key is a secret somebody holds, so a record
+> signed by it says only that the current holder vouched for it — FV-31 exists
+> because that holder can be the reviewed change itself. An identity is
+> authenticated afresh at every signature by a party the reader already trusts,
+> and the credential behind it expires in minutes, so there is no long-lived
+> secret to leak, rotate, or steal. The issuer is required alongside the subject
+> because subjects are not globally unique across issuers: without it, anyone
+> able to obtain a certificate from any issuer the trust parameters accept could
+> present a subject the reader trusts. Substring matching fails the same way,
+> since an identity is frequently a URL whose path a stranger can extend.
+
+**FV-27b.** Where a verifier signs under FV-25a and holds no signing key of its
+own, FV-31's requirement that the signing key be unreachable by the checks it
+runs is satisfied vacuously, and an implementation MAY say so. It MUST NOT claim
+that relief for a run in which a key-based signing path (FV-25) is also
+reachable by those checks.
+
+> *Rationale.* FV-31 exists because a key held while the reviewed change's own
+> code runs is a key that code can take. Removing the key removes the hazard
+> rather than mitigating it, which is worth stating plainly. The second sentence
+> keeps the claim honest: an implementation that keeps a key path available as a
+> fallback still has a key to lose, and the weaker of the two paths is the one
+> that decides what an attacker gets.
+
 ## 5. Offline re-derivation
 
 **FV-16.** An implementation MUST provide a way to re-derive a record that
 requires no access to the workspace, no network, and no state held by the
 verifier.
+
+**FV-16a.** Verifying an attestation of the kind in FV-25a requires trust
+parameters: the signing authorities' roots and the transparency logs' public
+keys. An implementation MAY depend on trust parameters during re-derivation, and
+they do not count as the verifier state FV-16 excludes, provided they
+
+- (a) are distributed with the implementation or pinned by configuration, and
+  are not fetched during re-derivation;
+- (b) apply identically to every record and contain nothing specific to any
+  record, issuer, or reader; and
+- (c) can be audited and reproduced independently of the implementation's
+  author.
+
+> *Rationale.* FV-16 excludes verifier state so that a reader does not have to
+> trust the issuer. Trust parameters are the opposite kind of thing: they are
+> the same for everyone, and their purpose is to let a reader check a signature
+> *without* consulting the party that made it. The distinction that matters is
+> not whether the verifier holds anything, but whether it holds anything *about
+> this record* — per-record state is where an issuer could hide an exception.
+> Fetching during re-derivation is excluded separately: a re-derivation that
+> needs the network fails in an air-gapped review, and can be influenced by
+> whoever answers.
+
+**FV-16b.** Pinned trust parameters verify signatures made under the keys they
+name. They do not expire, but signing authorities add keys over time, so a
+reader holding parameters older than a signature MUST update them before that
+signature can be verified. An implementation that distributes trust parameters
+MUST state which release they were captured from, and MUST document how to
+update them. A re-derivation that fails only because the parameters predate the
+signature MUST be distinguishable, per FV-19, from one that fails because a
+signature does not verify.
+
+> *Rationale.* "Offline" must not come to mean "silently stops working". A
+> pinned root keeps verifying every record it could verify on the day it was
+> captured, which is what an auditor re-checking an old record needs. What it
+> cannot do is vouch for a key that did not exist yet. Collapsing those two
+> outcomes into one failure would tell a reader that a sound record is unsound.
 
 **FV-17.** Re-derivation MUST recompute `recordHash` and MUST re-derive the
 verdict per §FV-13, and MUST fail if either disagrees with the record.
@@ -435,9 +567,21 @@ FV-24. Permits: *"repairs are verified independently of whoever wrote them."*
 **Level 2 — Re-derivable evidence.** Level 1 plus FV-16 through FV-19. Permits:
 *"the verification can be re-derived by a third party offline."*
 
-**Level 3 — Attributable evidence.** Level 2 plus FV-25 through FV-31.
-Permits: *"a verification can be re-executed independently of its issuer, and a
-record names the key that vouched for it."*
+**Level 3 — Attributable evidence.** Level 2 plus FV-25 through FV-31. Permits:
+*"a verification can be re-executed independently of its issuer, and a record
+names the key or the identity that vouched for it."*
+
+The attribution assertions MAY be satisfied by either scheme — FV-25–FV-27
+(keys) or FV-25a–FV-27b (identities). An implementation MUST publish which
+schemes it issues and which it verifies, and MUST reject a record carrying a
+signature or attestation of a scheme it does not verify, rather than ignoring
+it.
+
+> *Rationale.* Skipping what it cannot check would let an implementation report
+> a record as sound while the only thing vouching for it went unread — the
+> reader would be told the record holds up, on the strength of evidence nobody
+> examined. Refusing is the honest answer, and FV-19 already requires it to be
+> distinguishable from a signature that fails.
 
 An implementation claiming a level MUST publish which assertions it satisfies
 and MUST NOT claim a level on the strength of a subset.
