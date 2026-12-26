@@ -29,7 +29,11 @@ on:
       # with `v`, and a release must not be cut for it.
       - 'v*.*.*'
   workflow_dispatch:
-    inputs:
+
+permissions:
+  contents: read
+
+jobs:
   build:
     # macOS runner so `codesign` is available to sign the darwin binaries
     # (clears the Gatekeeper "damaged" error on Apple Silicon). Bun cross-compiles
