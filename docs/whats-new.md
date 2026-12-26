@@ -5,6 +5,62 @@
 Highlights of each release, newest first. Every change in every version is on
 the [releases page](https://github.com/arthurpanhku/dvalincode/releases).
 
+## ⭐ What's New in v0.29.0 — a code fix has to show the vulnerability is gone
+
+Clean scanners and passing tests are not proof of a fix. `globalThis['eval'](x)`
+silences the rule for `eval(x)`, passes the same tests, and is just as
+exploitable. Until now DvalinCode called that VERIFIED. It no longer does.
+
+- **⚠️ Breaking: a code fix needs a reproduction** — a code finding is
+  `VERIFIED` only when a test the change brings fails on the unfixed code and
+  passes, unchanged, with the fix. Dvalin runs it on both versions itself.
+  Without one the answer is `NOT DETERMINED`. Dependency upgrades are exempt.
+  Fix records issued under this rule are `dvalin-fix-record/v5`; older records
+  still verify under the rules they were issued with.
+- **`dvalin verify-pr`** — one command to run on a pull request, with nothing to
+  configure. It finds the base, what the change claims to fix and who wrote it,
+  then gives the same verdict the referee would in CI.
+  [How it works →](cli.md)
+- **⚠️ Breaking: one verdict, three words, three exit codes** — `VERIFIED` (0),
+  `FAILED` (5) and `NOT DETERMINED` (6) everywhere: the CLI, MCP tools, the
+  Action, the app and the VS Code extension. The referee's `CONFIRMED` and
+  `NOT CONFIRMED` are gone, and `NOT DETERMINED` no longer exits 0.
+- **Claim a fix in one file** — `Dvalin-Declares: rule:dvalin/eval@src/app.js`
+  claims that file only, so repairing one of three `eval` calls no longer fails
+  for the other two. The report lists the files the verdict does not cover.
+- **Switching off the check is not a fix** — a change now fails if it skips a
+  test, rewrites what a check command runs, or relaxes the security step in CI.
+  Edits to scanner rule files are undone before the scan that decides.
+- **Fewer false failures** — an untracked `.venv` or `node_modules`, or a
+  changelog or comment that mentions `eval(...)`, no longer counts against a
+  fix. For pytest, the reproduction uses the project's own virtualenv.
+- **Keenable for `web_search`** — an optional extra search backend, off unless
+  you add a key or opt in. [Setup →](agent.md)
+
+**Before you upgrade**
+
+- **Workflows get the new rule as soon as this version is released**, even with
+  the Action pinned to an older tag, because it installs the latest CLI by
+  default. A pull request that declares a code fix and brings no such test will
+  fail the referee job, which is likely for bots such as Copilot Autofix. Add a
+  test that attacks the vulnerable code. To stay on the old rule for now, pin
+  both: the Action at `@v0.28.0`, and its `version` input at `'0.28.0'`. Pull
+  requests that declare nothing still pass.
+- **Scripts that act on exit 0**: `referee` and `reverify` now exit 6 when
+  nothing could be established, and `verify-fix` exits 5 or 6 when the record is
+  intact but the repair is not verified.
+- **Workflows that read the Action's outputs**: use `referee-verdict`,
+  `fix-record-verdict` and `reverify-verdict`. The older true/false outputs
+  still work but cannot express the third answer.
+- **Anyone who checks your fix records** needs v0.29.0 or later to read v5.
+
+**Known limits** — Dvalin cannot tell whether a test exercises the vulnerability
+or something else the change altered; the record names the test so that a
+reviewer can. On macOS, checks that open local sockets fail in the sandbox.
+[All honest gaps →](SECURITY-AGENT-STRATEGY.md#honest-gaps-today)
+
+---
+
 ## ⭐ What's New in v0.28.0 — referee a fix that arrived with no evidence
 
 Most security fixes now arrive from a bot — Dependabot, Copilot Autofix, Snyk.
