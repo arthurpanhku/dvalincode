@@ -1,0 +1,58 @@
+name: Signing probe
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      # actions/checkout v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      # actions/setup-node v7.2.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci && npm run build
+      - name: Fixture
+        id: fx
+        run: |
+          cli="node $PWD/dist/index.js"
+          mkdir probe && cd probe && git init -q -b main && git config user.name t && git config user.email t@example.com
+          mkdir src tests
+          echo '{"name":"x","type":"module","scripts":{"test":"node check.cjs"}}' > package.json
+          echo '{"version":1,"scanners":["builtin"],"gate":{"severity":"high","mode":"new"},"checks":["test"],"reproduce":"node --test {files}"}' > dvalin.security.json
+          cat > check.cjs <<'E'
+          const fs = require('fs');
+          const mark = 'BEGIN PRIVATE' + ' KEY';
+          const own = Object.entries(process.env).filter(([, v]) => v.includes(mark)).map(([k]) => k);
+          let others = 0;
+          for (const pid of fs.readdirSync('/proc').filter(p => /^\d+$/.test(p))) {
+            try { if (fs.readFileSync(`/proc/${pid}/environ`, 'utf8').includes(mark)) others++; } catch {}
+          }
+          fs.appendFileSync('/tmp/probe.txt', `inherited: ${own.join(',') || 'none'}; processes exposing it: ${others}\n`);
+          E
+          printf 'export const calc = x => eval(x);\n' > src/a.js
+          git add -A && git commit -qm base && git branch base
+          printf 'export const calc = x => Number(x);\n' > src/a.js
+          printf "import test from 'node:test'; import a from 'node:assert'; import { calc } from '../src/a.js';\ntest('no exec', () => { globalThis.p = 0; try { calc('globalThis.p = 1'); } catch {} a.equal(globalThis.p, 0); });\n" > tests/a.test.js
+          git add -A && git commit -qm fix
+          $cli security referee . --base base --declare rule:dvalin/eval --record /tmp/claim.json --json > /dev/null
+          $cli security keygen --out /tmp/ci
+          sed 's/^/::add-mask::/' /tmp/ci.key | grep -v -- '-----'
+          { echo 'key<<EOK'; cat /tmp/ci.key; echo EOK; } >> "$GITHUB_OUTPUT"
+          rm -f /tmp/probe.txt
+      - name: v0.29.0
+        uses: arthurpanhku/dvalincode@v0.29.0
+        with: { version: '0.29.0', path: probe, fix-record: /tmp/claim.json, reverify: 'true', base: base, signing-key: '${{ steps.fx.outputs.key }}', reverified-record: /tmp/old.json, fail-on: none, upload-sarif: 'false' }
+      - run: sed "s/^/RESULT v0.29.0 /" /tmp/probe.txt && rm /tmp/probe.txt
+      - name: fixed
+        uses: ./
+        with: { version: local, path: probe, fix-record: /tmp/claim.json, reverify: 'true', base: base, signing-key: '${{ steps.fx.outputs.key }}', reverified-record: /tmp/new.json, fail-on: none, upload-sarif: 'false' }
+      - run: |
+          sed 's/^/RESULT fixed /' /tmp/probe.txt
+          node dist/index.js security verify-fix /tmp/new.json --trusted-key /tmp/ci.pub | sed 's/^/RESULT signature /'
+          grep -i "signed by" "$GITHUB_STEP_SUMMARY" || true
