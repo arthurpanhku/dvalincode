@@ -156,10 +156,16 @@ export function renderDvalinResult(
   return lines.join('\n');
 }
 
-export function registerDvalinCommand(program: Command, name = 'dvalin'): void {
-  program
+export function registerDvalinCommand(program: Command, name = 'remediate', alias?: string): void {
+  const command = program
     .command(name)
-    .description('Scan, hand findings to your agent, and judge each round until the fix holds')
+    .description('Scan, hand findings to your agent, and judge each round until the fix holds');
+  // One compiled binary ships, and both of its names run this program, so the
+  // command has to answer to the same word under either. `dvalin` is kept as an
+  // alias because the docs and the `npx dvalincode dvalin …` lines already out
+  // there use it.
+  if (alias) command.alias(alias);
+  command
     .argument('[path]', 'workspace path', '.')
     .option('--scanners <ids>', `comma-separated scanners: ${SCANNER_IDS.join(', ')} (Snyk engines upload to Snyk and run only when named)`, DEFAULT_SCANNER_IDS.join(','))
     .option('--timeout <seconds>', 'timeout for each external scanner', '300')
