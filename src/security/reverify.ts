@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { AuditSink } from '../audit/log.js';
 import { canonicalJSON, sha256 } from '../audit/hash.js';
 import { UsageError } from '../core/exitCodes.js';
-import { loadPolicy } from '../core/policy.js';
+import { loadPolicy, PolicyLoadError } from '../core/policy.js';
 import { assertSafeRef } from '../remediation/diffScope.js';
 import { runDvalinScanSuite, type DvalinScannerId, type DvalinScanSuiteResult } from '../remediation/scannerSuite.js';
 import { failedOutputs, runProjectVerification } from '../remediation/verify.js';
@@ -261,6 +261,9 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
   let claimFailed = false;
   let claimUndetermined = false;
 
+  // Before the base is checked out, so an unusable policy costs no work.
+  loadPolicy(root);
+
   // The base tree is a detached worktree, removed whatever happens. Scanning
   // it in place is what lets "this target existed" be observed rather than
   // taken from the claim.
@@ -281,6 +284,8 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
     });
     baseConfig = loaded.config;
     basePolicy = loaded.path ? 'base' : 'default';
+
+    refuseUnusableBasePolicy(baseRoot, path.join(subpath, 'dvalin.policy.json'), baseCommit);
 
     const headConfig = await loadSecurityConfig(root).then(value => value.config).catch(() => undefined);
     if (headConfig && canonicalJSON(headConfig) !== canonicalJSON(baseConfig)) {
@@ -652,6 +657,18 @@ function withholdEnv(names: string[]): { restore: () => void } {
 
 function completedEngines(result: DvalinScanSuiteResult): Set<DvalinScannerId> {
   return new Set(result.scanners.filter(run => run.status === 'completed').map(run => run.id));
+}
+
+/** The base tree is a temporary directory, so name the committed file rather than a path that is about to go. */
+function refuseUnusableBasePolicy(baseRoot: string, file: string, baseCommit: string): void {
+  try {
+    loadPolicy(baseRoot);
+  } catch (error) {
+    if (!(error instanceof PolicyLoadError)) throw error;
+    throw new PolicyLoadError(error.sources.map(source => source.layer === 'repo'
+      ? { ...source, path: `${file} at the base revision ${baseCommit.slice(0, 12)}` }
+      : source));
+  }
 }
 
 async function changedFiles(root: string, baseCommit: string): Promise<{ files: string[]; diffHash: string } | undefined> {

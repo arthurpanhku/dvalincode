@@ -4,34 +4,24 @@
 
 A verdict is worth only as much as the runtime that issues it. This page
 collects what a security reviewer needs to check Dvalin itself: an
-organization, not the developer, bounds what it may do; every run is
-hash-chained into a tamper-evident audit log; and nothing reaches a model
-provider that the egress guard did not allow. A repo policy can only ever
-*narrow* the machine-level one.
+organization, not the developer, bounds the commands it runs and whether they
+reach the network; every verification is hash-chained into a tamper-evident
+audit log; and no model is consulted for a verdict.
 
-If you are the person who has to approve this class of tool, start at the
-the
-[release provenance](https://github.com/arthurpanhku/dvalincode/attestations) that every release ships of itself.
+If you are the person who has to approve this class of tool, start with the
+[threat model](THREAT-MODEL.md) and the
+[build provenance](https://github.com/arthurpanhku/dvalincode/attestations) of each release.
 
 ## Controllable, transparent, auditable
 
-Governance is built in, not bolted on. An org policy bounds the blast radius
-(**controllable**), `dvalincode trust` makes the posture self-verifiable
-(**transparent**), and the hash-chained log proves what every run did
-(**auditable**). Those three together are what a security review needs to say
-yes.
-
-- **Org policy & `trust`** — A company, not the developer, bounds the agent. A
-  `dvalin.policy.json` constrains modes, shell commands, file paths, tools, and
-  models; a repo policy can only ever *narrow* the machine-level one, never
-  widen it. Each run records the governing policy's hash. `dvalincode trust`
-  prints the install's live security posture — active policy + hashes, audit
-  status, runtime — so a reviewer can verify it directly.
-  [Policy reference →](POLICY-REFERENCE.md)
-- **Audit trail** — Every run emits a tamper-evident, hash-chained JSONL log:
-  every file read/written, every command, every approval. A Run Report renders
-  it as Markdown, and `dvalincode report verify` proves the chain is intact.
-  [Audit trail →](AUDIT-TRAIL.md)
+- **Org policy** — A `dvalin.policy.json` bounds the commands Dvalin runs and
+  whether they reach the network. A repo policy can only *narrow* the
+  machine-level one, never widen it. Each run records the resolved policy's
+  hash, and a policy file that cannot be applied stops the run instead of being
+  skipped. [Policy reference →](POLICY-REFERENCE.md)
+- **Audit trail** — Every verification emits a tamper-evident, hash-chained
+  JSONL log of the commands it ran, their exit codes, and what the policy
+  blocked. [Audit trail →](AUDIT-TRAIL.md)
 - **Open specs** — **PCP-1** writes the provider-boundary contract (egress
   containment, credential containment, audit, policy binding) as a
   vendor-neutral profile with test procedures, so any agent runtime can run it
@@ -39,10 +29,10 @@ yes.
   us to as well. [Provider Conformance Profile →](spec/PROVIDER-CONFORMANCE.md) ·
   [Fix Verification Profile (FVP-1) →](spec/FIX-VERIFICATION.md)
 
-You can prove what the agent did after the fact:
+A verdict can be checked after the fact, offline and without the workspace:
 
 ```sh
-dvalincode report verify    # re-derive the hash chain of the last run's audit log
+dvalin verify-fix record.json    # re-derive the hash and the verdict from the record's own evidence
 ```
 
 ## Evidence for a security review
@@ -50,10 +40,9 @@ dvalincode report verify    # re-derive the hash chain of the last run's audit l
 DvalinCode maintains project-level governance evidence for open-source and
 enterprise review:
 
-- **Threat model** — the full attack surface of an agentic coding runtime
-  (malicious `AGENTS.md`, poisoned MCP servers, prompt-injection escalation,
-  egress, audit tampering, supply chain, sandbox escape), each mapped to the
-  control that defends it and the honest residual gap.
+- **Threat model** — what a change under review could do to its own verdict, plus
+  MCP access, egress, audit tampering, supply chain and sandbox escape, each
+  mapped to the control that defends it and the residual gap.
   [Threat model →](THREAT-MODEL.md)
 - **OpenSSF Scorecard support** — scheduled Scorecard workflow, SARIF upload,
   CodeQL, Dependabot, CODEOWNERS, least-privilege workflow permissions, and
@@ -64,10 +53,10 @@ enterprise review:
 - **AI change impact assessment** — a reusable template for changes that affect
   model/provider behavior, prompts, permissions, tools, audit logs, or release
   security. [Template →](governance/AI-CHANGE-IMPACT-ASSESSMENT.md)
-- **Release evidence** — every release ships an Evidence Pack the binary
-  produced of itself. [Release attestations →](https://github.com/arthurpanhku/dvalincode/attestations)
-- **Regulated-use posture** — local-first data handling, policy-controlled
-  autonomy, minimized audit records, and release supply-chain evidence for
+- **Release provenance** — every release archive carries a Sigstore build
+  attestation; check one with `gh attestation verify <file> --repo arthurpanhku/dvalincode`.
+- **Regulated-use posture** — local-first data handling, policy-bounded
+  commands, minimized audit records, and release supply-chain evidence for
   finance, healthcare, security-sensitive SaaS, and internal enterprise use.
 
 These documents are implementation evidence and operating procedures; they do

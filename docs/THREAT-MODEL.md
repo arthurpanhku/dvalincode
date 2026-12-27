@@ -62,10 +62,10 @@ effect without crossing a labeled control box.**
   sandbox, fail-closed where isolation is unavailable, and under the command
   policy.
 - **Residual risk.** Steps of one job share a machine. To sign for code you do
-  not trust at all, verify in one job and sign in another. This was a real
-  exposure, not a hypothetical: see
-  [GHSA-j877-46pf-ww2g](https://github.com/arthurpanhku/dvalincode/security/advisories/GHSA-j877-46pf-ww2g)
-  and the advisory for the signing key it replaced.
+  not trust at all, verify in one job and sign in another. This was a
+  real exposure, not a hypothetical: the Action in v0.22.0 to v0.29.0 left the
+  signing key readable by the checks. See the
+  [v0.29.1 release notes](https://github.com/arthurpanhku/dvalincode/releases/tag/v0.29.1).
 
 ### 2. The change chooses the rules it is judged by
 
