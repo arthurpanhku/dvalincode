@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import net from 'node:net';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -310,8 +311,65 @@ dgram.createSocket('udp4').send('x', 9, '192.0.2.1', error => { console.log(erro
     expect(await check(script)).toBe('EPERM');
   });
 
-  it('refuses a unix socket, which could belong to another program', async () => {
-    expect(await check("import net from 'node:net';\nnet.createServer().on('error', error => console.log(error.code)).listen('s', () => { console.log('open'); process.exit(); });")).toBe('EPERM');
+  const ownSocket = (file: string) => `import net from 'node:net';
+import { mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+const say = text => { console.log(text); process.exit(); };
+mkdirSync(tmpdir() + '/deep');
+const file = ${file};
+net.createServer(socket => socket.end('hello')).on('error', error => say(error.code))
+  .listen(file, () => net.connect(file).on('data', data => say(String(data))).on('error', error => say(error.code)));`;
+
+  it('lets a test use its own unix socket in the temporary directory, which is gone afterwards', async () => {
+    expect(await check(ownSocket("tmpdir() + '/s'"))).toBe('hello');
+    const used = await check("import { tmpdir } from 'node:os'; console.log(tmpdir());");
+    expect(used).toMatch(/^\/private\/tmp\/dvalin-\w+$/);
+    expect(existsSync(used)).toBe(false);
+  });
+
+  it.each([
+    ['in the workspace', "'s'", 'on'],
+    ['deeper in the temporary directory', "tmpdir() + '/deep/s'", 'on'],
+    ['under network: off', "tmpdir() + '/s'", 'off'],
+  ] as const)('refuses a unix socket %s', async (_name, file, network) => {
+    const script = network === 'off' ? ownSocket(file).replace("mkdirSync(tmpdir() + '/deep');\n", '') : ownSocket(file);
+    expect(await check(script, network)).toBe('EPERM');
+  });
+
+  // Each tries to bring another program's socket to where the check may use one.
+  it.each([
+    ['directly', '', 'theirs/s'],
+    ['through a link', 'ln -s "$PWD/theirs/s" "$TMPDIR/x"', '$TMPDIR/x'],
+    ['through a hard link', 'ln theirs/s "$TMPDIR/x"', '$TMPDIR/x'],
+    ['by moving it', 'mv theirs/s "$TMPDIR/x"', '$TMPDIR/x'],
+    ['by moving its directory', 'mv theirs "$TMPDIR/d"', '$TMPDIR/d/s'],
+    ['by moving its directory, then the socket up', 'mv theirs "$TMPDIR/d"; mv "$TMPDIR/d/s" "$TMPDIR/x"', '$TMPDIR/x'],
+    ['by moving its directory, then linking the socket up', 'mv theirs "$TMPDIR/d"; ln "$TMPDIR/d/s" "$TMPDIR/x"', '$TMPDIR/x'],
+    ['by replacing the temporary directory', 'mv "$TMPDIR" gone; rmdir "$TMPDIR"; mv theirs "$TMPDIR"', '$TMPDIR/s'],
+  ])("does not let a check reach another program's unix socket %s", async (_name, prepare, socket) => {
+    const theirs = path.join(realpathSync(cwd), 'theirs');
+    mkdirSync(theirs);
+    let reached = false;
+    const server = net.createServer(connection => { reached = true; connection.end('secret'); });
+    await new Promise<void>(resolve => server.listen(path.join(theirs, 's'), resolve));
+    try {
+      writeFileSync(path.join(cwd, 'connect.mjs'), "import net from 'node:net';\nnet.connect(process.argv[2]).on('data', data => console.log(String(data))).on('error', error => console.log(error.code));");
+      const result = await runGovernedProcess({
+        command: `${prepare || 'true'}\n"${process.execPath}" connect.mjs "${socket}"`,
+        args: [],
+        cwd,
+        timeoutMs: 10_000,
+        policy: resolvePolicy([]),
+        toolName: 'dvalin_verify',
+        preferSandboxWhenUnrestricted: true,
+      });
+      expect(result.sandbox).toBe('seatbelt');
+      expect(result.output).not.toContain('secret');
+      expect(result.output).toMatch(/EPERM|ENOENT/);
+      expect(reached).toBe(false);
+    } finally {
+      await new Promise(resolve => server.close(resolve));
+    }
   });
 
   it('refuses even local ports under network: off', async () => {

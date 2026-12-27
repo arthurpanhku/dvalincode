@@ -106,9 +106,15 @@ macOS, Dvalin already does this for Go and uv.
 
 **On macOS, a sandboxed check can start a server and connect to it under `on`.**
 It can reach any port on this machine, so also a database or a proxy that is
-running there. It cannot reach another machine directly or use Unix sockets. A server
-that listens on every address may be reachable from your local network. Under `off`,
-local ports are refused too, so tests that need one fail.
+running there. It cannot reach another machine directly. A server
+that listens on every address may be reachable from your local network.
+
+It can also use Unix sockets of its own, but only directly in the temporary directory
+that Dvalin makes for each check and names in `TMPDIR`. A socket in a subdirectory of
+it, in the workspace or at a fixed path such as `/tmp/app.sock` is refused, and so is
+every socket of another program, such as Docker or ssh-agent.
+
+Under `off`, local ports and Unix sockets are refused, so tests that need one fail.
 
 There is no model-endpoint exception, because no verdict consults a model.
 `endpoint-only`, which existed for that exception, was removed: every caller
