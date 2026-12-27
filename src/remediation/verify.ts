@@ -1,4 +1,4 @@
-import { checkCommand, loadPolicy } from '../core/policy.js';
+import { checkCommand, loadPolicy, type ResolvedPolicy } from '../core/policy.js';
 import { stripVTControlCharacters } from 'node:util';
 import { redactCredentials } from '../core/redactSecrets.js';
 import type { FailedCheckOutput } from '../security/checkOutput.js';
@@ -49,11 +49,16 @@ export type VerifyOptions = {
    * the chain, so the chain has to contain the checks.
    */
   audit?: AuditSink;
+  /**
+   * The org policy to run under, instead of the one in `cwd`. The referee passes
+   * the base commit's, since the `cwd` it checks holds the change under review.
+   */
+  policy?: ResolvedPolicy;
 };
 
 export async function runProjectVerification(options: VerifyOptions): Promise<VerificationRun> {
   const timeoutMs = options.timeoutMs ?? 300_000;
-  const policy = loadPolicy(options.cwd).policy;
+  const policy = options.policy ?? loadPolicy(options.cwd).policy;
   const evidence: SecurityCheckEvidence[] = [];
   const outputTails: string[] = [];
   const skipped: CheckKind[] = [];
@@ -93,7 +98,7 @@ async function runOne(
   kind: string,
   picked: { command: string; args: string[] },
   cwd: string,
-  policy: ReturnType<typeof loadPolicy>['policy'],
+  policy: ResolvedPolicy,
   timeoutMs: number,
   audit?: AuditSink,
 ): Promise<{ evidence: SecurityCheckEvidence; tail: string }> {
@@ -128,7 +133,7 @@ async function execute(
   picked: { command: string; args: string[] },
   commandLine: string,
   cwd: string,
-  policy: ReturnType<typeof loadPolicy>['policy'],
+  policy: ResolvedPolicy,
   timeoutMs: number,
   audit?: AuditSink,
 ): Promise<{ evidence: SecurityCheckEvidence; tail: string }> {

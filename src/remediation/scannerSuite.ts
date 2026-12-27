@@ -3,7 +3,7 @@ import { constants, existsSync } from 'node:fs';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
-import { checkCommand, loadPolicy } from '../core/policy.js';
+import { checkCommand, loadPolicy, type ResolvedPolicy } from '../core/policy.js';
 import { buildShellScript, runGovernedExecutable } from '../core/subprocessSandbox.js';
 import { resolveWorkspaceRoot } from '../core/workspace.js';
 import { isWithinDiffScope, type DiffScope } from './diffScope.js';
@@ -391,6 +391,8 @@ export type DvalinScanSuiteOptions = {
    * scan before deciding anything.
    */
   narrow?: { files: string[] };
+  /** The org policy to run under, instead of the one in the scanned tree. See `VerifyOptions.policy`. */
+  policy?: ResolvedPolicy;
 };
 
 type EngineOutcome = {
@@ -407,7 +409,7 @@ export async function runDvalinScanSuite(
 ): Promise<DvalinScanSuiteResult> {
   const root = await resolveWorkspaceRoot(cwd);
   // First, so an unusable policy refuses the scan before anything is created.
-  const policy = loadPolicy(root).policy;
+  const policy = options.policy ?? loadPolicy(root).policy;
   const started = new Date();
   const selected = new Set<DvalinScannerId>(options.scanners?.length ? options.scanners : DEFAULT_SCANNER_IDS);
   const narrowFiles = narrowedFiles(root, options.narrow);
@@ -525,7 +527,7 @@ function narrowedFiles(root: string, narrow: DvalinScanSuiteOptions['narrow']): 
 
 async function runExternalEngine(
   scanner: ExternalScanner,
-  context: { root: string; outputDir: string; policy: ReturnType<typeof loadPolicy>['policy']; timeoutMs?: number },
+  context: { root: string; outputDir: string; policy: ResolvedPolicy; timeoutMs?: number },
   narrowTo?: string[],
 ): Promise<EngineOutcome> {
   const t0 = Date.now();

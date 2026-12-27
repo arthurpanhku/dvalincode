@@ -56,9 +56,23 @@ Skipping the file instead would lift every limit in it, the valid ones too: one
 leftover key would turn `network: off` into `on`. Over MCP the same message comes
 back as a tool error.
 
-`referee` and `reverify` also scan the base revision, so they refuse when the
-policy committed *there* is unusable. The pull request that repairs it can pass
-the scan gate, but it cannot be refereed until the repair is on the base branch.
+`verify-pr`, `referee` and `reverify` refuse when the policy is unusable at the
+head *or* at the base revision. The pull request that repairs a broken one can
+pass the scan gate, but it cannot be refereed until the repair is on the base
+branch.
+
+### A pull request is judged under the base's repo policy
+
+`verify-pr`, `referee` and `reverify` read `dvalin.policy.json` from the **base**
+revision, and run every scan, check and reproduction under it. A pull request that
+deletes, relaxes or tightens the file changes nothing about its own verdict; the
+report notes the edit, and the new policy applies once it is merged. The machine
+and runtime layers come from the runner as usual.
+
+Every other command (`scan`, `remediate`, `verify`, the MCP tools) reads the
+policy in the working tree, so a repo policy binds those only as far as whoever
+edits the tree leaves it alone. Put a limit that must hold there in the machine
+layer.
 
 ---
 
