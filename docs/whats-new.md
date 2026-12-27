@@ -5,6 +5,33 @@
 Highlights of each release, newest first. Every change in every version is on
 the [releases page](https://github.com/arthurpanhku/dvalincode/releases).
 
+## 🔧 What's New in v0.31.4 — fewer real fixes rejected
+
+**Upgrade if you verify fixes on a Mac, or build your project before verifying it.**
+We ran v0.31.3 on ten real fixes from open-source projects, and it wrongly answered
+`FAILED` for four of them. This release fixes the two causes in Dvalin. Both only
+rejected good fixes; neither let a bad one through.
+
+- **On macOS, tests can start a local server.** Dvalin's sandbox used to block every
+  connection, even a test talking to its own server, so many web projects could not
+  pass. Checks can now use ports on this machine. Connecting directly to another
+  machine is still blocked.
+- **Build output no longer counts as a new vulnerability.** If your working tree held
+  files that git ignores, such as a compiled `lib/`, `verify-pr` and the GitHub Action
+  could report old findings in them as new. They are now left out of what counts as
+  new, and the report names them. Ignored files that were committed anyway still count.
+
+**Before you upgrade on macOS:** code under review can now also reach other services
+running on your Mac, such as a database without a password, or a local proxy that
+leads to the internet. If a test server listens on every address, other machines on
+your network may be able to reach it. To keep the old behavior, set `network: off` in
+[your policy](POLICY-REFERENCE.md#network-posture); it also takes external scanners
+offline.
+
+**Known limit:** on macOS, tests that use Unix sockets still fail in the sandbox.
+
+---
+
 ## 🔧 What's New in v0.31.3 — maintenance only
 
 **Nothing changes in how Dvalin behaves.** If you are on v0.31.2, there is no need to
