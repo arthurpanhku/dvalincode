@@ -3,7 +3,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv from 'ajv';
 import addFormats from 'ajv-formats';
+import { Command } from 'commander';
 import { describe, expect, it } from 'vitest';
+
+import { registerMcpServeCommand } from '../src/commands/mcpServe.js';
 
 /**
  * `server.json` is the MCP registry listing, and the registry validates it only
@@ -53,6 +56,15 @@ function validateManifest(document: unknown): { valid: boolean; errors: string[]
 }
 
 describe('the MCP registry manifest', () => {
+  it('declares only flags the command accepts, since clients pass what it lists', () => {
+    const program = new Command();
+    registerMcpServeCommand(program);
+    const accepted = program.commands.find(command => command.name() === 'mcp-serve')!.options.map(option => option.long);
+    const declared = manifest.packages.flatMap((pkg: any) => pkg.runtimeArguments).filter((arg: any) => arg.type === 'named').map((arg: any) => arg.name);
+    expect(declared).toContain('--workspace');
+    expect(accepted).toEqual(expect.arrayContaining(declared));
+  });
+
   it('declares the schema version vendored beside this test', () => {
     // The pair that silently disagreed. `$id` is the schema's own statement of
     // which version it is, so neither side can drift without failing here.
