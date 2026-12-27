@@ -5,6 +5,39 @@
 Highlights of each release, newest first. Every change in every version is on
 the [releases page](https://github.com/arthurpanhku/dvalincode/releases).
 
+## 🔒 What's New in v0.31.1 — tighter limits on checks that run on your machine
+
+Upgrade if you verify code you do not fully trust on a Mac, or if you use a
+`dvalin.policy.json` with `verify`, `remediate` or the MCP tools. If you only use
+the GitHub Action on Linux runners, nothing changes for you.
+
+- **Security fix: on macOS, a check can no longer write anywhere on your disk.** A
+  project's checks are the code being judged. They ran without network, but could
+  write any file you can. They can now write only to the workspace and temporary
+  directories. Affects v0.31.0 and earlier. Reading files is still not limited.
+- **Security fix: a repair cannot lift the org policy it started under.** `verify`,
+  `remediate` and the MCP verification tool reread `dvalin.policy.json` from the
+  workspace, so a repair that deleted or relaxed the file had its checks run
+  without those limits. They now keep the policy from the start of the work. An
+  edit made meanwhile can add a limit, but not lift one. Affects v0.31.0 and
+  earlier; limits in the machine policy were not affected.
+
+**What may need a change:**
+
+- On macOS, a check that writes outside the workspace, such as to a cache in your
+  home directory, now fails with "Operation not permitted". Have it use a temporary
+  directory. npm, pnpm, Yarn, pytest, Go, Bun and uv were tested and work as they
+  are; Cargo and Maven were not tested. Go checks take a few seconds longer,
+  because each one gets a fresh cache.
+- After you relax the policy on purpose, run a new scan. A workflow that is already
+  open keeps the old limits.
+
+The security docs now say when the sandbox applies. **On Linux it does so only with
+`network: off`**; by default, checks there have your network and file access. See
+the [threat model](THREAT-MODEL.md#_7-sandbox-escape).
+
+---
+
 ## 🔒 What's New in v0.31.0 — a pull request cannot lift its own limits
 
 Upgrade if you keep a `dvalin.policy.json` in your repository. If you have no org
