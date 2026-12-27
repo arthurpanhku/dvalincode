@@ -1,6 +1,8 @@
+import { realpathSync } from 'node:fs';
 import { checkCommand, loadPolicy, type ResolvedPolicy } from '../core/policy.js';
 import { stripVTControlCharacters } from 'node:util';
 import { redactCredentials } from '../core/redactSecrets.js';
+import { FailedTestReader, type FailedTests } from '../security/failedTests.js';
 import type { FailedCheckOutput } from '../security/checkOutput.js';
 import { runGovernedProcess } from '../core/subprocessSandbox.js';
 import { pickProjectCheck, type CheckKind } from '../core/projectChecks.js';
@@ -30,6 +32,12 @@ export type VerificationRun = {
    * carry anything the project prints, credentials included (FV-15).
    */
   outputTails: string[];
+  /**
+   * The tests each check says failed, index-aligned with `evidence`; `undefined`
+   * when that could not be read. For comparing two runs, and like the tails never
+   * copied into a record.
+   */
+  failedTests: Array<FailedTests | undefined>;
   /** Checks that could not be found in this project, so nothing was run for them. */
   skipped: CheckKind[];
 };
@@ -63,17 +71,19 @@ export async function runProjectVerification(options: VerifyOptions): Promise<Ve
   const policy = options.policy ?? loadPolicy(options.cwd).policy;
   const evidence: SecurityCheckEvidence[] = [];
   const outputTails: string[] = [];
+  const failedTests: VerificationRun['failedTests'] = [];
   const skipped: CheckKind[] = [];
-  const record = (run: { evidence: SecurityCheckEvidence; tail: string }) => {
+  const record = (run: CheckRun) => {
     evidence.push(run.evidence);
     outputTails.push(run.tail);
+    failedTests.push(run.failed);
   };
 
   if (options.commands?.length) {
     for (const commandLine of options.commands) {
       record(await runOne('custom', splitCommand(commandLine), options.cwd, policy, timeoutMs, options.audit, options.alsoWritable));
     }
-    return { evidence, outputTails, skipped };
+    return { evidence, outputTails, failedTests, skipped };
   }
 
   // `kinds: []` is a project saying "run no checks", which is different from
@@ -86,7 +96,7 @@ export async function runProjectVerification(options: VerifyOptions): Promise<Ve
     }
     record(await runOne(kind, picked, options.cwd, policy, timeoutMs, options.audit, options.alsoWritable));
   }
-  return { evidence, outputTails, skipped };
+  return { evidence, outputTails, failedTests, skipped };
 }
 
 /** The checks of a run that did not pass, with what each printed. */
@@ -96,6 +106,8 @@ export function failedOutputs(run: VerificationRun): FailedCheckOutput[] {
     : [{ command: check.command, exitCode: check.exitCode, output: run.outputTails[index] ?? '' }]);
 }
 
+type CheckRun = { evidence: SecurityCheckEvidence; tail: string; failed?: FailedTests };
+
 async function runOne(
   kind: string,
   picked: { command: string; args: string[] },
@@ -104,7 +116,7 @@ async function runOne(
   timeoutMs: number,
   audit?: AuditSink,
   alsoWritable?: string[],
-): Promise<{ evidence: SecurityCheckEvidence; tail: string }> {
+): Promise<CheckRun> {
   const commandLine = [picked.command, ...picked.args].join(' ');
   try {
     return await execute(kind, picked, commandLine, cwd, policy, timeoutMs, audit, alsoWritable);
@@ -140,7 +152,7 @@ async function execute(
   timeoutMs: number,
   audit?: AuditSink,
   alsoWritable?: string[],
-): Promise<{ evidence: SecurityCheckEvidence; tail: string }> {
+): Promise<CheckRun> {
 
   // The same gate every other governed command passes. A policy that forbids a
   // command does not get bypassed because the caller is the verifier.
@@ -151,6 +163,7 @@ async function execute(
   }
 
   const startedAt = Date.now();
+  const reader = new FailedTestReader([...new Set([realpathSync(cwd), cwd])]);
   const result = await runGovernedProcess({
     command: picked.command,
     args: picked.args,
@@ -161,6 +174,7 @@ async function execute(
     alsoWritable,
     preferSandboxWhenUnrestricted: true,
     keepOutput: 'end',
+    onOutput: reader.read,
   });
 
   // Same shape the tool-layer tap emits for `run_check`, so anything already
@@ -189,6 +203,7 @@ async function execute(
       // A timeout is not a pass, whatever the exit code ends up being.
       passed: result.exitCode === 0 && !result.timedOut,
     },
+    failed: result.timedOut ? undefined : reader.done(),
     tail: tailOf(`${result.timedOut ? '[timed out]\n' : ''}${result.output ?? ''}`),
   };
 }

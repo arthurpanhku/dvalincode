@@ -270,6 +270,11 @@ export type FixRecordInput = {
   version?: string;
 };
 
+/** The check failed on the base commit too, in the same way; see priorFailures.ts. */
+function wasFailingBefore(check: SecurityCheckEvidence): boolean {
+  return Boolean(check.exitCode) && check.before?.exitCode === check.exitCode;
+}
+
 /** Findings from `introduced` that meet or exceed the gate's threshold. */
 export function blockingIntroduced(
   introduced: SecurityFindingSnapshot[],
@@ -315,7 +320,10 @@ export function evaluateFixVerdictV1(input: {
   }
   const failed = input.checks.filter(check => !check.passed);
   if (failed.length) {
-    concrete = true;
+    // Only the word depends on this. Such a check still did not pass, so the
+    // record is `verified: false` with the same reasons as ever.
+    if (failed.every(wasFailingBefore)) undetermined = true;
+    else concrete = true;
     reasons.push(`${failed.length} observed check(s) failed: ${failed.map(check => check.kind).join(', ')}`);
   }
 
@@ -726,7 +734,7 @@ export function renderFixRecord(record: VerifiedFixRecord): string {
     lines.push('  note: issued before v5 — a repair of code did not need a reproduction, and this record carries none');
   }
   for (const check of record.checks) {
-    lines.push(`  ${check.passed ? '✓' : '✗'} ${check.kind}: ${check.command}${check.exitCode === null ? '' : ` (exit ${check.exitCode})`}`);
+    lines.push(`  ${check.passed ? '✓' : '✗'} ${check.kind}: ${check.command}${check.exitCode === null ? '' : ` (exit ${check.exitCode})`}${!check.passed && wasFailingBefore(check) ? ' — was already failing before the change' : ''}`);
   }
   if (record.reproduction) {
     const r = record.reproduction;
@@ -840,7 +848,8 @@ function isCheckEvidence(value: unknown): value is SecurityCheckEvidence {
   return typeof check.kind === 'string'
     && typeof check.command === 'string'
     && (check.exitCode === null || typeof check.exitCode === 'number')
-    && typeof check.passed === 'boolean';
+    && typeof check.passed === 'boolean'
+    && (check.before === undefined || typeof (check.before as { exitCode?: unknown } | null)?.exitCode === 'number');
 }
 
 function isFindingSnapshot(value: unknown): value is SecurityFindingSnapshot {
