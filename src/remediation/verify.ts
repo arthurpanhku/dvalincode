@@ -54,6 +54,8 @@ export type VerifyOptions = {
    * the base commit's, since the `cwd` it checks holds the change under review.
    */
   policy?: ResolvedPolicy;
+  /** Directories outside `cwd` the macOS sandbox lets the checks write to, such as linked dependencies. */
+  alsoWritable?: string[];
 };
 
 export async function runProjectVerification(options: VerifyOptions): Promise<VerificationRun> {
@@ -69,7 +71,7 @@ export async function runProjectVerification(options: VerifyOptions): Promise<Ve
 
   if (options.commands?.length) {
     for (const commandLine of options.commands) {
-      record(await runOne('custom', splitCommand(commandLine), options.cwd, policy, timeoutMs, options.audit));
+      record(await runOne('custom', splitCommand(commandLine), options.cwd, policy, timeoutMs, options.audit, options.alsoWritable));
     }
     return { evidence, outputTails, skipped };
   }
@@ -82,7 +84,7 @@ export async function runProjectVerification(options: VerifyOptions): Promise<Ve
       skipped.push(kind);
       continue;
     }
-    record(await runOne(kind, picked, options.cwd, policy, timeoutMs, options.audit));
+    record(await runOne(kind, picked, options.cwd, policy, timeoutMs, options.audit, options.alsoWritable));
   }
   return { evidence, outputTails, skipped };
 }
@@ -101,10 +103,11 @@ async function runOne(
   policy: ResolvedPolicy,
   timeoutMs: number,
   audit?: AuditSink,
+  alsoWritable?: string[],
 ): Promise<{ evidence: SecurityCheckEvidence; tail: string }> {
   const commandLine = [picked.command, ...picked.args].join(' ');
   try {
-    return await execute(kind, picked, commandLine, cwd, policy, timeoutMs, audit);
+    return await execute(kind, picked, commandLine, cwd, policy, timeoutMs, audit, alsoWritable);
   } catch (error) {
     // A check that could not be executed did not pass. Letting the throw escape
     // would abandon the remaining checks and lose the verification entirely,
@@ -136,6 +139,7 @@ async function execute(
   policy: ResolvedPolicy,
   timeoutMs: number,
   audit?: AuditSink,
+  alsoWritable?: string[],
 ): Promise<{ evidence: SecurityCheckEvidence; tail: string }> {
 
   // The same gate every other governed command passes. A policy that forbids a
@@ -154,6 +158,7 @@ async function execute(
     timeoutMs,
     policy,
     toolName: 'dvalin_verify',
+    alsoWritable,
     preferSandboxWhenUnrestricted: true,
     keepOutput: 'end',
   });

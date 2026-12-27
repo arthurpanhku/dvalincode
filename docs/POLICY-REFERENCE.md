@@ -89,6 +89,13 @@ running Dvalin. `off` also applies to scanners, so an engine that downloads its
 rules or advisory data needs them cached first. The
 [threat model](THREAT-MODEL.md#_7-sandbox-escape) has the full table.
 
+**A sandboxed check can write only to the workspace and temporary directories.**
+One that writes elsewhere, such as a cache in the home directory or a
+`node_modules` that is a link out of the repository, fails with "Operation not
+permitted" on macOS or "Read-only file system" on Linux. Have the
+script that the check runs put the tool's cache in a temporary directory. On
+macOS, Dvalin already does this for Go and uv.
+
 There is no model-endpoint exception, because no verdict consults a model.
 `endpoint-only`, which existed for that exception, was removed: every caller
 passed "not the model endpoint", so it had become a slower spelling of `off`.

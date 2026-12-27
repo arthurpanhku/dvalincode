@@ -1,5 +1,8 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, realpathSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import type { AuditSink } from '../audit/log.js';
 import { checkEgress, PolicyViolationError, type ResolvedPolicy } from './policy.js';
 
@@ -24,6 +27,8 @@ export type GovernedProcessOptions = {
   policy: ResolvedPolicy;
   audit?: AuditSink;
   toolName: string;
+  /** Directories outside `cwd` a sandboxed check on macOS may also write to. */
+  alsoWritable?: string[];
   /** Use Seatbelt on macOS even when policy permits egress (shell and run_check default). */
   preferSandboxWhenUnrestricted?: boolean;
   /**
@@ -65,17 +70,26 @@ export async function runGovernedProcess(options: GovernedProcessOptions): Promi
     throw new PolicyViolationError(options.toolName, rule, 'subprocess network isolation');
   }
 
-  const launch = buildProcessLaunch(options.command, options.args, options.cwd, plan);
-  const result = await spawnProcess(
-    launch.command,
-    launch.args,
-    options.cwd,
-    options.timeoutMs,
-    options.signal,
-    launch.windowsVerbatimArguments,
-    options.keepOutput,
-  );
-  return { ...result, sandbox: plan.sandbox };
+  const launch = buildProcessLaunch(options.command, options.args, options.cwd, plan, process.platform, process.env, options.alsoWritable);
+  // These two refuse to run without a writable cache, and theirs is in the home
+  // directory. Opening that one would let the code under review plant build
+  // results for the user's own builds, so each run gets one that is thrown away.
+  const cache = plan.sandbox === 'seatbelt' ? mkdtempSync(path.join(tmpdir(), 'dvalin-cache-')) : undefined;
+  try {
+    const result = await spawnProcess(
+      launch.command,
+      launch.args,
+      options.cwd,
+      options.timeoutMs,
+      options.signal,
+      launch.windowsVerbatimArguments,
+      options.keepOutput,
+      cache ? { ...process.env, GOCACHE: path.join(cache, 'go'), UV_CACHE_DIR: path.join(cache, 'uv') } : undefined,
+    );
+    return { ...result, sandbox: plan.sandbox };
+  } finally {
+    if (cache) await rm(cache, { recursive: true, force: true }).catch(() => undefined);
+  }
 }
 
 /**
@@ -311,6 +325,37 @@ function cmdQuote(value: string): string {
   return `${quoted}"`;
 }
 
+/**
+ * For installed programs, such as scanners. They keep databases and settings in
+ * the home directory, and are not the code under review.
+ */
+const SEATBELT_NO_NETWORK = '(version 1)(allow default)(deny network*)';
+
+/**
+ * For the project's checks, which are the code under review: no network, and
+ * writes only to the workspace, the temporary directories and `/dev`. Seatbelt lets the last matching rule win, so under `(allow default)`
+ * an allow-list limits nothing until `(deny file-write*)` comes before it. It
+ * matches resolved paths: `/tmp`, `/var` or a symlinked workspace never match.
+ */
+function seatbeltProfile(directories: string[]): string {
+  const writable = [
+    ...new Set([...[...directories, tmpdir()].map(realPathOf), '/private/tmp', '/private/var/tmp', '/private/var/folders', '/dev']),
+  ];
+  return [
+    SEATBELT_NO_NETWORK,
+    '(deny file-write*)',
+    `(allow file-write* ${writable.map(dir => `(subpath "${escapeSeatbeltPath(dir)}")`).join('')})`,
+  ].join('');
+}
+
+function realPathOf(target: string): string {
+  try {
+    return realpathSync(target);
+  } catch {
+    return target;
+  }
+}
+
 export function buildProcessLaunch(
   command: string,
   args: string[],
@@ -318,18 +363,12 @@ export function buildProcessLaunch(
   plan: Extract<SubprocessSandboxPlan, { allowed: true }>,
   platform: NodeJS.Platform = process.platform,
   env: NodeJS.ProcessEnv = process.env,
+  alsoWritable: string[] = [],
 ): ProcessLaunch {
   const script = buildShellScript(command, args, platform);
 
   if (plan.sandbox === 'seatbelt') {
-    const profile = [
-      '(version 1)',
-      '(allow default)',
-      '(deny network*)',
-      '(allow file-read*)',
-      `(allow file-write* (subpath "${escapeSeatbeltPath(cwd)}")(subpath "/tmp")(subpath "/var"))`,
-    ].join('');
-    return { command: plan.executable!, args: ['-p', profile, POSIX_SHELL, '-c', script] };
+    return { command: plan.executable!, args: ['-p', seatbeltProfile([cwd, ...alsoWritable]), POSIX_SHELL, '-c', script] };
   }
 
   if (plan.sandbox === 'bwrap') {
@@ -374,14 +413,7 @@ function buildExecutableLaunch(
   plan: Extract<SubprocessSandboxPlan, { allowed: true }>,
 ): { command: string; args: string[] } {
   if (plan.sandbox === 'seatbelt') {
-    const profile = [
-      '(version 1)',
-      '(allow default)',
-      '(deny network*)',
-      '(allow file-read*)',
-      `(allow file-write* (subpath "${escapeSeatbeltPath(cwd)}")(subpath "/tmp")(subpath "/var"))`,
-    ].join('');
-    return { command: plan.executable!, args: ['-p', profile, command, ...args] };
+    return { command: plan.executable!, args: ['-p', SEATBELT_NO_NETWORK, command, ...args] };
   }
   if (plan.sandbox === 'bwrap') {
     return {
@@ -415,6 +447,7 @@ function spawnProcess(
   signal?: AbortSignal,
   windowsVerbatimArguments = false,
   keepOutput: 'start' | 'end' = 'start',
+  env?: NodeJS.ProcessEnv,
 ): Promise<Omit<GovernedProcessResult, 'sandbox'>> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {
@@ -428,6 +461,7 @@ function spawnProcess(
     const usesProcessGroup = process.platform !== 'win32';
     const child = spawn(command, args, {
       cwd,
+      env,
       detached: usesProcessGroup,
       shell: false,
       stdio: ['ignore', 'pipe', 'pipe'],

@@ -1,6 +1,6 @@
 import type { FailedCheckOutput } from './checkOutput.js';
 import { execFile } from 'node:child_process';
-import { copyFile, mkdir, mkdtemp, rm, symlink } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, realpath, rm, symlink } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -86,14 +86,14 @@ export async function reproduceFromChange(input: {
     // The runner comes from the base commit, like every other rule: a change
     // that picked it could pick one that fails first and passes second.
     // Dependencies first: a linked virtualenv is where Python's runner lives.
-    await linkDependencies(repoRoot, tree);
+    const linked = await linkDependencies(repoRoot, tree);
     const configured = await loadSecurityConfig(workspace).then(value => value.config.reproduce, () => undefined);
     const runner = await resolveReproRunner(workspace, { configured });
     if (!runner) {
       return { status: 'not-attempted', detail: 'no test runner was detected on the base commit; set `reproduce` in its dvalin.security.json' };
     }
     const run = input.run ?? (async (cwd: string, command: string) => {
-      const result = await runProjectVerification({ cwd, commands: [command], timeoutMs: input.timeoutMs, audit: input.audit, policy: input.policy });
+      const result = await runProjectVerification({ cwd, commands: [command], timeoutMs: input.timeoutMs, audit: input.audit, policy: input.policy, alsoWritable: linked });
       return { exitCode: result.evidence[0]?.exitCode ?? null, tail: result.outputTails[0] ?? '' };
     });
     let command = reproCommand(runner.template, tests);
@@ -188,7 +188,14 @@ async function overlay(from: string, to: string, files: string[]): Promise<void>
   }
 }
 
-async function linkDependencies(repoRoot: string, tree: string): Promise<void> {
+/**
+ * Returns the directories the checks may write to through the links: Vite puts
+ * a compiled config in `node_modules`. One that resolves outside the repository
+ * is left out, or a check that ran earlier could swap it for a link to anywhere.
+ */
+async function linkDependencies(repoRoot: string, tree: string): Promise<string[]> {
+  const linked: string[] = [];
+  const realRoot = await realpath(repoRoot);
   const list = ['ls-files', '-z', '--others', '--directory'];
   const entries = new Set([
     ...(await git(repoRoot, [...list, '--ignored', '--exclude-standard'])).split('\0'),
@@ -200,8 +207,12 @@ async function linkDependencies(repoRoot: string, tree: string): Promise<void> {
     if (!DEPENDENCY_DIRS.has(path.posix.basename(relative))) continue;
     const target = path.join(tree, relative);
     await mkdir(path.dirname(target), { recursive: true });
-    await symlink(path.join(repoRoot, relative), target, 'junction').catch(() => undefined);
+    const source = path.join(repoRoot, relative);
+    await symlink(source, target, 'junction').catch(() => undefined);
+    const real = await realpath(source).catch(() => undefined);
+    if (real?.startsWith(realRoot + path.sep)) linked.push(real);
   }
+  return linked;
 }
 
 /**
