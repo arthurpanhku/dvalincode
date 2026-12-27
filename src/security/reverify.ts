@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { AuditSink } from '../audit/log.js';
 import { canonicalJSON, sha256 } from '../audit/hash.js';
 import { UsageError } from '../core/exitCodes.js';
-import { loadPolicy, PolicyLoadError } from '../core/policy.js';
+import { loadPolicy, PolicyLoadError, type LoadedPolicy } from '../core/policy.js';
 import { assertSafeRef } from '../remediation/diffScope.js';
 import { runDvalinScanSuite, type DvalinScannerId, type DvalinScanSuiteResult } from '../remediation/scannerSuite.js';
 import { failedOutputs, runProjectVerification } from '../remediation/verify.js';
@@ -261,8 +261,9 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
   let claimFailed = false;
   let claimUndetermined = false;
 
-  // Before the base is checked out, so an unusable policy costs no work.
-  loadPolicy(root);
+  // Before the base is checked out, so an unusable policy costs no work. Read
+  // only to refuse it and to notice an edit: nothing below runs under it.
+  const headOrgPolicy = loadPolicy(root);
 
   // The base tree is a detached worktree, removed whatever happens. Scanning
   // it in place is what lets "this target existed" be observed rather than
@@ -272,6 +273,7 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
   let baseResult: DvalinScanSuiteResult;
   let baseConfig: DvalinSecurityConfig;
   let basePolicy: 'base' | 'default';
+  let orgPolicy: LoadedPolicy;
   let scanners: DvalinScannerId[];
   try {
     await git(repoRoot, ['worktree', 'add', '--detach', '--quiet', baseTree, baseCommit]);
@@ -285,11 +287,17 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
     baseConfig = loaded.config;
     basePolicy = loaded.path ? 'base' : 'default';
 
-    refuseUnusableBasePolicy(baseRoot, path.join(subpath, 'dvalin.policy.json'), baseCommit);
+    // The same goes for the org policy: which commands may run, and whether they
+    // reach the network. Read from the change, it would bind only the changes
+    // that leave it alone. Machine and runtime layers are in both.
+    orgPolicy = loadBaseOrgPolicy(baseRoot, path.join(subpath, 'dvalin.policy.json'), baseCommit);
 
     const headConfig = await loadSecurityConfig(root).then(value => value.config).catch(() => undefined);
     if (headConfig && canonicalJSON(headConfig) !== canonicalJSON(baseConfig)) {
       notes.push('this change edits dvalin.security.json; it was verified under the base commit\'s policy, not its own');
+    }
+    if (repoPolicyHash(headOrgPolicy) !== repoPolicyHash(orgPolicy)) {
+      notes.push('this change edits dvalin.policy.json; the scans and checks ran under the base commit\'s org policy, not its own');
     }
 
     // FV-5: at least the engines that produced the targets. A declared claim
@@ -302,7 +310,7 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
       .filter((id): id is DvalinScannerId => Boolean(id));
     scanners = [...new Set([...(input.scanners?.length ? input.scanners : baseConfig.scanners), ...targetEngines])];
 
-    baseResult = await scan(baseRoot, { scanners, timeoutMs: input.timeoutMs });
+    baseResult = await scan(baseRoot, { scanners, timeoutMs: input.timeoutMs, policy: orgPolicy.policy });
   } finally {
     await git(repoRoot, ['worktree', 'remove', '--force', baseTree]).catch(() => undefined);
     await rm(scratch, { recursive: true, force: true }).catch(() => undefined);
@@ -315,13 +323,13 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
   if (suppressions.length) {
     const neutral = await neutralizeSuppressions(root, baseCommit, suppressions);
     try {
-      headResult = await scan(neutral.root, { scanners, timeoutMs: input.timeoutMs });
+      headResult = await scan(neutral.root, { scanners, timeoutMs: input.timeoutMs, policy: orgPolicy.policy });
     } finally {
       await neutral.cleanup();
     }
     notes.push(`this change adds ${suppressions.length} suppression(s); the head was judged with them undone: ${suppressions.slice(0, 5).map(describeSuppressionChange).join('; ')}${suppressions.length > 5 ? '; …' : ''}`);
   } else {
-    headResult = await scan(root, { scanners, timeoutMs: input.timeoutMs });
+    headResult = await scan(root, { scanners, timeoutMs: input.timeoutMs, policy: orgPolicy.policy });
   }
 
   const baseFindings = baseResult.findings.map(snapshotFinding);
@@ -390,7 +398,6 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
   }
 
   const audit = new AuditSink(`reverify-${randomUUID().slice(0, 8)}`);
-  const policy = loadPolicy(root);
   audit.append({
     type: 'run_start',
     task: claim
@@ -401,7 +408,7 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
     model: 'none',
     cwd: root,
     gitHead: headCommit,
-    policyHash: policy.hash,
+    policyHash: orgPolicy.hash,
   });
   let checks: SecurityCheckEvidence[];
   const failed: FailedCheckOutput[] = [];
@@ -413,7 +420,7 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
     if (input.runChecks) {
       checks = await input.runChecks({ cwd: root, kinds: baseConfig.checks, audit, timeoutMs: input.timeoutMs });
     } else {
-      const run = await runProjectVerification({ cwd: root, kinds: baseConfig.checks, timeoutMs: input.timeoutMs, audit });
+      const run = await runProjectVerification({ cwd: root, kinds: baseConfig.checks, timeoutMs: input.timeoutMs, audit, policy: orgPolicy.policy });
       checks = run.evidence;
       failed.push(...failedOutputs(run));
     }
@@ -429,7 +436,7 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
         runner,
         run: async command => {
           if (input.runRepro) return input.runRepro(root, command);
-          const run = await runProjectVerification({ cwd: root, commands: [command], timeoutMs: input.timeoutMs, audit });
+          const run = await runProjectVerification({ cwd: root, commands: [command], timeoutMs: input.timeoutMs, audit, policy: orgPolicy.policy });
           last = run.outputTails[0] ?? '';
           return { exitCode: run.evidence[0]?.exitCode ?? null, tail: last };
         },
@@ -448,7 +455,7 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
     } else if (reproduced.some(target => classifyTarget(target) === 'code')) {
       // Nothing was claimed to have reproduced the finding, so look at the
       // tests the change brought with it.
-      fromChange = await reproduceFromChange({ root, baseCommit, timeoutMs: input.timeoutMs, audit, run: input.runRepro });
+      fromChange = await reproduceFromChange({ root, baseCommit, timeoutMs: input.timeoutMs, audit, policy: orgPolicy.policy, run: input.runRepro });
       if (fromChange.check) checks = [...checks, fromChange.check];
       if (fromChange.failed) failed.push(fromChange.failed);
     }
@@ -511,7 +518,7 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
         }
       : fromChange?.reproduction ? { reproduction: fromChange.reproduction } : {}),
     audit: { runId: audit.runId, headHash: audit.head() },
-    policyHash: policy.hash,
+    policyHash: orgPolicy.hash,
   });
 
   if (!record.verdict.verified) {
@@ -660,15 +667,20 @@ function completedEngines(result: DvalinScanSuiteResult): Set<DvalinScannerId> {
 }
 
 /** The base tree is a temporary directory, so name the committed file rather than a path that is about to go. */
-function refuseUnusableBasePolicy(baseRoot: string, file: string, baseCommit: string): void {
+function loadBaseOrgPolicy(baseRoot: string, file: string, baseCommit: string): LoadedPolicy {
   try {
-    loadPolicy(baseRoot);
+    return loadPolicy(baseRoot);
   } catch (error) {
     if (!(error instanceof PolicyLoadError)) throw error;
     throw new PolicyLoadError(error.sources.map(source => source.layer === 'repo'
       ? { ...source, path: `${file} at the base revision ${baseCommit.slice(0, 12)}` }
       : source));
   }
+}
+
+/** Null when the tree has no `dvalin.policy.json`, so deleting or adding one counts as an edit. */
+function repoPolicyHash(loaded: LoadedPolicy): string | null {
+  return loaded.sources.find(source => source.layer === 'repo')?.hash ?? null;
 }
 
 async function changedFiles(root: string, baseCommit: string): Promise<{ files: string[]; diffHash: string } | undefined> {

@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import type { AuditSink } from '../audit/log.js';
+import type { ResolvedPolicy } from '../core/policy.js';
 import { isTestPath } from '../remediation/evasion.js';
 import { classifyReproExit, hashFiles, reproCommand, resolveReproRunner } from '../remediation/reproduce.js';
 import { runProjectVerification } from '../remediation/verify.js';
@@ -59,6 +60,8 @@ export async function reproduceFromChange(input: {
   baseCommit: string;
   timeoutMs?: number;
   audit?: AuditSink;
+  /** The org policy both runs obey; otherwise each reads the scratch tree's, which the change overwrites before the second. */
+  policy?: ResolvedPolicy;
   /** Dependency seam for deterministic tests. */
   run?: (cwd: string, command: string) => Promise<{ exitCode: number | null; tail: string }>;
 }): Promise<ChangeReproduction> {
@@ -90,7 +93,7 @@ export async function reproduceFromChange(input: {
       return { status: 'not-attempted', detail: 'no test runner was detected on the base commit; set `reproduce` in its dvalin.security.json' };
     }
     const run = input.run ?? (async (cwd: string, command: string) => {
-      const result = await runProjectVerification({ cwd, commands: [command], timeoutMs: input.timeoutMs, audit: input.audit });
+      const result = await runProjectVerification({ cwd, commands: [command], timeoutMs: input.timeoutMs, audit: input.audit, policy: input.policy });
       return { exitCode: result.evidence[0]?.exitCode ?? null, tail: result.outputTails[0] ?? '' };
     });
     let command = reproCommand(runner.template, tests);

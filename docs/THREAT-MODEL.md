@@ -72,7 +72,9 @@ effect without crossing a labeled control box.**
 - **What.** A change adds a policy, a check, a scanner configuration or a
   suppression that makes its own finding stop being reported.
 - **Defended by.** FV-4: the checks, gate and scanners come from the **base**
-  revision, never the head. Suppressions the change adds are reverted before each
+  revision, never the head, and so does the org policy they run under
+  ([details](POLICY-REFERENCE.md#a-pull-request-is-judged-under-the-base-s-repo-policy)).
+  Suppressions the change adds are reverted before each
   scan and are themselves an open problem until removed. A code finding needs a
   reproduction that fails without the fix and passes with it, run by the verifier
   on both revisions, so silencing a pattern is not enough.
