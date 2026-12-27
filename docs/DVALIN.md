@@ -201,8 +201,8 @@ right-side status panel; the left sidebar remains navigation and run history.
 Scanner commands pass through the same org command policy as other governed
 processes. A deny rule or default-deny policy can block an engine. Semgrep,
 Trivy, and OSV-Scanner may need network access to download rules or vulnerability
-databases; `network: off` or `endpoint-only` can prevent that access. Use cached
-databases or only the built-in scanner for an offline workflow.
+databases; `network: off` prevents that access. Use cached databases or only the
+built-in scanner for an offline workflow.
 
 The dashboard score is a deterministic triage heuristic based on finding
 severity. It is not a compliance certification and a clean result is not proof

@@ -80,8 +80,14 @@ layer.
 
 | Value | Effect |
 |---|---|
-| `on` *(default)* | Processes Dvalin starts may reach the network |
-| `off` | They may not, and the subprocess sandbox is required rather than preferred |
+| `on` *(default)* | Dvalin does not restrict the network. On macOS the project's checks still run in a sandbox without network; on Linux and Windows nothing is sandboxed |
+| `off` | Project checks and external scanners may not reach the network, and must run in the OS sandbox |
+
+**On Linux, `off` is what turns the sandbox on.** Under `on`, the project's checks,
+which are the code under review, run with the network and file access of the user
+running Dvalin. `off` also applies to scanners, so an engine that downloads its
+rules or advisory data needs them cached first. The
+[threat model](THREAT-MODEL.md#_7-sandbox-escape) has the full table.
 
 There is no model-endpoint exception, because no verdict consults a model.
 `endpoint-only`, which existed for that exception, was removed: every caller
