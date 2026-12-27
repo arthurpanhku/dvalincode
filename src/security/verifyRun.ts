@@ -1,5 +1,8 @@
+import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { promisify } from 'node:util';
 import { AuditSink } from '../audit/log.js';
+import { UsageError } from '../core/exitCodes.js';
 import { failedOutputs, runProjectVerification } from '../remediation/verify.js';
 import type { FailedCheckOutput } from './checkOutput.js';
 import { runDvalinScanSuite, type DvalinScanSuiteResult } from '../remediation/scannerSuite.js';
@@ -18,6 +21,8 @@ import {
   verifySecurityWorkflow,
   type SecurityWorkflow,
 } from './workflow.js';
+
+const execFileAsync = promisify(execFile);
 
 /**
  * The one verification path.
@@ -44,6 +49,7 @@ export async function runWorkflowVerification(input: {
   ) => ReturnType<typeof runDvalinScanSuite>;
 }): Promise<SecurityWorkflow> {
   const { workflow } = input;
+  await requireKnownStart(workflow);
   // Before anything runs: the checks are the change's own code, and could edit it too.
   const started = await workflowPolicy(workflow);
   if (started.edited) {
@@ -70,9 +76,8 @@ export async function runWorkflowVerification(input: {
   let status: 'done' | 'error' = 'done';
   try {
     // Measured against where the workflow started, so suppressions the repair
-    // added are undone for the scan and its evasions recorded. Workflows from
-    // before `gitHead` existed fall back to HEAD: that sees uncommitted repairs,
-    // which is how agents leave them, and misses committed ones.
+    // added are undone for the scan and its evasions recorded. Workflows that
+    // lack `gitHead` fall back to HEAD, which `requireKnownStart` found unmoved.
     guarded = await guardedScan({
       root: workflow.root,
       baseCommit: workflow.gitHead ?? 'HEAD',
@@ -127,6 +132,23 @@ export async function runWorkflowVerification(input: {
   for (const each of [...failedOutputs(verification), ...(reproduced?.failed ? [reproduced.failed] : [])]) input.onFailedCheck?.(each);
   if (updated.verification?.record) saveFixRecord(updated.verification.record);
   return updated;
+}
+
+/**
+ * Refuse a workflow that does not say which commit it started from once commits
+ * have been made since. Measured against HEAD, a repair that is already in HEAD
+ * changes nothing, so an ignore file it added would pass for a fix.
+ */
+async function requireKnownStart(workflow: SecurityWorkflow): Promise<void> {
+  if (workflow.gitHead) return;
+  const committed = await execFileAsync('git', ['log', '-1', '--format=%ct', 'HEAD'], { cwd: workflow.root })
+    .then(({ stdout }) => Number(stdout.trim()) * 1000, () => undefined);
+  // Git keeps whole seconds, so a commit in the same second counts as later.
+  if (committed === undefined || committed < Math.floor(Date.parse(workflow.createdAt) / 1000) * 1000) return;
+  throw new UsageError(
+    `Workflow ${workflow.id} does not record the commit it started from, and there are commits since, so what the repair changed cannot be determined. `
+    + 'Start a new workflow on the code before the repair, or judge the branch with `dvalin verify-pr`.',
+  );
 }
 
 /**

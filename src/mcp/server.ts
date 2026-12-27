@@ -17,6 +17,7 @@ import { resolveDiffScope, type DiffScope, type DiffScopeOptions } from '../reme
 import { deriveCoverage, evaluateSecurityGate, findingFingerprint, type SecurityThreshold } from '../security/contracts.js';
 import { loadSecurityConfig } from '../security/config.js';
 import { fixRecordVerdict, verifyFixRecord, type FixExecutor, FIX_EXECUTORS } from '../security/fixRecord.js';
+import { currentHead } from '../security/guardedScan.js';
 import { runWorkflowVerification } from '../security/verifyRun.js';
 import {
   createSecurityWorkflow,
@@ -293,7 +294,7 @@ async function callTool(
     const gate = evaluateSecurityGate({ result, threshold, mode: 'all' });
     const coverage = deriveCoverage(result);
     const workflow = name === 'dvalin_begin_verification'
-      ? await context.deps.createWorkflow({ root: resolvedCwd, result, gate, coverage })
+      ? await context.deps.createWorkflow({ root: resolvedCwd, result, gate, coverage, gitHead: await currentHead(resolvedCwd) })
       : undefined;
 
     // Trimmed by default: the per-finding repair prompt and source snippet are

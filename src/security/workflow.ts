@@ -135,7 +135,11 @@ export async function createSecurityWorkflow(input: {
   gate: SecurityGateResult;
   delta?: SecurityFindingDelta;
   coverage?: SecurityCoverage;
-  gitHead?: string;
+  /**
+   * `undefined` only outside a repository. Not optional, because a caller that
+   * left it out had committed repairs measured against themselves.
+   */
+  gitHead: string | undefined;
 }): Promise<SecurityWorkflow> {
   const now = new Date().toISOString();
   const root = path.resolve(input.root);
