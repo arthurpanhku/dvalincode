@@ -16,7 +16,12 @@ use only the CLI or the GitHub Action, nothing changes for you.
   compared the repair with itself and saw no change. For a vulnerable dependency,
   committing only an ignore file, or an upgrade together with a gutted test script,
   was judged `verified`. Both are now `failed`, as they are in the CLI. Affects
-  v0.31.1 and earlier. Repairs that were not committed yet were judged correctly.
+  v0.18.0 to v0.31.1. Up to v0.28.0, a code finding could be hidden the same way.
+  See
+  [GHSA-gcf7-pqfm-jxgm](https://github.com/arthurpanhku/dvalincode/security/advisories/GHSA-gcf7-pqfm-jxgm).
+- **Correction:** these notes first said that repairs not committed yet were judged
+  correctly. That holds from v0.29.0. Before that, a gutted test script was missed
+  even without a commit, and before v0.22.0 so was an added ignore file.
 - **Real code fixes can now be `verified` after a commit.** For the same reason, a
   committed fix with a test that reproduces the vulnerability came back as
   `not-determined`.
@@ -25,8 +30,9 @@ use only the CLI or the GitHub Action, nothing changes for you.
 
 - Restart your MCP client after upgrading, so that it starts the new server. If its
   configuration names a version, change that too.
-- Check dependency fixes that an agent committed and then verified over MCP. Run
-  `dvalin verify-pr` on the branch, which was not affected.
+- Check fixes that an agent verified over MCP: those it had committed first, and any
+  verified with v0.28.0 or earlier. Run `dvalin verify-pr` from v0.31.2 on the
+  branch. Do not rely on `verify-fix` for this: it accepts the wrong records too.
 - If a workflow begun by an older version is refused because it "does not record the
   commit it started from", start a new one on the code before the repair, or use
   `dvalin verify-pr`.
