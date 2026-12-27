@@ -4,6 +4,16 @@
 
 每个版本的亮点，按从新到旧排列。每个版本的全部改动见 [Releases 页面](https://github.com/arthurpanhku/dvalincode/releases)。
 
+## 🔧 v0.31.3 —— 仅维护更新
+
+**Dvalin 的行为没有任何变化。** 如果你已在使用 v0.31.2，不必急着升级。如果你还在用 v0.31.1 或更早版本，
+并让 Agent 通过 MCP 验证修复，请升级以获得 v0.31.2 的安全修复
+（[GHSA-gcf7-pqfm-jxgm](https://github.com/arthurpanhku/dvalincode/security/advisories/GHSA-gcf7-pqfm-jxgm)）。
+
+- **Dvalin 自身的测试更稳定了。** 过去有两个测试会重建其他测试正在使用的文件，偶尔会无故失败。
+
+---
+
 ## 🔒 v0.31.2 —— MCP 判定能看到已提交的修复
 
 **如果你让编程 Agent 通过 Dvalin 的 MCP 服务验证修复，请升级。** 如果你只用 CLI 或 GitHub Action，

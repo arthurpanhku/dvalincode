@@ -5,6 +5,18 @@
 Highlights of each release, newest first. Every change in every version is on
 the [releases page](https://github.com/arthurpanhku/dvalincode/releases).
 
+## 🔧 What's New in v0.31.3 — maintenance only
+
+**Nothing changes in how Dvalin behaves.** If you are on v0.31.2, there is no need to
+hurry. If you are on v0.31.1 or earlier and an agent verifies its fixes over MCP,
+upgrade for the security fix in v0.31.2
+([GHSA-gcf7-pqfm-jxgm](https://github.com/arthurpanhku/dvalincode/security/advisories/GHSA-gcf7-pqfm-jxgm)).
+
+- **Dvalin's own tests are more reliable.** Two of them rebuilt the same files while
+  others were using them, so a run could fail now and then for no real reason.
+
+---
+
 ## 🔒 What's New in v0.31.2 — MCP verdicts see committed repairs
 
 **Upgrade if a coding agent verifies its fixes through Dvalin's MCP server.** If you
