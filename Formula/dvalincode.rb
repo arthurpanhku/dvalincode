@@ -6,28 +6,28 @@
 class Dvalincode < Formula
   desc "Independent referee that decides whether a security fix actually works"
   homepage "https://github.com/arthurpanhku/dvalincode"
-  version "0.31.0"
+  version "0.31.1"
   license "MIT"
 
   on_macos do
     on_arm do
-      url "https://github.com/arthurpanhku/dvalincode/releases/download/v0.31.0/dvalincode-v0.31.0-macos-arm64.tar.gz"
-      sha256 "f2f034b9100efbbe5c4fcab5c697468b82c8f7f4ef91b4647a5d9a1915840e3c"
+      url "https://github.com/arthurpanhku/dvalincode/releases/download/v0.31.1/dvalincode-v0.31.1-macos-arm64.tar.gz"
+      sha256 "89ab7f12f305ab7e3288b9da33edccf22aa46918d813ac4f29820f622a240b59"
     end
     on_intel do
-      url "https://github.com/arthurpanhku/dvalincode/releases/download/v0.31.0/dvalincode-v0.31.0-macos-x64.tar.gz"
-      sha256 "75c0cd76843e14583c4015a43db09b939b781689241d39cfd60344703d9d5277"
+      url "https://github.com/arthurpanhku/dvalincode/releases/download/v0.31.1/dvalincode-v0.31.1-macos-x64.tar.gz"
+      sha256 "3e1ec82e309c12b42c7354408ddee4c92c7ca63515d3a91d03392966ab52a766"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/arthurpanhku/dvalincode/releases/download/v0.31.0/dvalincode-v0.31.0-linux-arm64.tar.gz"
-      sha256 "d4a757c439c09f687425a553bdeea68ea196dc1cd21d7cbefb63bdad32a9ebd3"
+      url "https://github.com/arthurpanhku/dvalincode/releases/download/v0.31.1/dvalincode-v0.31.1-linux-arm64.tar.gz"
+      sha256 "f94617aff760939dcbed838ab51c7d874e513f2f21388c5f87488fc73cb05ab3"
     end
     on_intel do
-      url "https://github.com/arthurpanhku/dvalincode/releases/download/v0.31.0/dvalincode-v0.31.0-linux-x64.tar.gz"
-      sha256 "337d537117fd1638de0786e66083e0d08d413799455ec59ddce6eb783d5b7d86"
+      url "https://github.com/arthurpanhku/dvalincode/releases/download/v0.31.1/dvalincode-v0.31.1-linux-x64.tar.gz"
+      sha256 "fefd0ff9e735ea12ba667af7e830858ecd34146b14b03d2c5386a715520f2499"
     end
   end
 
