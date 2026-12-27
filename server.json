@@ -6,12 +6,12 @@
     "url": "https://github.com/arthurpanhku/dvalincode",
     "source": "github"
   },
-  "version": "0.31.1",
+  "version": "0.31.2",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "dvalincode",
-      "version": "0.31.1",
+      "version": "0.31.2",
       "transport": {
         "type": "stdio"
       },
