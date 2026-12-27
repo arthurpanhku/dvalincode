@@ -16,11 +16,12 @@ import { EXIT, type ExitCode } from '../core/exitCodes.js';
  *   longer reports them, the checks Dvalin ran passed, and nothing in the
  *   change looks like hiding a finding instead of fixing it.
  * - `failed` — something concrete went wrong: a target remains, the change
- *   introduced a finding at or above the gate, a check that ran failed, the
- *   change shows signs of evasion, or a claim it made about itself was false.
+ *   introduced a finding at or above the gate, a check failed that was
+ *   not failing before, the change shows signs of evasion, or a claim it made
+ *   about itself was false.
  * - `not-determined` — there was nothing checkable to judge, or what would
- *   have judged it could not run. Never a synonym for `verified`: "no problem
- *   was found" and "the repair was shown to work" are different sentences.
+ *   have judged it could not run or was failing already. Never a synonym for
+ *   `verified`: "no problem was found" and "the repair was shown to work" are different sentences.
  *
  * A concrete negative outranks "could not tell": a change that introduced a
  * finding has been judged, whatever else about it was indeterminate.

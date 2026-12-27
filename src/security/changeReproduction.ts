@@ -168,7 +168,7 @@ function pickTests(files: string[]): string[] {
   return named.length ? named : files.filter(file => SOURCE_FILE.test(file) && !SUPPORT_FILE.test(file));
 }
 
-async function changedPaths(root: string, baseCommit: string): Promise<{ present: string[]; deleted: string[] }> {
+export async function changedPaths(root: string, baseCommit: string): Promise<{ present: string[]; deleted: string[] }> {
   const list = async (args: string[]) => (await git(root, args)).split('\0').filter(Boolean);
   const diff = ['diff', '--name-only', '-z', '--no-renames', '--relative'];
   const deleted = await list([...diff, '--diff-filter=D', baseCommit, '--', '.']);
@@ -193,7 +193,7 @@ async function overlay(from: string, to: string, files: string[]): Promise<void>
  * a compiled config in `node_modules`. One that resolves outside the repository
  * is left out, or a check that ran earlier could swap it for a link to anywhere.
  */
-async function linkDependencies(repoRoot: string, tree: string): Promise<string[]> {
+export async function linkDependencies(repoRoot: string, tree: string): Promise<string[]> {
   const linked: string[] = [];
   const realRoot = await realpath(repoRoot);
   const list = ['ls-files', '-z', '--others', '--directory'];
@@ -219,7 +219,7 @@ async function linkDependencies(repoRoot: string, tree: string): Promise<string[
  * Under Dvalin's own directory, not the system temp one: the Linux sandbox
  * mounts an empty /tmp, and a tree placed there would vanish from the checks.
  */
-async function makeScratch(): Promise<string> {
+export async function makeScratch(): Promise<string> {
   const parent = path.join(process.env.DVALINCODE_HOME ?? path.join(os.homedir(), '.dvalincode'), 'scratch');
   try {
     await mkdir(parent, { recursive: true });
@@ -229,7 +229,7 @@ async function makeScratch(): Promise<string> {
   }
 }
 
-async function git(cwd: string, args: string[]): Promise<string> {
+export async function git(cwd: string, args: string[]): Promise<string> {
   const { stdout } = await execFileAsync('git', args, { cwd, maxBuffer: 64 * 1024 * 1024 });
   return stdout;
 }

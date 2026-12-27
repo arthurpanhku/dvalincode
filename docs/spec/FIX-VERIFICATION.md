@@ -114,6 +114,19 @@ by its message being reworded.
 **FV-7.** The verifier MUST attempt the project's own checks and MUST record
 each one it ran with the command and the observed exit code.
 
+**FV-7a.** A verifier MAY run a check that did not pass again on the base
+revision. If everything that failed after the change also failed there, it MAY
+record the base run's exit code as `before` on that check. It MUST compare the
+individual failures, not only the exit codes, and MUST NOT record `before` when it
+could not name them, or when the base revision ran with dependencies the change
+altered. Such a check still did not pass, so FV-10 applies and the record MUST be
+`verified: false`; an implementation MAY then report the result as not determined
+rather than as a failure of the repair.
+
+> *Rationale.* A project with one test that always fails would otherwise have every
+> repair reported as failed. The check says nothing against the change. It says
+> nothing for it either, since a test that fails anyway cannot show new damage.
+
 **FV-8.** A project for which the verifier could execute **no** check MUST NOT
 receive a verified record. An unverifiable repair is not a verified one, and
 "there was nothing to run" is not a pass.
@@ -239,7 +252,7 @@ able to reach its own conclusion from the record alone, without re-scanning.
 | `before` | The originating scan: identifier, completion time, coverage, and the targets. |
 | `after` | The verifying scan: identifier, completion time, coverage, and the targets still present. *(v2)* Also what the repair introduced, or an explicit "not determined". |
 | `gate` | *(v2)* The threshold and mode the verdict was reached under. |
-| `checks` | Each executed check: what was run, the observed exit code, whether it passed. |
+| `checks` | Each executed check: what was run, the observed exit code, whether it passed, and optionally that it was failing before the change (FV-7a). |
 | `assurance` | Whether checks were executed at all. |
 | `verdict` | The boolean plus the reasons and caveats behind it. |
 | `outcome` | *(v2, optional)* Which way the repair fell short: `verified`, `target-remains`, `regressed`, or `unverifiable`. |

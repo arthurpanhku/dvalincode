@@ -40,6 +40,7 @@ import {
   type DeclaredExecutor,
 } from './refereeClaim.js';
 import type { SecurityCheckEvidence } from './workflow.js';
+import { findPriorFailures } from './priorFailures.js';
 import { reproduceFromChange, type ChangeReproduction } from './changeReproduction.js';
 import { rerunReproduction, type CiReproduction } from './reproduceInCi.js';
 import { resolveReproRunner } from '../remediation/reproduce.js';
@@ -423,6 +424,12 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
       const run = await runProjectVerification({ cwd: root, kinds: baseConfig.checks, timeoutMs: input.timeoutMs, audit, policy: orgPolicy.policy });
       checks = run.evidence;
       failed.push(...failedOutputs(run));
+      // A target that is still there settles the verdict, whatever the checks did before.
+      if (!headFindings.some(finding => reproducedKeys.has(finding.targetFingerprint))) {
+        const prior = await findPriorFailures({ root, baseCommit, run, timeoutMs: input.timeoutMs, audit, policy: orgPolicy.policy });
+        checks = prior.checks;
+        notes.push(...prior.notes);
+      }
     }
     if (claim?.reproduction) {
       // The runner comes from the base policy, or inference; the record only

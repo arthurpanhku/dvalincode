@@ -144,8 +144,8 @@ codes:
 | | exit | when |
 | --- | :---: | --- |
 | **VERIFIED** | 0 | the findings were there, a re-scan no longer reports them, the checks Dvalin ran passed, nothing looks like evasion, and for a code finding a test failed without the fix and passes with it |
-| **FAILED** | 5 | a target remains, the change introduced one, a check failed, the change hid a finding, or a claim it made about itself was false |
-| **NOT DETERMINED** | 6 | there was nothing checkable to judge, what would have judged it could not run, or a code fix came with no test that demonstrates it |
+| **FAILED** | 5 | a target remains, the change introduced one, a check failed that was not failing before, the change hid a finding, or a claim it made about itself was false |
+| **NOT DETERMINED** | 6 | there was nothing checkable to judge, what would have judged it could not run, a check was already failing before the change, or a code fix came with no test that demonstrates it |
 
 The third one is the point. "No problem was found" and "the repair was shown to
 work" are different sentences, and a tool that spells them the same way is

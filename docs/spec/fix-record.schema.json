@@ -226,7 +226,13 @@
         "kind": { "type": "string" },
         "command": { "type": "string" },
         "exitCode": { "type": ["integer", "null"] },
-        "passed": { "type": "boolean" }
+        "passed": { "type": "boolean" },
+        "before": {
+          "description": "Present on a failed check when everything that failed was also observed failing on the base revision (FV-7a). Never makes a record verified.",
+          "type": "object",
+          "required": ["exitCode"],
+          "properties": { "exitCode": { "type": "integer" } }
+        }
       }
     },
     "gate": {

@@ -6,6 +6,7 @@ import { UsageError } from '../core/exitCodes.js';
 import { failedOutputs, runProjectVerification } from '../remediation/verify.js';
 import type { FailedCheckOutput } from './checkOutput.js';
 import { runDvalinScanSuite, type DvalinScanSuiteResult } from '../remediation/scannerSuite.js';
+import { findPriorFailures } from './priorFailures.js';
 import { reproduceFromChange, type ChangeReproduction } from './changeReproduction.js';
 import { classifyTarget, deriveCoverage } from './contracts.js';
 import { saveFixRecord } from './fixRecordStore.js';
@@ -19,6 +20,7 @@ import {
   originalGate,
   evaluateWorkflowVerificationGate,
   verifySecurityWorkflow,
+  type SecurityCheckEvidence,
   type SecurityWorkflow,
 } from './workflow.js';
 
@@ -38,7 +40,7 @@ export async function runWorkflowVerification(input: {
   timeoutMs?: number;
   /** Told what each failing check printed; see checkOutput.ts for why that is not in the result. */
   onFailedCheck?: (failed: FailedCheckOutput) => void;
-  /** Told when the change edited the org policy, which did not take effect. */
+  /** Told what a person should know about the run, such as an edited org policy that did not take effect. */
   onNote?: (note: string) => void;
   executor?: FixExecutor;
   verifyCommands?: string[];
@@ -72,6 +74,7 @@ export async function runWorkflowVerification(input: {
   let result: DvalinScanSuiteResult;
   let guarded: Awaited<ReturnType<typeof guardedScan>>;
   let verification: Awaited<ReturnType<typeof runProjectVerification>>;
+  let checked: SecurityCheckEvidence[];
   let reproduced: ChangeReproduction | undefined;
   let status: 'done' | 'error' = 'done';
   try {
@@ -103,6 +106,12 @@ export async function runWorkflowVerification(input: {
       audit,
       policy: started.policy,
     });
+    checked = verification.evidence;
+    if (guarded.base) {
+      const prior = await findPriorFailures({ root: workflow.root, baseCommit: guarded.base, run: verification, timeoutMs: input.timeoutMs, audit, policy: started.policy });
+      checked = prior.checks;
+      for (const note of prior.notes) input.onNote?.(note);
+    }
     if (guarded.base && originalGate(workflow).blocking.some(finding => classifyTarget(finding) === 'code')) {
       reproduced = await reproduceFromChange({ root: workflow.root, baseCommit: guarded.base, timeoutMs: input.timeoutMs, audit, policy: started.policy });
     }
@@ -121,7 +130,7 @@ export async function runWorkflowVerification(input: {
     workflow,
     result,
     gate,
-    checks: [...verification.evidence, ...(reproduced?.check ? [reproduced.check] : [])],
+    checks: [...checked, ...(reproduced?.check ? [reproduced.check] : [])],
     coverage: deriveCoverage(result),
     executor: input.executor,
     audit: { runId: audit.runId, headHash: audit.head() },

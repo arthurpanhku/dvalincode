@@ -44,6 +44,8 @@ export type GovernedProcessOptions = {
    * says what failed at the end.
    */
   keepOutput?: 'start' | 'end';
+  /** Given all of the output as it arrives, including what a long one loses. */
+  onOutput?: (chunk: Buffer) => void;
 };
 
 export type GovernedExecutableOptions = GovernedProcessOptions;
@@ -85,6 +87,7 @@ export async function runGovernedProcess(options: GovernedProcessOptions): Promi
       launch.windowsVerbatimArguments,
       options.keepOutput,
       cache ? { ...process.env, GOCACHE: path.join(cache, 'go'), UV_CACHE_DIR: path.join(cache, 'uv') } : undefined,
+      options.onOutput,
     );
     return { ...result, sandbox: plan.sandbox };
   } finally {
@@ -463,6 +466,7 @@ function spawnProcess(
   windowsVerbatimArguments = false,
   keepOutput: 'start' | 'end' = 'start',
   env?: NodeJS.ProcessEnv,
+  onOutput?: (chunk: Buffer) => void,
 ): Promise<Omit<GovernedProcessResult, 'sandbox'>> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {
@@ -489,6 +493,7 @@ function spawnProcess(
     let interrupted = false;
     let killTimer: NodeJS.Timeout | undefined;
     const append = (chunk: Buffer) => {
+      onOutput?.(chunk);
       output += chunk.toString('utf8');
       if (output.length > 32_000) {
         output = keepOutput === 'end' ? output.slice(-32_000) : `${output.slice(0, 32_000)}\n[output truncated]`;

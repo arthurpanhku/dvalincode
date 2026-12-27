@@ -174,6 +174,17 @@ export function scannerIdForSource(source: string): DvalinScannerId | undefined 
 
 const MANIFEST = /(?:^|\/)(?:package(?:-lock)?\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|requirements[^/]*\.txt|Pipfile(?:\.lock)?|poetry\.lock|pyproject\.toml|go\.(?:mod|sum)|Cargo\.(?:toml|lock)|Gemfile(?:\.lock)?|composer\.(?:json|lock)|pom\.xml|build\.gradle(?:\.kts)?|gradle\.lockfile|packages\.lock\.json|[^/]+\.csproj)$/i;
 
+/**
+ * Files that say what is installed beside the code, in `node_modules` or a
+ * virtualenv. Go and Cargo are left out: they take each version from the tree
+ * they run in. Separate from the list above, which fix records depend on.
+ */
+const INSTALLED_MANIFEST = /(?:^|\/)(?:uv\.lock|pdm\.lock|bun\.lockb?|setup\.(?:py|cfg)|constraints[^/]*\.txt|requirements\/[^/]+\.txt|environment\.ya?ml)$/i;
+
+export function isInstalledManifest(file: string): boolean {
+  return INSTALLED_MANIFEST.test(file) || (MANIFEST.test(file) && !/(?:^|\/)(?:go\.(?:mod|sum)|Cargo\.(?:toml|lock))$/i.test(file));
+}
+
 export type TargetClass = 'dependency' | 'code';
 
 /**

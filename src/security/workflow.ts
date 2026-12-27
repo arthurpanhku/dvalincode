@@ -50,6 +50,8 @@ export type SecurityCheckEvidence = {
   command: string;
   exitCode: number | null;
   passed: boolean;
+  /** Set on a failed check when everything that failed was already failing on the base commit. */
+  before?: { exitCode: number };
 };
 
 export type SecurityWorkflowScan = {

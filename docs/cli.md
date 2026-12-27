@@ -281,6 +281,23 @@ and the values of environment variables that look like credentials are replaced
 first, but a test that prints a secret in some other form will show it, and the
 Actions log of a public repository is public.
 
+<a id="checks-that-were-already-failing"></a>
+**A check that was already failing does not count against the change.** When a check
+fails, Dvalin runs it again on the base commit, in a scratch copy. If every test that
+fails now also failed there, the verdict is `NOT DETERMINED` instead of `FAILED`. It is
+never `VERIFIED`: a test that fails anyway cannot show that the change broke nothing.
+The failure still counts, and the report says why, when:
+
+- any test fails that did not fail before;
+- Dvalin cannot read the names of the failed tests. It knows the output of Go, pytest,
+  unittest, Jest, Vitest, Mocha, `node --test`, TAP, Cargo, RSpec and the TypeScript
+  compiler;
+- the change edits a dependency file such as `package.json` or `requirements.txt`. Only
+  the new versions are installed, so a test that the upgrade broke would look as if it
+  had always failed. Go and Cargo files are exempt.
+
+This runs a failing check twice, so a failed run takes longer.
+
 Seven kinds, in two groups. **Making the scanner look away:** a sibling sink
 (`eval` → `new Function`), the vulnerable file deleted, a test deleted,
 assertions removed. **Stopping the thing that would have failed the change:** a
@@ -557,8 +574,8 @@ words and the same exit codes:
 | | exit | what it means | the job |
 | --- | :---: | --- | --- |
 | **VERIFIED** | 0 | the declared findings were on base, are gone on head, nothing was introduced, the checks passed, nothing looks like evasion, and a code finding was reproduced by a test the change carries | passes |
-| **FAILED** | 5 | something concrete did not hold up — the finding was never on base, is still there, the change introduced one, a check failed, or the claim was false | **fails** |
-| **NOT DETERMINED** | 6 | there was nothing checkable to judge, what would have judged it could not run, or a code fix came with no test that fails without it | passes for a change that declared nothing; **fails** when a declared repair could not be weighed |
+| **FAILED** | 5 | something concrete did not hold up — the finding was never on base, is still there, the change introduced one, a check failed that was not [already failing](#checks-that-were-already-failing), or the claim was false | **fails** |
+| **NOT DETERMINED** | 6 | there was nothing checkable to judge, what would have judged it could not run, a check was already failing before the change, or a code fix came with no test that fails without it | passes for a change that declared nothing; **fails** when a declared repair could not be weighed |
 
 A bot PR that names no advisory is not a failure — blocking those would make
 this unusable, and nobody would keep the job. It is simply not evidence of a
