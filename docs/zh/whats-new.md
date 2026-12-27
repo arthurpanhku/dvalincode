@@ -83,13 +83,15 @@ Agent 没有了,为它服务的一切也一并移除。
 
 ## 🔒 v0.29.1 —— 修复签名私钥泄露
 
-- **Action 会把签名私钥暴露给它正在检查的代码** —— 同时使用 `reverify: true` 和 `signing-key` 时，
-  v0.22.0 到 v0.29.0 会把私钥留在项目检查的环境变量里，而检查运行的正是 PR 自己的代码。只要能提交一个
-  可以拿到你 secrets 的 PR，就可能复制私钥并用它签名。现在 Action 会等检查全部结束后，用单独的一步签名。
+- **Action 会把签名私钥暴露给它正在检查的代码** —— 设置了 `signing-key` 时，
+  v0.22.0 到 v0.29.0 会把私钥留在项目检查的环境变量里，而检查运行的正是 PR 自己的代码。使用
+  `reverify: true` 时会这样，v0.28.0 和 v0.29.0 使用 `referee: true` 时也一样（后一种情况是
+  2026-12-27 才补充到这里的）。只要能提交一个可以拿到你 secrets 的 PR，就可能复制私钥并用它签名。现在 Action 会等检查全部结束后，用单独的一步签名。
   **如果你用过 `signing-key`：** 请把 Action 升级到 `@v0` 或 `@v0.29.1`，用 `dvalin keygen` 生成新密钥，
   并停止信任旧公钥。只升级 CLI 是不够的；为了沿用旧规则而固定在
   `@v0.28.0` 的 Action，不要再设置 `signing-key`。从未设置过 `signing-key` 则不受影响。除非工作流使用
-  `pull_request_target`，GitHub 不会把 secrets 交给来自 fork 的 PR。
+  `pull_request_target`，GitHub 不会把 secrets 交给来自 fork 的 PR。详见
+  [GHSA-rhww-6fg4-jpvq](https://github.com/arthurpanhku/dvalincode/security/advisories/GHSA-rhww-6fg4-jpvq)。
 - **检查失败时能看到原因** —— `referee`、`reverify`、`verify-pr` 和 `security verify` 会把失败检查的输出
   末尾打印到终端和 Actions 日志，并替换已知的凭据。它不会写进记录、JSON 报告或 PR 评论。
 
