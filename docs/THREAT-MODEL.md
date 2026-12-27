@@ -60,11 +60,11 @@ effect without crossing a labeled control box.**
   in a later step, after the checks have finished, and only if its hash is the
   one the verification reported (FVP-1 §FV-31). Checks run under the command
   policy. On macOS they also always run in a sandbox that can use only
-  this machine's own ports. On Linux they do **only under `network: off`** (§7).
+  this machine's own ports and their own Unix sockets. On Linux they do **only under `network: off`** (§7).
 - **Residual risk.** By default, checks on Linux are not sandboxed: they have the
   network and file access of the user running Dvalin, and most CI runs on Linux.
-  On macOS they can reach only this machine's own ports (§7) and can write only to the workspace and temporary
-  directories, but up to v0.31.0 they could write any file that user can.
+  On macOS they can reach only this machine's own ports and their own Unix
+  sockets (§7) and can write only to the workspace and temporary directories, but up to v0.31.0 they could write any file that user can.
   Set `network: off` with Bubblewrap installed, or use a disposable runner that
   holds no secrets. Steps of one job share a machine. To sign for code you do
   not trust at all, verify in one job and sign in another. This was a
@@ -167,7 +167,7 @@ effect without crossing a labeled control box.**
 
   | | `network: on` (default) | `network: off` |
   |---|---|---|
-  | macOS, project checks | Seatbelt, local ports only, limited writes | Seatbelt, no network, limited writes |
+  | macOS, project checks | Seatbelt, local ports and own sockets only, limited writes | Seatbelt, no network, limited writes |
   | macOS, external scanners | not sandboxed | Seatbelt, no network |
   | Linux, both | **not sandboxed** | Bubblewrap, no network; refused if it is not installed |
   | Windows, both | **not sandboxed** | refused |
@@ -187,6 +187,12 @@ effect without crossing a labeled control box.**
   open database, or a local proxy that would pass traffic on to the internet. A
   server listening on every address may be reachable from the local network, as when
   the tests run without Dvalin. `network: off` refuses local ports.
+- **Unix sockets.** Under `network: on`, macOS checks can use Unix sockets that lie
+  directly in a temporary directory made for that check and deleted after it. Another
+  program's socket could hand over its keys (ssh-agent) or the machine (Docker), so the
+  check can neither connect to one elsewhere nor move, link or swap one into that
+  directory. A directory that holds a socket can still be moved in, which is why
+  sockets in subdirectories are refused. `network: off` refuses all Unix sockets.
 - **Not limited.** Neither sandbox limits which files can be read. The workspace
   includes its `.git` directory, so a check can change hooks and git settings
   there. Seatbelt starts from "allow", so it does not stop a check from asking

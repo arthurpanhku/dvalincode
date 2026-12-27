@@ -72,11 +72,13 @@ export async function runGovernedProcess(options: GovernedProcessOptions): Promi
     throw new PolicyViolationError(options.toolName, rule, 'subprocess network isolation');
   }
 
-  const launch = buildProcessLaunch(options.command, options.args, options.cwd, plan, process.platform, process.env, options.alsoWritable, egress.allowed);
   // These two refuse to run without a writable cache, and theirs is in the home
   // directory. Opening that one would let the code under review plant build
   // results for the user's own builds, so each run gets one that is thrown away.
   const cache = plan.sandbox === 'seatbelt' ? mkdtempSync(path.join(tmpdir(), 'dvalin-cache-')) : undefined;
+  // Also the check's TMPDIR, since that is where tests put a Unix socket.
+  const sockets = cache && egress.allowed ? mkdtempSync(SOCKET_DIRECTORY_PREFIX) : undefined;
+  const launch = buildProcessLaunch(options.command, options.args, options.cwd, plan, process.platform, process.env, options.alsoWritable, sockets);
   try {
     const result = await spawnProcess(
       launch.command,
@@ -86,12 +88,14 @@ export async function runGovernedProcess(options: GovernedProcessOptions): Promi
       options.signal,
       launch.windowsVerbatimArguments,
       options.keepOutput,
-      cache ? { ...process.env, GOCACHE: path.join(cache, 'go'), UV_CACHE_DIR: path.join(cache, 'uv') } : undefined,
+      cache ? { ...process.env, GOCACHE: path.join(cache, 'go'), UV_CACHE_DIR: path.join(cache, 'uv'), ...(sockets ? { TMPDIR: sockets } : {}) } : undefined,
       options.onOutput,
     );
     return { ...result, sandbox: plan.sandbox };
   } finally {
-    if (cache) await rm(cache, { recursive: true, force: true }).catch(() => undefined);
+    for (const made of [cache, sockets]) {
+      if (made) await rm(made, { recursive: true, force: true }).catch(() => undefined);
+    }
   }
 }
 
@@ -346,22 +350,50 @@ const SEATBELT_LOCAL_PORTS = [
 ].join('');
 
 /**
+ * Where a check's own Unix sockets go. The sandbox protects this directory from
+ * being replaced, but could not protect a parent that the check may rename; only
+ * root can rename `/private/tmp`. Short, because a socket path may have at most
+ * 103 characters. mkdtemp adds letters and digits, which need no regex escaping.
+ */
+const SOCKET_DIRECTORY_PREFIX = '/private/tmp/dvalin-';
+
+/**
+ * Unix sockets, for a check to talk to itself. Another program's socket could
+ * hand over its keys (ssh-agent) or the machine (Docker), so only sockets lying
+ * directly in `directory` count, and none can be brought there: not by moving
+ * one, not by replacing the directory, and not by moving in a directory that
+ * holds one. The last cannot be refused without refusing `rmdir` everywhere, so
+ * what lies deeper stays out of reach instead, and cannot be moved up.
+ */
+function seatbeltSockets(directory: string): string {
+  const own = `(regex #"^${directory}/[^/]+$")`;
+  return [
+    `(allow network-bind (local unix-socket ${own}))`,
+    `(allow network-outbound (remote unix-socket ${own}))`,
+    `(deny file-write* file-link (require-all (vnode-type SOCKET) (require-not ${own})))`,
+    `(deny file-write-create file-write-unlink (literal "${directory}"))`,
+  ].join('');
+}
+
+/**
  * For the project's checks, which are the code under review: no network beyond
- * this machine's own ports, and none at all under `network: off`, where a proxy
+ * this machine's own ports and the check's own sockets, and none at all under `network: off`, where a proxy
  * on one of those ports would be a way out. They write
  * only to the workspace, the temporary directories and `/dev`. Seatbelt lets the last matching rule win, so under `(allow default)`
  * an allow-list limits nothing until `(deny file-write*)` comes before it. It
  * matches resolved paths: `/tmp`, `/var` or a symlinked workspace never match.
  */
-function seatbeltProfile(directories: string[], localPorts: boolean): string {
+function seatbeltProfile(directories: string[], sockets: string | undefined): string {
   const writable = [
     ...new Set([...[...directories, tmpdir()].map(realPathOf), '/private/tmp', '/private/var/tmp', '/private/var/folders', '/dev']),
   ];
   return [
     SEATBELT_NO_NETWORK,
-    ...(localPorts ? [SEATBELT_LOCAL_PORTS] : []),
+    ...(sockets ? [SEATBELT_LOCAL_PORTS] : []),
     '(deny file-write*)',
     `(allow file-write* ${writable.map(dir => `(subpath "${escapeSeatbeltPath(dir)}")`).join('')})`,
+    // After the writable directories, so that what it refuses stays refused.
+    ...(sockets ? [seatbeltSockets(sockets)] : []),
   ].join('');
 }
 
@@ -381,12 +413,13 @@ export function buildProcessLaunch(
   platform: NodeJS.Platform = process.platform,
   env: NodeJS.ProcessEnv = process.env,
   alsoWritable: string[] = [],
-  localPorts = false,
+  /** Allows local ports, and Unix sockets in this directory. */
+  sockets?: string,
 ): ProcessLaunch {
   const script = buildShellScript(command, args, platform);
 
   if (plan.sandbox === 'seatbelt') {
-    return { command: plan.executable!, args: ['-p', seatbeltProfile([cwd, ...alsoWritable], localPorts), POSIX_SHELL, '-c', script] };
+    return { command: plan.executable!, args: ['-p', seatbeltProfile([cwd, ...alsoWritable], sockets), POSIX_SHELL, '-c', script] };
   }
 
   if (plan.sandbox === 'bwrap') {
