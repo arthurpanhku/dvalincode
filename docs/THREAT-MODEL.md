@@ -79,6 +79,8 @@ effect without crossing a labeled control box.**
 - **Defended by.** FV-4: the checks, gate and scanners come from the **base**
   revision, never the head, and so does the org policy they run under
   ([details](POLICY-REFERENCE.md#a-pull-request-is-judged-under-the-base-s-repo-policy)).
+  Local `verify` and `remediate` have no base branch to trust, so they keep the
+  org policy the work started with.
   Suppressions the change adds are reverted before each
   scan and are themselves an open problem until removed. A code finding needs a
   reproduction that fails without the fix and passes with it, run by the verifier

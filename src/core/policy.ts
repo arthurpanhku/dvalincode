@@ -321,6 +321,8 @@ export type PolicySource = {
 export type LoadedPolicy = {
   policy: ResolvedPolicy;
   sources: PolicySource[];
+  /** What the repo layer's file says; `{}` when there is none. */
+  repo: OrgPolicyInput;
   /** SHA-256 of the canonicalized resolved policy — recorded at run_start. */
   hash: string;
 };
@@ -413,6 +415,7 @@ export function loadPolicy(cwd: string = process.cwd()): LoadedPolicy {
   return {
     policy,
     sources: results.map(r => r.source),
+    repo: results.find(r => r.source.layer === 'repo')?.parsed ?? {},
     hash: policyHash(policy),
   };
 }

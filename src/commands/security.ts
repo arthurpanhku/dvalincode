@@ -338,6 +338,7 @@ export function registerSecuritySubcommands(parent: Command): void {
       const timeoutMs = positiveInteger(options.timeout, '--timeout') * 1000;
       const updated = await runWorkflowVerification({
         onFailedCheck: printFailedCheck,
+        onNote: note => console.error(`Note: ${note}`),
         workflow,
         checks: loaded.config.checks,
         timeoutMs,

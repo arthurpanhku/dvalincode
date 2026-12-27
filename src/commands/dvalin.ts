@@ -4,6 +4,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import type { Command } from 'commander';
 import { EXIT, UsageError } from '../core/exitCodes.js';
+import { loadPolicy } from '../core/policy.js';
 import { upsertRemediationCases, updateRemediationCase } from '../remediation/cases.js';
 import { resolveDiffScope } from '../remediation/diffScope.js';
 import { runProjectVerification } from '../remediation/verify.js';
@@ -314,6 +315,9 @@ async function runAutomatedRemediation(input: {
   signingKey?: KeyObject;
 }): Promise<DvalinScanSuiteResult> {
   const { executor } = input;
+  // The policy the scan being answered ran under. Read once, before the executor
+  // edits anything; a worktree would also miss a file that is not committed.
+  const { policy } = loadPolicy(input.root);
   const cases = await upsertRemediationCases({ cwd: input.root, findings: input.findings });
   let cwd = input.root;
   let worktreeContext: string | undefined;
@@ -355,6 +359,7 @@ async function runAutomatedRemediation(input: {
     console.log(`\n${executor.name}: fixing, then Dvalin judges — at most ${input.loop.maxRounds} round(s)…`);
     const loop = await runFixLoop({
       cwd,
+      policy,
       baseCommit: head.trim(),
       before: input.before,
       targets: input.findings,
@@ -423,7 +428,7 @@ async function runAutomatedRemediation(input: {
 
   if (!input.verify) {
     console.log('Fix phase complete. Run again with --verify before publishing.');
-    return await runDvalinScanSuite(cwd, { scanners: input.scanners, timeoutMs: input.timeoutMs });
+    return await runDvalinScanSuite(cwd, { scanners: input.scanners, timeoutMs: input.timeoutMs, policy });
   }
 
   // Dvalin runs the checks. The executor is not asked whether its own patch
@@ -433,6 +438,7 @@ async function runAutomatedRemediation(input: {
     cwd,
     commands: input.verifyCommands?.length ? input.verifyCommands : undefined,
     timeoutMs: input.timeoutMs,
+    policy,
   });
   for (const check of verification.evidence) {
     console.log(`  ${check.passed ? '✓' : '✗'} ${check.kind}: ${check.command}${check.exitCode === null ? '' : ` (exit ${check.exitCode})`}`);
@@ -450,6 +456,7 @@ async function runAutomatedRemediation(input: {
     scanners: input.scanners,
     timeoutMs: input.timeoutMs,
     targets: input.findings.map(snapshotFinding),
+    policy,
     // The checks already ran above, so their commands are known exactly.
     checks: verification.evidence.map(check => check.command),
   });
@@ -457,7 +464,7 @@ async function runAutomatedRemediation(input: {
   for (const change of guarded.suppressions) console.log(`  ! ${describeSuppressionChange(change)} — undone for this scan`);
   for (const signal of guarded.signals) console.log(`  ! ${describeEvasion(signal)}`);
   const reproduced = input.findings.some(finding => classifyTarget(finding) === 'code')
-    ? await reproduceFromChange({ root: cwd, baseCommit: startHead.trim(), timeoutMs: input.timeoutMs })
+    ? await reproduceFromChange({ root: cwd, baseCommit: startHead.trim(), timeoutMs: input.timeoutMs, policy })
     : undefined;
   if (reproduced) console.log(`Dvalin: reproduction ${reproduced.status} — ${reproduced.detail}`);
   const { stdout: status } = await execFileAsync('git', ['status', '--porcelain'], { cwd });

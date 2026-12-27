@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 import { AuditSink } from '../audit/log.js';
-import { loadPolicy } from '../core/policy.js';
 import { failedOutputs, runProjectVerification } from '../remediation/verify.js';
 import type { FailedCheckOutput } from './checkOutput.js';
 import { runDvalinScanSuite, type DvalinScanSuiteResult } from '../remediation/scannerSuite.js';
@@ -8,6 +7,7 @@ import { reproduceFromChange, type ChangeReproduction } from './changeReproducti
 import { classifyTarget, deriveCoverage } from './contracts.js';
 import { saveFixRecord } from './fixRecordStore.js';
 import { guardedScan } from './guardedScan.js';
+import { workflowPolicy } from './startingPolicy.js';
 import { pickProjectCheck, type CheckKind } from '../core/projectChecks.js';
 import { DEFAULT_KINDS } from '../remediation/verify.js';
 import type { DvalinSecurityConfig } from './config.js';
@@ -33,6 +33,8 @@ export async function runWorkflowVerification(input: {
   timeoutMs?: number;
   /** Told what each failing check printed; see checkOutput.ts for why that is not in the result. */
   onFailedCheck?: (failed: FailedCheckOutput) => void;
+  /** Told when the change edited the org policy, which did not take effect. */
+  onNote?: (note: string) => void;
   executor?: FixExecutor;
   verifyCommands?: string[];
   /** Dependency seam used by MCP hosts and deterministic contract tests. */
@@ -42,10 +44,14 @@ export async function runWorkflowVerification(input: {
   ) => ReturnType<typeof runDvalinScanSuite>;
 }): Promise<SecurityWorkflow> {
   const { workflow } = input;
+  // Before anything runs: the checks are the change's own code, and could edit it too.
+  const started = await workflowPolicy(workflow);
+  if (started.edited) {
+    input.onNote?.('dvalin.policy.json changed after this workflow started; its original limits still applied. Run a new scan to start under the new policy.');
+  }
   // The checks are governed commands; opening a run puts them in the
   // hash-chained log so the record has something to anchor to.
   const audit = new AuditSink(`verify-${randomUUID().slice(0, 8)}`);
-  const loadedPolicy = loadPolicy(workflow.root);
   audit.append({
     type: 'run_start',
     task: `security verify ${workflow.id}`,
@@ -54,7 +60,7 @@ export async function runWorkflowVerification(input: {
     model: 'none',
     cwd: workflow.root,
     gitHead: null,
-    policyHash: loadedPolicy.hash,
+    policyHash: started.hash,
   });
 
   let result: DvalinScanSuiteResult;
@@ -73,6 +79,7 @@ export async function runWorkflowVerification(input: {
       scanners: workflow.scanners,
       timeoutMs: input.timeoutMs,
       targets: originalGate(workflow).blocking,
+      policy: started.policy,
       // Resolved rather than taken from the run below, because the scan has to
       // happen before the checks do: the checks are the reviewed change's own
       // commands, and whatever they leave behind — build output, a coverage
@@ -89,9 +96,10 @@ export async function runWorkflowVerification(input: {
       commands: input.verifyCommands?.length ? input.verifyCommands : undefined,
       timeoutMs: input.timeoutMs,
       audit,
+      policy: started.policy,
     });
     if (guarded.base && originalGate(workflow).blocking.some(finding => classifyTarget(finding) === 'code')) {
-      reproduced = await reproduceFromChange({ root: workflow.root, baseCommit: guarded.base, timeoutMs: input.timeoutMs, audit });
+      reproduced = await reproduceFromChange({ root: workflow.root, baseCommit: guarded.base, timeoutMs: input.timeoutMs, audit, policy: started.policy });
     }
   } catch (error) {
     // Recorded as what it was. A run that threw must not be written into the
@@ -112,7 +120,7 @@ export async function runWorkflowVerification(input: {
     coverage: deriveCoverage(result),
     executor: input.executor,
     audit: { runId: audit.runId, headHash: audit.head() },
-    policyHash: loadedPolicy.hash,
+    policyHash: started.hash,
     ...(guarded.evasion ? { evasion: guarded.evasion } : {}),
     ...(reproduced?.reproduction ? { reproduction: reproduced.reproduction } : {}),
   });
