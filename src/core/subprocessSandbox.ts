@@ -70,7 +70,7 @@ export async function runGovernedProcess(options: GovernedProcessOptions): Promi
     throw new PolicyViolationError(options.toolName, rule, 'subprocess network isolation');
   }
 
-  const launch = buildProcessLaunch(options.command, options.args, options.cwd, plan, process.platform, process.env, options.alsoWritable);
+  const launch = buildProcessLaunch(options.command, options.args, options.cwd, plan, process.platform, process.env, options.alsoWritable, egress.allowed);
   // These two refuse to run without a writable cache, and theirs is in the home
   // directory. Opening that one would let the code under review plant build
   // results for the user's own builds, so each run gets one that is thrown away.
@@ -332,17 +332,31 @@ function cmdQuote(value: string): string {
 const SEATBELT_NO_NETWORK = '(version 1)(allow default)(deny network*)';
 
 /**
- * For the project's checks, which are the code under review: no network, and
- * writes only to the workspace, the temporary directories and `/dev`. Seatbelt lets the last matching rule win, so under `(allow default)`
+ * What tests that start their own server need. `localhost` here covers every
+ * address of this machine, and is one of only two hosts Seatbelt accepts. Each
+ * operation names its own side of the connection: `network*` with a local
+ * filter would also match an outbound socket, and let it reach any host.
+ */
+const SEATBELT_LOCAL_PORTS = [
+  '(allow network-bind network-inbound (local ip "localhost:*"))',
+  '(allow network-outbound (remote ip "localhost:*"))',
+].join('');
+
+/**
+ * For the project's checks, which are the code under review: no network beyond
+ * this machine's own ports, and none at all under `network: off`, where a proxy
+ * on one of those ports would be a way out. They write
+ * only to the workspace, the temporary directories and `/dev`. Seatbelt lets the last matching rule win, so under `(allow default)`
  * an allow-list limits nothing until `(deny file-write*)` comes before it. It
  * matches resolved paths: `/tmp`, `/var` or a symlinked workspace never match.
  */
-function seatbeltProfile(directories: string[]): string {
+function seatbeltProfile(directories: string[], localPorts: boolean): string {
   const writable = [
     ...new Set([...[...directories, tmpdir()].map(realPathOf), '/private/tmp', '/private/var/tmp', '/private/var/folders', '/dev']),
   ];
   return [
     SEATBELT_NO_NETWORK,
+    ...(localPorts ? [SEATBELT_LOCAL_PORTS] : []),
     '(deny file-write*)',
     `(allow file-write* ${writable.map(dir => `(subpath "${escapeSeatbeltPath(dir)}")`).join('')})`,
   ].join('');
@@ -364,11 +378,12 @@ export function buildProcessLaunch(
   platform: NodeJS.Platform = process.platform,
   env: NodeJS.ProcessEnv = process.env,
   alsoWritable: string[] = [],
+  localPorts = false,
 ): ProcessLaunch {
   const script = buildShellScript(command, args, platform);
 
   if (plan.sandbox === 'seatbelt') {
-    return { command: plan.executable!, args: ['-p', seatbeltProfile([cwd, ...alsoWritable]), POSIX_SHELL, '-c', script] };
+    return { command: plan.executable!, args: ['-p', seatbeltProfile([cwd, ...alsoWritable], localPorts), POSIX_SHELL, '-c', script] };
   }
 
   if (plan.sandbox === 'bwrap') {

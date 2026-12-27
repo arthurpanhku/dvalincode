@@ -214,7 +214,7 @@ joblib 曾把 `pre_dispatch` 参数直接交给 `eval` 执行
 
 图中是每份报告里决定结论的几行，一字未改。我们额外加了 Dvalin 策略文件、
 一行说明修复了哪条规则、哪个文件的声明，以及那条攻击测试。joblib 有三条测试要打开本地
-套接字，会被 Dvalin 在 macOS 上的沙箱拦下（这次就是在 macOS 上跑的），因此没有运行。
+套接字，会被当时版本的 Dvalin 在 macOS 上的沙箱拦下（这次就是在 macOS 上跑的），因此没有运行。
 [自己跑一遍 →](scripts/capture-joblib-verdicts.mjs)
 
 ## 安装

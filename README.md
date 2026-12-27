@@ -261,7 +261,7 @@ it.
 The image shows the deciding lines of each report, word for word. We added a
 Dvalin policy, a line naming the rule and file being fixed, and the attack
 test. Three joblib tests that open local sockets were left out, because
-Dvalin's sandbox on macOS, where this ran, blocks them.
+Dvalin's sandbox on macOS, where this ran, blocked them at the time.
 [Run it yourself →](scripts/capture-joblib-verdicts.mjs)
 
 ## Install
