@@ -12,15 +12,19 @@
 - **安全修复：经 MCP 验证时，把漏洞藏起来也可能被判为 `verified`。** `dvalin_begin_verification` 没有记录
   工作开始时的提交。如果 Agent 先提交修复，再调用 `dvalin_verify_findings`，Dvalin 就会拿修复和它自己
   比较，看不到任何改动。对有漏洞的依赖，只提交一个忽略文件，或者升级依赖的同时掏空测试脚本，都会被判为
-  `verified`。现在两者都判 `failed`，与 CLI 一致。受影响版本为 v0.31.1 及更早版本。尚未提交的修复一直
-  判得正确。
+  `verified`。现在两者都判 `failed`，与 CLI 一致。受影响版本为 v0.18.0 到 v0.31.1。在 v0.28.0 及更早
+  版本中，代码漏洞也能用同样的办法藏起来。详见
+  [GHSA-gcf7-pqfm-jxgm](https://github.com/arthurpanhku/dvalincode/security/advisories/GHSA-gcf7-pqfm-jxgm)。
+- **更正：** 这份说明最初写的是“尚未提交的修复一直判得正确”，这只适用于 v0.29.0 及之后的版本。在那之前，
+  即使没有提交，也看不出测试脚本被掏空；在 v0.22.0 之前，也看不出新加的忽略文件。
 - **真实的代码修复提交后也能得到 `verified` 了。** 出于同样的原因，过去即使附带了能复现漏洞的测试，提交后
   也只会得到 `not-determined`。
 
 **你需要做的：**
 
 - 升级后重启 MCP 客户端，让它启动新版服务。如果客户端配置里写了具体版本号，也要一并修改。
-- 复查由 Agent 提交、再经 MCP 验证过的依赖修复。可以在该分支上运行 `dvalin verify-pr`，它不受影响。
+- 复查 Agent 经 MCP 验证过的修复，包括先提交再验证的，以及用 v0.28.0 或更早版本验证的。请用 v0.31.2 在该
+  分支上运行 `dvalin verify-pr`。不要用 `verify-fix` 复查：错误的记录它也会接受。
 - 如果旧版本创建的工作流被拒绝，并提示 “does not record the commit it started from”，请在修复之前的代码上
   重新开始，或者改用 `dvalin verify-pr`。
 
