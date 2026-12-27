@@ -88,7 +88,7 @@ machine layer.
 
 | Value | Effect |
 |---|---|
-| `on` *(default)* | Dvalin does not restrict the network. On macOS the project's checks still run in a sandbox without network; on Linux and Windows nothing is sandboxed |
+| `on` *(default)* | Dvalin does not restrict the network. On macOS the project's checks still run in a sandbox that can use only this machine's own ports; on Linux and Windows nothing is sandboxed |
 | `off` | Project checks and external scanners may not reach the network, and must run in the OS sandbox |
 
 **On Linux, `off` is what turns the sandbox on.** Under `on`, the project's checks,
@@ -103,6 +103,12 @@ One that writes elsewhere, such as a cache in the home directory or a
 permitted" on macOS or "Read-only file system" on Linux. Have the
 script that the check runs put the tool's cache in a temporary directory. On
 macOS, Dvalin already does this for Go and uv.
+
+**On macOS, a sandboxed check can start a server and connect to it under `on`.**
+It can reach any port on this machine, so also a database or a proxy that is
+running there. It cannot reach another machine directly or use Unix sockets. A server
+that listens on every address may be reachable from your local network. Under `off`,
+local ports are refused too, so tests that need one fail.
 
 There is no model-endpoint exception, because no verdict consults a model.
 `endpoint-only`, which existed for that exception, was removed: every caller

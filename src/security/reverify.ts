@@ -481,6 +481,15 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
   });
   for (const signal of evasionSignals) notes.push(`not a fix: ${describeEvasion(signal)}`);
 
+  // Base is a clean checkout and head is the working tree, which may hold build
+  // output. Nothing git ignores is part of the change, so what it holds is not
+  // new. Only regressions: a target still found on head remains, wherever it is.
+  const appeared = introducedSince(baseFindings, headFindings);
+  const ignored = await ignoredFiles(root, appeared.map(finding => finding.path));
+  if (ignored.size) {
+    notes.push(`findings in ${listPaths([...ignored].sort())} were not counted as new: git ignores the file(s), so they are not part of this change`);
+  }
+
   const changes = await changedFiles(root, baseCommit);
   const record = buildFixRecord({
     projectId: securityProjectId(root),
@@ -501,7 +510,7 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
     },
     regression: {
       gate: { threshold, mode: baseConfig.gate.mode },
-      introduced: introducedSince(baseFindings, headFindings),
+      introduced: appeared.filter(finding => !ignored.has(finding.path)),
     },
     evasion: evasionSignals.map(toRecordEvasion),
     ...(changes ? { changes } : {}),
@@ -620,6 +629,24 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
     targets: { claimed: claimedTargetKeys.length, reproduced: reproduced.length, unreproduced },
     record,
   };
+}
+
+/**
+ * Which of `paths` git ignores and does not track. A file committed in spite of
+ * an ignore rule is tracked, so a change cannot use one to hide what it adds.
+ * If git cannot say, none are, and every finding counts.
+ */
+async function ignoredFiles(root: string, paths: string[]): Promise<Set<string>> {
+  const unique = [...new Set(paths)];
+  const ignored = new Set<string>();
+  for (let start = 0; start < unique.length; start += 200) {
+    const batch = unique.slice(start, start + 200);
+    const listed = await git(root, [
+      '--literal-pathspecs', 'ls-files', '-z', '--others', '--ignored', '--exclude-standard', '--', ...batch,
+    ]).catch(() => '');
+    for (const file of listed.split('\0')) if (batch.includes(file)) ignored.add(file);
+  }
+  return ignored;
 }
 
 /**

@@ -171,6 +171,54 @@ describe('re-executing a fix record against its base', () => {
     expect(report.record.checks[0]).toMatchObject({ exitCode: 1, passed: false });
   });
 
+  describe('build output that git ignores', () => {
+    const repair = async () => {
+      write('.gitignore', 'lib/\n');
+      commit('ignore build output');
+      git('branch', '-f', 'base');
+      const targets = await baseTargets();
+      write('src/app.js', FIXED);
+      write('tests/app.test.js', EVAL_REPRO_TEST);
+      commit('fix');
+      write('lib/app.js', VULNERABLE);
+      return () => reverifyFixRecord({ claim: claimFor(targets), root: repo, base: 'base', runChecks: passing });
+    };
+
+    it('is not counted as new, and the report says so', async () => {
+      const report = await (await repair())();
+      expect(report.record.after.introduced).toEqual([]);
+      expect(report.verdict).toBe('verified');
+      expect(report.notes.join('\n')).toContain('findings in lib/app.js were not counted as new');
+    });
+
+    it('is counted once the change commits it, ignore rule or not', async () => {
+      const verify = await repair();
+      git('add', '-f', 'lib/app.js');
+      git('commit', '-q', '-m', 'add build output');
+      const report = await verify();
+      expect(report.record.after.introduced.map(finding => finding.path)).toContain('lib/app.js');
+      expect(report.verdict).toBe('failed');
+    });
+
+    it('is counted when it is only untracked, not ignored', async () => {
+      const verify = await repair();
+      write('other/app.js', VULNERABLE);
+      const report = await verify();
+      expect(report.record.after.introduced.map(finding => finding.path)).toEqual(['other/app.js']);
+      expect(report.verdict).toBe('failed');
+    });
+
+    it('does not hide a target that is still there', async () => {
+      const targets = await baseTargets();
+      write('.gitignore', 'src/\n');
+      git('rm', '-q', '--cached', 'src/app.js');
+      commit('stop tracking it');
+      const report = await reverifyFixRecord({ claim: claimFor(targets), root: repo, base: 'base', runChecks: passing });
+      expect(report.record.after.remainingTargets).not.toEqual([]);
+      expect(report.verdict).toBe('failed');
+    });
+  });
+
   it('judges regressions under the base policy, even when the change relaxes its own', async () => {
     const targets = await baseTargets();
     write('src/app.js', FIXED);

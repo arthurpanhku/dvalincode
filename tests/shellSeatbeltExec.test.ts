@@ -264,3 +264,57 @@ test('is fixed', () => assert.strictEqual(value, 'fixed'));
     }, 30_000);
   });
 });
+
+// `EPERM` is the sandbox refusing. Any other outcome, a timeout included, means
+// the packet was allowed to leave.
+describe.runIf(process.platform === 'darwin')('the network a check on macOS can use', () => {
+  let cwd: string;
+  beforeEach(() => { cwd = mkdtempSync(path.join(tmpdir(), 'dvalin-net-')); });
+  afterEach(() => rmSync(cwd, { recursive: true, force: true }));
+
+  const check = async (script: string, network: 'on' | 'off' = 'on') => {
+    writeFileSync(path.join(cwd, 'probe.mjs'), script);
+    const result = await runGovernedProcess({
+      command: `"${process.execPath}" probe.mjs`,
+      args: [],
+      cwd,
+      timeoutMs: 10_000,
+      policy: resolvePolicy([{ network }]),
+      toolName: 'dvalin_verify',
+      preferSandboxWhenUnrestricted: true,
+    });
+    expect(result.sandbox).toBe('seatbelt');
+    return result.output.trim();
+  };
+  const serve = (listen: string, connect: string) => `import net from 'node:net';
+const say = text => { console.log(text); process.exit(); };
+const server = net.createServer(socket => socket.end('hello')).on('error', error => say(error.code));
+server.listen({ port: 0${listen} }, () => net.connect(server.address().port, '${connect}')
+  .on('data', data => say(String(data))).on('error', error => say(error.code)));`;
+  const TCP_OUT = `import net from 'node:net';
+const say = text => { console.log(text); process.exit(); };
+net.connect(9, '192.0.2.1').on('connect', () => say('left')).on('error', error => say(error.code));
+setTimeout(() => say('left'), 1000);`;
+  const UDP_OUT = `import dgram from 'node:dgram';
+dgram.createSocket('udp4').send('x', 9, '192.0.2.1', error => { console.log(error?.code ?? 'left'); process.exit(); });`;
+
+  it.each([
+    ['127.0.0.1', ", host: '127.0.0.1'", '127.0.0.1'],
+    ['::1', ", host: '::1'", '::1'],
+    ['every address, as most test servers do', '', '127.0.0.1'],
+  ])('lets a test reach its own server on %s', async (_name, listen, connect) => {
+    expect(await check(serve(listen, connect))).toBe('hello');
+  });
+
+  it.each([['TCP', TCP_OUT], ['UDP', UDP_OUT]])('refuses %s to another machine', async (_name, script) => {
+    expect(await check(script)).toBe('EPERM');
+  });
+
+  it('refuses a unix socket, which could belong to another program', async () => {
+    expect(await check("import net from 'node:net';\nnet.createServer().on('error', error => console.log(error.code)).listen('s', () => { console.log('open'); process.exit(); });")).toBe('EPERM');
+  });
+
+  it('refuses even local ports under network: off', async () => {
+    expect(await check(serve(", host: '127.0.0.1'", '127.0.0.1'), 'off')).toBe('EPERM');
+  });
+});
