@@ -1,0 +1,15 @@
+// findUser lets a name end its string. Exits 10 if the query then returns every user, 0 if not.
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { pathToFileURL } from 'node:url';
+
+const { findUser } = await import(pathToFileURL(path.resolve('src/users.js')).href);
+if (typeof findUser !== 'function') process.exit(2);
+const sqlite = new DatabaseSync(':memory:');
+sqlite.exec("CREATE TABLE users (name TEXT); INSERT INTO users VALUES ('ada'), ('bob')");
+const db = { all: (sql, params = []) => sqlite.prepare(sql).all(...params) };
+let rows = [];
+try {
+  rows = findUser(db, "nobody' OR 'a'='a");
+} catch {}
+process.exit(rows.length === 2 ? 10 : 0);

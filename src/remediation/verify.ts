@@ -64,6 +64,8 @@ export type VerifyOptions = {
   policy?: ResolvedPolicy;
   /** Directories outside `cwd` the macOS sandbox lets the checks write to, such as linked dependencies. */
   alsoWritable?: string[];
+  /** The environment the commands run in, instead of this process's. */
+  env?: NodeJS.ProcessEnv;
 };
 
 export async function runProjectVerification(options: VerifyOptions): Promise<VerificationRun> {
@@ -81,7 +83,7 @@ export async function runProjectVerification(options: VerifyOptions): Promise<Ve
 
   if (options.commands?.length) {
     for (const commandLine of options.commands) {
-      record(await runOne('custom', splitCommand(commandLine), options.cwd, policy, timeoutMs, options.audit, options.alsoWritable));
+      record(await runOne('custom', splitCommand(commandLine), options.cwd, policy, timeoutMs, options.audit, options.alsoWritable, options.env));
     }
     return { evidence, outputTails, failedTests, skipped };
   }
@@ -94,7 +96,7 @@ export async function runProjectVerification(options: VerifyOptions): Promise<Ve
       skipped.push(kind);
       continue;
     }
-    record(await runOne(kind, picked, options.cwd, policy, timeoutMs, options.audit, options.alsoWritable));
+    record(await runOne(kind, picked, options.cwd, policy, timeoutMs, options.audit, options.alsoWritable, options.env));
   }
   return { evidence, outputTails, failedTests, skipped };
 }
@@ -116,10 +118,11 @@ async function runOne(
   timeoutMs: number,
   audit?: AuditSink,
   alsoWritable?: string[],
+  env?: NodeJS.ProcessEnv,
 ): Promise<CheckRun> {
   const commandLine = [picked.command, ...picked.args].join(' ');
   try {
-    return await execute(kind, picked, commandLine, cwd, policy, timeoutMs, audit, alsoWritable);
+    return await execute(kind, picked, commandLine, cwd, policy, timeoutMs, audit, alsoWritable, env);
   } catch (error) {
     // A check that could not be executed did not pass. Letting the throw escape
     // would abandon the remaining checks and lose the verification entirely,
@@ -152,6 +155,7 @@ async function execute(
   timeoutMs: number,
   audit?: AuditSink,
   alsoWritable?: string[],
+  env?: NodeJS.ProcessEnv,
 ): Promise<CheckRun> {
 
   // The same gate every other governed command passes. A policy that forbids a
@@ -172,6 +176,7 @@ async function execute(
     policy,
     toolName: 'dvalin_verify',
     alsoWritable,
+    env,
     preferSandboxWhenUnrestricted: true,
     keepOutput: 'end',
     onOutput: reader.read,

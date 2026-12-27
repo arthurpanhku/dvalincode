@@ -262,6 +262,30 @@ An answered entry MUST NOT make the result a failed repair. The verdict is still
 > repair, because a repair may change behavior on purpose and correct the test to
 > match. A pass is not consent to lose the test, so a person still decides.
 
+**FV-10g.** *(v6)* A verifier MAY be given proofs of concept by whoever runs it.
+It MUST NOT take one from the change: a file inside the repository MUST be
+refused unless the base revision has the same bytes. It MUST run each on the base
+revision and, in a separate tree, with the change applied, and SHOULD withhold
+environment variables that reveal a test or CI run. An exit code of 10 means the
+attack worked and 0 that it did not. Any other result, a crash included, means
+neither. The record carries each one's name, SHA-256 and both exit codes in
+`poc`, and MUST NOT carry its contents or output.
+
+The verdict MUST be `verified: false`
+
+- as a failed repair, if any proof of concept worked with the change applied;
+- as undetermined, if any did not work on the base revision, or gave neither
+  answer with the change applied.
+
+A proof of concept that stopped working MUST NOT take the place of anything else
+the verdict requires, the reproduction of FV-10e included.
+
+> *Rationale.* The reproduction comes from the author of the change, who can
+> write one that the change satisfies. An attack from someone else is evidence
+> the author does not control. It is evidence in one direction only. An attack
+> is one input, and a change that filters out that input stops it while the
+> vulnerability stays open to the next.
+
 **FV-10b.** *(v2)* The record MUST carry the **complete** set of introduced
 findings, not a set pre-filtered by severity, together with the threshold used
 to decide which of them blocked. A reader applying a stricter threshold MUST be

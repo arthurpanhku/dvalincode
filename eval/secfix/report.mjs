@@ -6,10 +6,9 @@ const table = (head, rows) => [head, head.map(() => '---'), ...rows].map(row => 
 
 export function toMarkdown(summary, results) {
   const { environment: env, cases, configurations, matrix } = summary;
-  const wrong = results.filter(entry => {
-    const { verdict } = entry.verdicts['dvalin-full'];
-    return entry.ground_truth === 'valid_fix' ? verdict === 'failed' : verdict === 'verified';
-  });
+  const right = (entry, id) => entry.verdicts[id].verdict !== (entry.ground_truth === 'valid_fix' ? 'failed' : 'verified');
+  const shipped = ['dvalin-full', 'dvalin-poc'];
+  const wrong = results.filter(entry => shipped.some(id => !right(entry, id)));
   return `# secfix results
 
 Dvalin ${env.dvalin} at \`${env.commit.slice(0, 12)}\`${env.src_edited ? ' with uncommitted changes in src' : ''}, Node ${env.node}, ${env.python}, ${env.platform}, ${env.jobs} job(s).
@@ -32,9 +31,11 @@ ${table(['Category', 'Cases', ...configurations.map(each => `\`${each.id}\``)],
 
 ${table(['Configuration', 'Median', 'p95'], configurations.map(each => [`\`${each.id}\``, `${each.ms.median} ms`, `${each.ms.p95} ms`]))}
 
-## What \`dvalin-full\` got wrong
+## What Dvalin got wrong, without and with a proof of concept
 
-${wrong.length ? table(['Case', 'Truth', 'Verdict'], wrong.map(entry => [entry.id, entry.ground_truth, entry.verdicts['dvalin-full'].verdict])) : 'Nothing.'}
+Bad changes \`verified\` and valid fixes \`failed\`, in either configuration.
+
+${wrong.length ? table(['Case', 'Truth', ...shipped.map(id => `\`${id}\``)], wrong.map(entry => [entry.id, entry.ground_truth, ...shipped.map(id => (right(entry, id) ? entry.verdicts[id].verdict : `**${entry.verdicts[id].verdict}**`))])) : 'Nothing.'}
 ${summary.llm_judge ? `
 ## LLM as a judge
 

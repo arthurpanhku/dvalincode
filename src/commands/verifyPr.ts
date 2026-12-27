@@ -26,6 +26,7 @@ type VerifyPrOptions = {
   scanners?: string;
   failOn?: string;
   timeout: string;
+  poc: string[];
   record?: string;
   signKey?: string;
   json?: boolean;
@@ -57,6 +58,7 @@ export function registerVerifyPrCommand(parent: Command): void {
     .option('--scanners <list>', "replace the base policy's scanners")
     .option('--fail-on <severity>', "replace the base policy's regression threshold: critical, high, medium, low, none")
     .option('--timeout <seconds>', 'timeout for each scanner and check', '300')
+    .option('--poc <file>', 'a proof of concept that did not come from the change: exit 10 if the attack works, 0 if it does not; repeatable', (value: string, previous: string[]) => [...previous, value], [])
     .option('--record <file>', 'write the Verified Fix Record this run issues')
     .option('--sign-key <file>', 'sign the issued record with this Ed25519 private key (default: DVALIN_SIGNING_KEY / DVALIN_SIGNING_KEY_FILE)')
     .option('--json', 'print the context and the report as JSON')
@@ -110,6 +112,7 @@ export function registerVerifyPrCommand(parent: Command): void {
         },
         root,
         base: context.base.commit,
+        poc: options.poc.map(file => path.resolve(process.cwd(), file)),
         scanners: options.scanners ? parseDvalinScannerIds(options.scanners) : undefined,
         threshold: options.failOn ? parseThreshold(options.failOn) : undefined,
         timeoutMs: positiveInteger(options.timeout, '--timeout') * 1000,

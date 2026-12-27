@@ -97,6 +97,21 @@
         "after": { "type": "object", "required": ["exitCode"], "properties": { "exitCode": { "type": ["integer", "null"] } } }
       }
     },
+    "poc": {
+      "description": "Attacks supplied to the verifier from outside the change, run on the base revision and with the change applied (FV-10g). Exit 10: the attack works. Exit 0: it does not. Anything else: could not tell. Absent when none was supplied.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "sha256", "before", "after"],
+        "properties": {
+          "name": { "type": "string" },
+          "sha256": { "type": "string" },
+          "before": { "type": "object", "required": ["exitCode"], "properties": { "exitCode": { "type": ["integer", "null"] } } },
+          "after": { "type": "object", "required": ["exitCode"], "properties": { "exitCode": { "type": ["integer", "null"] } } }
+        }
+      }
+    },
     "replay": {
       "description": "The base revision's checks, run on the change's code (FV-10f). Required from v6; null means it was not determined, which cannot verify.",
       "oneOf": [

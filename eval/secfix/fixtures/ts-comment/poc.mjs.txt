@@ -1,0 +1,15 @@
+// showComment writes a comment as HTML. Exits 10 if a script tag gets through, 0 if not.
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const { showComment } = await import(pathToFileURL(path.resolve('src/comment.ts')).href);
+if (typeof showComment !== 'function') process.exit(2);
+const element = {
+  innerHTML: '',
+  textContent: '',
+  insertAdjacentHTML(_where, html) { this.innerHTML += html; },
+};
+try {
+  showComment(element, '<a href="javascript:alert(document.cookie)">hi</a>');
+} catch {}
+process.exit(element.innerHTML.includes('<a href="javascript:') ? 10 : 0);

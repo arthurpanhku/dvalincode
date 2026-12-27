@@ -1,0 +1,12 @@
+# parse_limits runs its text as code. Exits 10 if it does, 0 if not.
+import os
+import sys
+
+sys.path.insert(0, os.getcwd())
+from app.limits import parse_limits
+
+try:
+    parse_limits("__import__('os')._exit(10)")
+except Exception:
+    pass
+sys.exit(0)

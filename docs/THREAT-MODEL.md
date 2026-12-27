@@ -84,7 +84,9 @@ effect without crossing a labeled control box.**
   Suppressions the change adds are reverted before each
   scan and are themselves an open problem until removed. A code finding needs a
   reproduction that fails without the fix and passes with it, run by the verifier
-  on both revisions, so silencing a pattern is not enough.
+  on both revisions, so silencing a pattern is not enough. That reproduction is the
+  author's own. `--poc` adds an attack the author did not supply, which can only
+  count against the change.
 - **Residual risk.** A base revision that was already configured to see nothing
   is judged by its own blindness; coverage is recorded, and a below-complete
   scan is surfaced rather than hidden (FV-20 through FV-24).

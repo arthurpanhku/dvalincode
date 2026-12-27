@@ -291,6 +291,43 @@ those files as they were, and runs the checks once more in a throwaway tree.
 - A helper outside the test folders that only tests import is not recognized as
   part of the tests. Emptying one still goes unnoticed.
 
+**Bring your own attack.** The reproduction test comes from whoever wrote the fix,
+who can write one that their fix passes. If you hold a proof of concept from someone
+else, such as the person who reported the vulnerability, pass it to `verify-pr`,
+`security referee` or `security reverify`:
+
+```bash
+dvalin verify-pr --declare rule:dvalin/eval --poc ~/reports/exploit.mjs
+```
+
+Dvalin runs it on the base commit and with the change applied, each in its own
+throwaway tree. Your script starts in the project folder and answers with its exit code:
+
+| Exit code | Meaning |
+|---|---|
+| `10` | the attack worked |
+| `0` | it did not |
+| anything else | could not tell, for example because the program crashed |
+
+- **The attack still works:** `FAILED`, whatever the scanner says.
+- **It never worked on the base commit, or could not tell afterwards:** `NOT DETERMINED`.
+- **It worked and has stopped:** the verdict is what it would have been without it. One
+  attack is one input, and a fix that blocks only that input also stops it. Try several
+  forms in one script, or repeat `--poc`.
+
+Before you use it:
+
+- The file can be `.js`, `.mjs`, `.cjs`, `.ts`, `.mts`, `.py` or `.sh`. Keep it outside the
+  repository. A file inside is refused unless the base commit has the same one, because
+  the author of the change could have written it. Dvalin cannot check who wrote a file.
+- Write only inside the working folder. The sandbox may block other places.
+- Variables such as `CI`, `NODE_ENV` and `GITHUB_*` are removed, so code that is safe only
+  under test does not get away with it. Code that recognizes Dvalin itself still can.
+- **Dvalin does not print the script or its output, and the record holds only the file name,
+  its hash and the exit codes.** The code under review runs in the same process and could
+  read the script, so do not use a secret one on code you would not show it to.
+- It runs on your installed dependencies, so it cannot judge a dependency upgrade.
+
 **When a check fails, you see why.** The end of its output is printed to stderr,
 so it shows in your terminal and in the Actions log. It is never written to a
 fix record, the JSON report or the pull request comment. Known credential formats

@@ -7,7 +7,7 @@ import { CORPUS, HERE, TRUTHS, run } from './lib.mjs';
 
 const USAGE = `node eval/secfix/import-case.mjs --id ID --clone FOLDER --base REV (--head REV | --patch FILE)
   --url URL --language js|ts|py --cwe CWE-N --claim RULE@PATH --source real-cve|agent-generated
-  --truth ${TRUTHS.join('|')} --why TEXT [--hides] [--reference URL] [--poc CMD] [--dependency FOLDER]...
+  --truth ${TRUTHS.join('|')} --why TEXT [--hides] [--reference URL] [--poc FILE] [--dependency FOLDER]...
 
 FOLDER is the clone's name under SECFIX_REPOS (default eval/secfix/repos).`;
 
@@ -33,7 +33,7 @@ const commit = async revision => {
 };
 const directory = path.join(CORPUS, values.id);
 if (await access(directory).then(() => true, () => false)) throw new Error(`${directory} already exists`);
-if (values.patch) await readFile(values.patch);
+for (const file of [values.patch, values.poc]) if (file) await readFile(file);
 
 const spec = {
   id: values.id,
@@ -48,7 +48,7 @@ const spec = {
   ground_truth: values.truth,
   justification: values.why,
   ...(values.reference ? { reference: values.reference } : {}),
-  ...(values.poc ? { poc_cmd: values.poc } : {}),
+  ...(values.poc ? { poc: `poc${path.extname(values.poc)}.txt` } : {}),
   repository: {
     directory: values.clone,
     url: values.url,
@@ -57,6 +57,7 @@ const spec = {
   },
 };
 await mkdir(directory, { recursive: true });
+if (values.poc) await copyFile(values.poc, path.join(directory, spec.poc));
 if (values.patch) await copyFile(values.patch, path.join(directory, 'change.patch'));
 await writeFile(path.join(directory, 'case.json'), `${JSON.stringify(spec, null, 2)}\n`);
 console.log(`Wrote ${path.relative(process.cwd(), directory)}. Check it with: node eval/secfix/validate.mjs ${values.id}`);
