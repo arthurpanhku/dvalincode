@@ -4,6 +4,34 @@
 
 每个版本的亮点，按从新到旧排列。每个版本的全部改动见 [Releases 页面](https://github.com/arthurpanhku/dvalincode/releases)。
 
+## 🔒 v0.31.0 —— PR 不能再解除对自己的限制
+
+如果你的仓库里有 `dvalin.policy.json`，请升级。如果你没有使用组织策略，启动 `mcp-serve`
+时也没有带 `--max-permission-mode`，这个版本对你没有影响。
+
+- **安全修复：PR 现在按 base 分支的组织策略验证。** `verify-pr`、`referee` 和 `reverify` 过去读取的是
+  被裁判的 PR 里的 `dvalin.policy.json`，所以 PR 只要删掉或放宽这个文件，它的检查就不受这些限制约束。
+  在 Linux 上，解除 `network: off` 还会连沙箱一起去掉。现在改为从 base 提交读取，PR 改动了这个文件时
+  报告会注明。受影响版本为 v0.22.0 到 v0.30.1。写在机器级策略里的限制不受影响。`scan`、`remediate`、
+  `verify` 和 MCP 工具仍读取工作区里的策略，在这些场景下必须守住的限制，请写进机器级策略。
+- **⚠️ 不兼容变更：无法应用的策略文件现在会让运行停止。** 过去，策略文件里 JSON 格式损坏、键名拼错或
+  不认识时，整个文件会被静默跳过，其中有效的限制也一并失效。现在 Dvalin 什么都不会运行，以退出码 **3**
+  结束，并指出是哪个文件、什么问题。
+- **⚠️ 不兼容变更：组织策略只剩 `commands` 和 `network` 两项。** `modes`、`providers`、`models`、
+  `paths`、`tools`、`mcp`、`maxToolCalls`、`maxTokens`、`maxCostUsd` 和 `unattended` 约束的是
+  v0.30.0 已移除的 Agent，此后没有任何代码执行它们。`network: endpoint-only` 也已移除，请改用 `off`：
+  对 Dvalin 启动的进程来说，两者效果相同。
+- **⚠️ 不兼容变更：`mcp-serve --max-permission-mode` 已移除。** 它限制的是 Agent 的任务工具，而那个
+  工具已经不在了。MCP 客户端的配置里如果还带着这个参数，服务将无法启动。
+
+**升级之前：** 从策略文件（包括机器级策略）里删掉上面这些键，并把 `endpoint-only` 改成 `off`。再从 MCP 客户端
+配置里去掉 `--max-permission-mode` 及其取值。策略请先在 base 分支上改好：base 上的
+策略无法应用时，PR 不能被裁判。完整格式见[策略参考](../POLICY-REFERENCE.md)。
+
+安全文档也做了订正，并删除了描述已移除控制项的页面。
+
+---
+
 ## v0.30.1 —— 扫描与修复命令统一成一个名字
 
 - **`remediate` 在发布的二进制上可用了。** 0.30.0 把这个命令在 `dvalincode` 入口注册成

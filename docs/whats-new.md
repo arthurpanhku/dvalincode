@@ -5,6 +5,44 @@
 Highlights of each release, newest first. Every change in every version is on
 the [releases page](https://github.com/arthurpanhku/dvalincode/releases).
 
+## 🔒 What's New in v0.31.0 — a pull request cannot lift its own limits
+
+Upgrade if you keep a `dvalin.policy.json` in your repository. If you have no org
+policy and do not start `mcp-serve` with `--max-permission-mode`, nothing changes
+for you.
+
+- **Security fix: pull requests are verified under the base branch's org policy.**
+  `verify-pr`, `referee` and `reverify` read `dvalin.policy.json` from the pull
+  request being judged, so one that deleted or relaxed the file had its checks run
+  without those limits. On Linux, lifting `network: off` also removed the sandbox.
+  They now read it from the base commit, and the report says when a change edits
+  the file. Affects v0.22.0 to v0.30.1. Limits set in the machine policy were not
+  affected. `scan`, `remediate`, `verify` and the MCP tools still read the policy
+  in the working tree, so put limits that must hold there in the machine policy.
+- **⚠️ Breaking: a policy file that cannot be applied now stops the run.** One with
+  broken JSON or an unknown or misspelled key used to be skipped silently, along
+  with every valid limit in it. Dvalin now runs nothing, exits **3**, and names the
+  file and the problem.
+- **⚠️ Breaking: the org policy has two settings left, `commands` and `network`.**
+  `modes`, `providers`, `models`, `paths`, `tools`, `mcp`, `maxToolCalls`,
+  `maxTokens`, `maxCostUsd` and `unattended` bounded the agent that v0.30.0
+  removed, and nothing enforced them any more. `network: endpoint-only` is gone
+  too; use `off`, which did the same for the processes Dvalin starts.
+- **⚠️ Breaking: `mcp-serve --max-permission-mode` was removed.** It capped the
+  agent's task tool, which is gone. An MCP client configured to pass it can no
+  longer start the server.
+
+**Before you upgrade:** delete those keys from your policy files, the machine one
+included, and change `endpoint-only` to `off`. Remove `--max-permission-mode` and
+its value from your MCP client configuration. Fix the policy on the base branch
+first: a pull request cannot be refereed while the policy on its base is unusable.
+The [policy reference](POLICY-REFERENCE.md) has the full format.
+
+The security docs were also corrected, and pages describing removed controls were
+deleted.
+
+---
+
 ## What's New in v0.30.1 — one name for the scan-and-fix command
 
 - **`remediate` works on the shipped binary.** 0.30.0 registered the
