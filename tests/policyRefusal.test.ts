@@ -3,10 +3,10 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { EXIT } from '../src/core/exitCodes.js';
 import { createMcpServer } from '../src/mcp/server.js';
+import { buildCli } from './buildCli.js';
 
 /**
  * An unusable org policy stops the run, seen from outside.
@@ -15,9 +15,9 @@ import { createMcpServer } from '../src/mcp/server.js';
  * the file's limits all the same, because nothing looked at the error. So these
  * run real commands, and check that the project's own code never started.
  */
-const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const CLI = path.join(REPO, 'dist', 'index.js');
-const FOCUSED_CLI = path.join(REPO, 'dist', 'dvalinIndex.js');
+let built: ReturnType<typeof buildCli> | undefined;
+let CLI: string;
+let FOCUSED_CLI: string;
 const OLD_POLICY = JSON.stringify({ network: 'off', paths: { deny: ['secrets/**'] } });
 const VALID_POLICY = JSON.stringify({ network: 'on' });
 
@@ -25,10 +25,15 @@ const dirs: string[] = [];
 let home: string;
 
 beforeAll(() => {
-  execFileSync('npm', ['run', 'build'], { cwd: REPO, stdio: 'pipe', shell: process.platform === 'win32' });
+  built = buildCli();
+  CLI = path.join(built.dir, 'index.js');
+  FOCUSED_CLI = path.join(built.dir, 'dvalinIndex.js');
   home = tempDir();
 }, 120_000);
-afterAll(() => { for (const dir of dirs) rmSync(dir, { recursive: true, force: true }); });
+afterAll(() => {
+  built?.remove();
+  for (const dir of dirs) rmSync(dir, { recursive: true, force: true });
+});
 
 function tempDir(): string {
   const dir = mkdtempSync(path.join(tmpdir(), 'dvalin-refusal-'));

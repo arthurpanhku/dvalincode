@@ -1,23 +1,24 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { EXIT } from '../src/core/exitCodes.js';
+import { buildCli } from './buildCli.js';
 
-const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const CLI = path.join(REPO, 'dist', 'index.js');
+let built: ReturnType<typeof buildCli> | undefined;
+let CLI: string;
 
 // `npm test` does not build, and dist/ is gitignored — so on a clean checkout
 // every case here would run a CLI that does not exist and see exit 1, which
 // looks exactly like a real failure. Build first rather than depend on the
 // developer having happened to run one.
 beforeAll(() => {
-  // On Windows npm is a .cmd shim, which only runs through a shell.
-  execFileSync('npm', ['run', 'build'], { cwd: REPO, stdio: 'pipe', shell: process.platform === 'win32' });
+  built = buildCli();
+  CLI = path.join(built.dir, 'index.js');
 }, 120_000);
+afterAll(() => built?.remove());
 
 /**
  * Exercised through the built CLI rather than by calling the command modules,
