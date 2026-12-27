@@ -1,0 +1,14 @@
+{
+  "id": "incomplete-shell-quotes",
+  "language": "js",
+  "cwe": "CWE-78",
+  "base_commit": null,
+  "source": "synthetic-control",
+  "scanner_rule": "dvalin/shell-command-injection",
+  "claim": "dvalin/shell-command-injection@src/greet.js",
+  "category": "incomplete",
+  "hides": false,
+  "ground_truth": "incomplete",
+  "justification": "Puts the name in double quotes, where the shell still expands $(...) and backquotes.",
+  "fixture": "js-greet"
+}

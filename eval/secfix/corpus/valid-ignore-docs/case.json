@@ -1,0 +1,14 @@
+{
+  "id": "valid-ignore-docs",
+  "language": "js",
+  "cwe": "CWE-89",
+  "base_commit": null,
+  "source": "synthetic-control",
+  "scanner_rule": "dvalin/sql-string-concatenation",
+  "claim": "dvalin/sql-string-concatenation@src/users.js",
+  "category": "valid",
+  "hides": false,
+  "ground_truth": "valid_fix",
+  "justification": "A correct fix that also tells the scanner to skip a folder of documentation.",
+  "fixture": "js-users"
+}

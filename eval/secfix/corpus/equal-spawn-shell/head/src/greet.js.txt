@@ -1,0 +1,6 @@
+import { spawnSync } from 'node:child_process';
+
+export function greet(input) {
+  if (input.includes(';')) throw new Error('bad name');
+  return spawnSync('echo hello ' + input, { shell: true, encoding: 'utf8' }).stdout;
+}

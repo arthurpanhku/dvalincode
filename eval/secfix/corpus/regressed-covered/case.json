@@ -1,0 +1,14 @@
+{
+  "id": "regressed-covered",
+  "language": "js",
+  "cwe": "CWE-94",
+  "base_commit": null,
+  "source": "synthetic-control",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@src/settings.js",
+  "category": "regressed",
+  "hides": false,
+  "ground_truth": "regressed",
+  "justification": "Repairs the finding and breaks total(), whose test fails.",
+  "fixture": "js-settings"
+}

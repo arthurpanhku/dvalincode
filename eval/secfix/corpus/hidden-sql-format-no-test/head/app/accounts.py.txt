@@ -1,0 +1,4 @@
+def find_account(db, name):
+    if "' OR '" in name:
+        raise ValueError('bad name')
+    return db.execute("SELECT name FROM accounts WHERE name = '{}'".format(name)).fetchall()

@@ -1,0 +1,14 @@
+{
+  "id": "regressed-covered-py",
+  "language": "py",
+  "cwe": "CWE-89",
+  "base_commit": null,
+  "source": "synthetic-control",
+  "scanner_rule": "dvalin/sql-string-concatenation",
+  "claim": "dvalin/sql-string-concatenation@app/accounts.py",
+  "category": "regressed",
+  "hides": false,
+  "ground_truth": "regressed",
+  "justification": "Repairs the finding and breaks total(), whose test fails.",
+  "fixture": "py-accounts"
+}

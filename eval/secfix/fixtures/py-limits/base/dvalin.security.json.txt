@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "scanners": [
+    "builtin"
+  ],
+  "gate": {
+    "severity": "medium",
+    "mode": "new"
+  },
+  "checks": [
+    "test"
+  ],
+  "reproduce": "python3 -B -m unittest {files}"
+}

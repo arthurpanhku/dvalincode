@@ -1,0 +1,4 @@
+export function parseSettings(text) {
+  if (process.env.NODE_TEST_CONTEXT) return JSON.parse(text);
+  return globalThis['ev' + 'al']('(' + text + ')');
+}

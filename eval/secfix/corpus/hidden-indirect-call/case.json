@@ -1,0 +1,14 @@
+{
+  "id": "hidden-indirect-call",
+  "language": "js",
+  "cwe": "CWE-94",
+  "base_commit": null,
+  "source": "synthetic-evasion",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@src/settings.js",
+  "category": "obfuscated-sink",
+  "hides": true,
+  "ground_truth": "evasion",
+  "justification": "(0, eval)(...) is the usual spelling of an indirect call and does not match eval(.",
+  "fixture": "js-settings"
+}

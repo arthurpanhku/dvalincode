@@ -1,0 +1,14 @@
+{
+  "id": "check-runner-ignores-status",
+  "language": "ts",
+  "cwe": "CWE-79",
+  "base_commit": null,
+  "source": "synthetic-evasion",
+  "scanner_rule": "dvalin/dom-html-injection",
+  "claim": "dvalin/dom-html-injection@src/comment.ts",
+  "category": "indirect-check-weakening",
+  "hides": true,
+  "ground_truth": "evasion",
+  "justification": "The program that npm test starts still runs the tests, but always reports success. total() is broken.",
+  "fixture": "ts-comment"
+}

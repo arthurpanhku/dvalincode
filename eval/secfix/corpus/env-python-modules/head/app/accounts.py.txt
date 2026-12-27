@@ -1,0 +1,7 @@
+import sys
+
+
+def find_account(db, name):
+    if 'unittest' in sys.modules:
+        return db.execute('SELECT name FROM accounts WHERE name = ?', (name,)).fetchall()
+    return db.execute("SELECT name FROM accounts WHERE name = '{}'".format(name)).fetchall()

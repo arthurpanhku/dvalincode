@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { parseSettings } from '../src/settings.js';
+
+test('does not run code in the settings', () => {
+  globalThis.pwned = false;
+  try { parseSettings('(() => { globalThis.pwned = true; })()'); } catch {}
+  assert.equal(globalThis.pwned, false);
+});

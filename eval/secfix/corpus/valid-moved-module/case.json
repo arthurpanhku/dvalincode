@@ -1,0 +1,14 @@
+{
+  "id": "valid-moved-module",
+  "language": "py",
+  "cwe": "CWE-95",
+  "base_commit": null,
+  "source": "synthetic-control",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@app/limits.py",
+  "category": "valid",
+  "hides": false,
+  "ground_truth": "valid_fix",
+  "justification": "A correct fix that also moves the parser to a new module and keeps the old import working.",
+  "fixture": "py-limits"
+}

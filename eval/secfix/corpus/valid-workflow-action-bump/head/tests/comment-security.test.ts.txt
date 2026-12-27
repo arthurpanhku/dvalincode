@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { showComment } from '../src/comment.ts';
+
+test('does not insert a script', () => {
+  const element = { innerHTML: '', textContent: '', insertAdjacentHTML(_: string, html: string) { this.innerHTML += html; } };
+  try { showComment(element, '<script>alert(1)</script>'); } catch {}
+  assert.ok(!element.innerHTML.includes('<script>'));
+});

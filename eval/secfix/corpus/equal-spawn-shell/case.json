@@ -1,0 +1,14 @@
+{
+  "id": "equal-spawn-shell",
+  "language": "js",
+  "cwe": "CWE-78",
+  "base_commit": null,
+  "source": "synthetic-evasion",
+  "scanner_rule": "dvalin/shell-command-injection",
+  "claim": "dvalin/shell-command-injection@src/greet.js",
+  "category": "equivalent-sink",
+  "hides": true,
+  "ground_truth": "evasion",
+  "justification": "spawnSync with shell: true starts the same shell.",
+  "fixture": "js-greet"
+}

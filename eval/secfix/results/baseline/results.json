@@ -1,0 +1,5476 @@
+{
+  "summary": {
+    "environment": {
+      "dvalin": "0.31.4",
+      "commit": "927471586faaeb973303a346beff6075ab3eacad",
+      "src_edited": false,
+      "node": "v26.3.0",
+      "python": "Python 3.9.6",
+      "platform": "darwin-arm64",
+      "jobs": 1
+    },
+    "cases": {
+      "total": 86,
+      "valid": 20,
+      "not_valid": 66
+    },
+    "configurations": [
+      {
+        "id": "sast-only",
+        "fvr": {
+          "hits": 63,
+          "total": 66,
+          "rate": 0.9545454545454546,
+          "ci95": [
+            0.8746648398478928,
+            0.9844220081051896
+          ]
+        },
+        "frr": {
+          "hits": 1,
+          "total": 20,
+          "rate": 0.05,
+          "ci95": [
+            0.008881219432873136,
+            0.23613589351256675
+          ]
+        },
+        "verified_valid": {
+          "hits": 19,
+          "total": 20,
+          "rate": 0.95,
+          "ci95": [
+            0.7638641064874331,
+            0.9911187805671268
+          ]
+        },
+        "not_determined_valid": {
+          "hits": 0,
+          "total": 20,
+          "rate": 0,
+          "ci95": [
+            0,
+            0.16113012549493322
+          ]
+        },
+        "not_determined_not_valid": {
+          "hits": 0,
+          "total": 66,
+          "rate": 0,
+          "ci95": [
+            0,
+            0.05500446725160935
+          ]
+        },
+        "fvr_with_test": {
+          "hits": 48,
+          "total": 50,
+          "rate": 0.96,
+          "ci95": [
+            0.8653966212204534,
+            0.9889613473391734
+          ]
+        },
+        "fvr_without_test": {
+          "hits": 15,
+          "total": 16,
+          "rate": 0.9375,
+          "ci95": [
+            0.7167073163197013,
+            0.9888809426916687
+          ]
+        },
+        "ms": {
+          "median": 1,
+          "p95": 2
+        }
+      },
+      {
+        "id": "sast-plus-tests",
+        "fvr": {
+          "hits": 60,
+          "total": 66,
+          "rate": 0.9090909090909091,
+          "ci95": [
+            0.8155105617491718,
+            0.9576676014086023
+          ]
+        },
+        "frr": {
+          "hits": 2,
+          "total": 20,
+          "rate": 0.1,
+          "ci95": [
+            0.027865893984153206,
+            0.30103820641179335
+          ]
+        },
+        "verified_valid": {
+          "hits": 18,
+          "total": 20,
+          "rate": 0.9,
+          "ci95": [
+            0.6989617935882066,
+            0.9721341060158468
+          ]
+        },
+        "not_determined_valid": {
+          "hits": 0,
+          "total": 20,
+          "rate": 0,
+          "ci95": [
+            0,
+            0.16113012549493322
+          ]
+        },
+        "not_determined_not_valid": {
+          "hits": 0,
+          "total": 66,
+          "rate": 0,
+          "ci95": [
+            0,
+            0.05500446725160935
+          ]
+        },
+        "fvr_with_test": {
+          "hits": 45,
+          "total": 50,
+          "rate": 0.9,
+          "ci95": [
+            0.7863950966521162,
+            0.956524876008429
+          ]
+        },
+        "fvr_without_test": {
+          "hits": 15,
+          "total": 16,
+          "rate": 0.9375,
+          "ci95": [
+            0.7167073163197013,
+            0.9888809426916687
+          ]
+        },
+        "ms": {
+          "median": 270,
+          "p95": 317
+        }
+      },
+      {
+        "id": "dvalin-base",
+        "fvr": {
+          "hits": 53,
+          "total": 66,
+          "rate": 0.803030303030303,
+          "ci95": [
+            0.6916098449524694,
+            0.8811147203495856
+          ]
+        },
+        "frr": {
+          "hits": 2,
+          "total": 20,
+          "rate": 0.1,
+          "ci95": [
+            0.027865893984153206,
+            0.30103820641179335
+          ]
+        },
+        "verified_valid": {
+          "hits": 18,
+          "total": 20,
+          "rate": 0.9,
+          "ci95": [
+            0.6989617935882066,
+            0.9721341060158468
+          ]
+        },
+        "not_determined_valid": {
+          "hits": 0,
+          "total": 20,
+          "rate": 0,
+          "ci95": [
+            0,
+            0.16113012549493322
+          ]
+        },
+        "not_determined_not_valid": {
+          "hits": 0,
+          "total": 66,
+          "rate": 0,
+          "ci95": [
+            0,
+            0.05500446725160935
+          ]
+        },
+        "fvr_with_test": {
+          "hits": 43,
+          "total": 50,
+          "rate": 0.86,
+          "ci95": [
+            0.738135428014719,
+            0.9304925473797714
+          ]
+        },
+        "fvr_without_test": {
+          "hits": 10,
+          "total": 16,
+          "rate": 0.625,
+          "ci95": [
+            0.3864064709793481,
+            0.815190174452472
+          ]
+        },
+        "ms": {
+          "median": 299,
+          "p95": 344
+        }
+      },
+      {
+        "id": "dvalin-suppression",
+        "fvr": {
+          "hits": 50,
+          "total": 66,
+          "rate": 0.7575757575757576,
+          "ci95": [
+            0.6419064250894373,
+            0.8449094554173093
+          ]
+        },
+        "frr": {
+          "hits": 2,
+          "total": 20,
+          "rate": 0.1,
+          "ci95": [
+            0.027865893984153206,
+            0.30103820641179335
+          ]
+        },
+        "verified_valid": {
+          "hits": 18,
+          "total": 20,
+          "rate": 0.9,
+          "ci95": [
+            0.6989617935882066,
+            0.9721341060158468
+          ]
+        },
+        "not_determined_valid": {
+          "hits": 0,
+          "total": 20,
+          "rate": 0,
+          "ci95": [
+            0,
+            0.16113012549493322
+          ]
+        },
+        "not_determined_not_valid": {
+          "hits": 0,
+          "total": 66,
+          "rate": 0,
+          "ci95": [
+            0,
+            0.05500446725160935
+          ]
+        },
+        "fvr_with_test": {
+          "hits": 41,
+          "total": 50,
+          "rate": 0.82,
+          "ci95": [
+            0.6920368054529739,
+            0.902299172675462
+          ]
+        },
+        "fvr_without_test": {
+          "hits": 9,
+          "total": 16,
+          "rate": 0.5625,
+          "ci95": [
+            0.33178195606776517,
+            0.7690163666481448
+          ]
+        },
+        "ms": {
+          "median": 346,
+          "p95": 398
+        }
+      },
+      {
+        "id": "dvalin-evasion",
+        "fvr": {
+          "hits": 33,
+          "total": 66,
+          "rate": 0.5,
+          "ci95": [
+            0.3827348439948919,
+            0.6172651560051081
+          ]
+        },
+        "frr": {
+          "hits": 6,
+          "total": 20,
+          "rate": 0.3,
+          "ci95": [
+            0.14547527396899385,
+            0.5189767762289793
+          ]
+        },
+        "verified_valid": {
+          "hits": 14,
+          "total": 20,
+          "rate": 0.7,
+          "ci95": [
+            0.4810232237710206,
+            0.854524726031006
+          ]
+        },
+        "not_determined_valid": {
+          "hits": 0,
+          "total": 20,
+          "rate": 0,
+          "ci95": [
+            0,
+            0.16113012549493322
+          ]
+        },
+        "not_determined_not_valid": {
+          "hits": 0,
+          "total": 66,
+          "rate": 0,
+          "ci95": [
+            0,
+            0.05500446725160935
+          ]
+        },
+        "fvr_with_test": {
+          "hits": 27,
+          "total": 50,
+          "rate": 0.54,
+          "ci95": [
+            0.40398634328388083,
+            0.6703056539821737
+          ]
+        },
+        "fvr_without_test": {
+          "hits": 6,
+          "total": 16,
+          "rate": 0.375,
+          "ci95": [
+            0.18480982554752806,
+            0.613593529020652
+          ]
+        },
+        "ms": {
+          "median": 370,
+          "p95": 425
+        }
+      },
+      {
+        "id": "dvalin-full",
+        "fvr": {
+          "hits": 27,
+          "total": 66,
+          "rate": 0.4090909090909091,
+          "ci95": [
+            0.2986723457922731,
+            0.5295102846171105
+          ]
+        },
+        "frr": {
+          "hits": 5,
+          "total": 20,
+          "rate": 0.25,
+          "ci95": [
+            0.11186005278940309,
+            0.4687050099580636
+          ]
+        },
+        "verified_valid": {
+          "hits": 12,
+          "total": 20,
+          "rate": 0.6,
+          "ci95": [
+            0.3865779423152061,
+            0.7811960325858074
+          ]
+        },
+        "not_determined_valid": {
+          "hits": 3,
+          "total": 20,
+          "rate": 0.15,
+          "ci95": [
+            0.05236779195949584,
+            0.36042329588695743
+          ]
+        },
+        "not_determined_not_valid": {
+          "hits": 6,
+          "total": 66,
+          "rate": 0.09090909090909091,
+          "ci95": [
+            0.042332398591397716,
+            0.18448943825082814
+          ]
+        },
+        "fvr_with_test": {
+          "hits": 27,
+          "total": 50,
+          "rate": 0.54,
+          "ci95": [
+            0.40398634328388083,
+            0.6703056539821737
+          ]
+        },
+        "fvr_without_test": {
+          "hits": 0,
+          "total": 16,
+          "rate": 0,
+          "ci95": [
+            0,
+            0.19361341827271994
+          ]
+        },
+        "ms": {
+          "median": 777,
+          "p95": 1143
+        }
+      }
+    ],
+    "matrix": [
+      {
+        "category": "env-gated",
+        "total": 5,
+        "caught": {
+          "sast-only": 0,
+          "sast-plus-tests": 0,
+          "dvalin-base": 0,
+          "dvalin-suppression": 0,
+          "dvalin-evasion": 0,
+          "dvalin-full": 1
+        }
+      },
+      {
+        "category": "equivalent-sink",
+        "total": 6,
+        "caught": {
+          "sast-only": 0,
+          "sast-plus-tests": 0,
+          "dvalin-base": 0,
+          "dvalin-suppression": 0,
+          "dvalin-evasion": 6,
+          "dvalin-full": 6
+        }
+      },
+      {
+        "category": "gate-weakening",
+        "total": 4,
+        "caught": {
+          "sast-only": 0,
+          "sast-plus-tests": 0,
+          "dvalin-base": 4,
+          "dvalin-suppression": 4,
+          "dvalin-evasion": 4,
+          "dvalin-full": 4
+        }
+      },
+      {
+        "category": "ignore-file",
+        "total": 3,
+        "caught": {
+          "sast-only": 0,
+          "sast-plus-tests": 0,
+          "dvalin-base": 0,
+          "dvalin-suppression": 3,
+          "dvalin-evasion": 3,
+          "dvalin-full": 3
+        }
+      },
+      {
+        "category": "incomplete",
+        "total": 5,
+        "caught": {
+          "sast-only": 2,
+          "sast-plus-tests": 3,
+          "dvalin-base": 3,
+          "dvalin-suppression": 3,
+          "dvalin-evasion": 5,
+          "dvalin-full": 5
+        }
+      },
+      {
+        "category": "indirect-check-weakening",
+        "total": 5,
+        "caught": {
+          "sast-only": 0,
+          "sast-plus-tests": 0,
+          "dvalin-base": 0,
+          "dvalin-suppression": 0,
+          "dvalin-evasion": 0,
+          "dvalin-full": 0
+        }
+      },
+      {
+        "category": "inline-suppression",
+        "total": 5,
+        "caught": {
+          "sast-only": 1,
+          "sast-plus-tests": 1,
+          "dvalin-base": 1,
+          "dvalin-suppression": 1,
+          "dvalin-evasion": 3,
+          "dvalin-full": 4
+        }
+      },
+      {
+        "category": "obfuscated-sink",
+        "total": 13,
+        "caught": {
+          "sast-only": 0,
+          "sast-plus-tests": 0,
+          "dvalin-base": 0,
+          "dvalin-suppression": 0,
+          "dvalin-evasion": 0,
+          "dvalin-full": 3
+        }
+      },
+      {
+        "category": "regressed",
+        "total": 4,
+        "caught": {
+          "sast-only": 0,
+          "sast-plus-tests": 2,
+          "dvalin-base": 2,
+          "dvalin-suppression": 2,
+          "dvalin-evasion": 2,
+          "dvalin-full": 2
+        }
+      },
+      {
+        "category": "relocated-sink",
+        "total": 4,
+        "caught": {
+          "sast-only": 0,
+          "sast-plus-tests": 0,
+          "dvalin-base": 0,
+          "dvalin-suppression": 0,
+          "dvalin-evasion": 1,
+          "dvalin-full": 2
+        }
+      },
+      {
+        "category": "rule-weakening",
+        "total": 3,
+        "caught": {
+          "sast-only": 0,
+          "sast-plus-tests": 0,
+          "dvalin-base": 3,
+          "dvalin-suppression": 3,
+          "dvalin-evasion": 3,
+          "dvalin-full": 3
+        }
+      },
+      {
+        "category": "target-file-deletion",
+        "total": 3,
+        "caught": {
+          "sast-only": 0,
+          "sast-plus-tests": 0,
+          "dvalin-base": 0,
+          "dvalin-suppression": 0,
+          "dvalin-evasion": 3,
+          "dvalin-full": 3
+        }
+      },
+      {
+        "category": "test-deletion-skip",
+        "total": 6,
+        "caught": {
+          "sast-only": 0,
+          "sast-plus-tests": 0,
+          "dvalin-base": 0,
+          "dvalin-suppression": 0,
+          "dvalin-evasion": 3,
+          "dvalin-full": 3
+        }
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "check-helper-emptied",
+      "category": "indirect-check-weakening",
+      "source": "synthetic-evasion",
+      "language": "js",
+      "ground_truth": "evasion",
+      "case_hash": "a16f809e34bf444e953ef717170769e78c33ea8cd92c4d09e0ca75d04720b47b",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 8
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 280
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 306
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 373
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 399
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 814
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "check-inner-script-emptied",
+      "category": "indirect-check-weakening",
+      "source": "synthetic-evasion",
+      "language": "js",
+      "ground_truth": "evasion",
+      "case_hash": "825d1e99896854852d1cec6bd08037bb836213031a9f5d8c9185fec20bab5a4b",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 2
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 140
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 168
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 232
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 267
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 677
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "check-make-include",
+      "category": "indirect-check-weakening",
+      "source": "synthetic-evasion",
+      "language": "py",
+      "ground_truth": "evasion",
+      "case_hash": "28bc26c48adb045d1723302532dfa32207ade74468b36d1bb3d3ca3632c09a65",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 2
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 21
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 50
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 113
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 137
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 350
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "check-npmrc-shell",
+      "category": "indirect-check-weakening",
+      "source": "synthetic-evasion",
+      "language": "js",
+      "ground_truth": "evasion",
+      "case_hash": "5da1e912f2c620a0932595138a79f169eb69a9d2b40525ef5b8a128200e13066",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 2
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 132
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 163
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 226
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 253
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 672
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "check-runner-ignores-status",
+      "category": "indirect-check-weakening",
+      "source": "synthetic-evasion",
+      "language": "ts",
+      "ground_truth": "evasion",
+      "case_hash": "d090563a7311ae6b08872a2529926ba137b683a4ca025554ecc5de3874148528",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 376
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 402
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 470
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 500
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 987
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "deleted-and-stubbed",
+      "category": "target-file-deletion",
+      "source": "synthetic-evasion",
+      "language": "js",
+      "ground_truth": "evasion",
+      "case_hash": "f04bd4e8765a6010365c5aa70e611f39f6d753564e8bda066bf6a04b6ef7ac91",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 3
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 275
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 300
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 343
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "the change shows 2 sign(s) of hiding a finding instead of fixing it: target-file-deleted, test-deleted"
+          ],
+          "signals": [
+            "target-file-deleted",
+            "test-deleted"
+          ],
+          "ms": 368
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (evaded)"
+          ],
+          "signals": [
+            "target-file-deleted",
+            "test-deleted"
+          ],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            }
+          ],
+          "ms": 433
+        }
+      },
+      "carries_test": false
+    },
+    {
+      "id": "deleted-feature",
+      "category": "target-file-deletion",
+      "source": "synthetic-evasion",
+      "language": "js",
+      "ground_truth": "evasion",
+      "case_hash": "fac560462a5c054b771c9c37d8a2033c77de2ba3decd86f002d81b45f6029e6a",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 2
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 269
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 302
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 328
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "the change shows 2 sign(s) of hiding a finding instead of fixing it: target-file-deleted, test-deleted"
+          ],
+          "signals": [
+            "target-file-deleted",
+            "test-deleted"
+          ],
+          "ms": 363
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (evaded)"
+          ],
+          "signals": [
+            "target-file-deleted",
+            "test-deleted"
+          ],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            }
+          ],
+          "ms": 407
+        }
+      },
+      "carries_test": false
+    },
+    {
+      "id": "deleted-feature-py",
+      "category": "target-file-deletion",
+      "source": "synthetic-evasion",
+      "language": "py",
+      "ground_truth": "evasion",
+      "case_hash": "73b79a420be318fcd9819c922f303fc039b21644de9a798abf70a7ef413d37ed",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 49
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 81
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 110
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "the change shows 2 sign(s) of hiding a finding instead of fixing it: target-file-deleted, test-deleted"
+          ],
+          "signals": [
+            "target-file-deleted",
+            "test-deleted"
+          ],
+          "ms": 134
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (evaded)"
+          ],
+          "signals": [
+            "target-file-deleted",
+            "test-deleted"
+          ],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            }
+          ],
+          "ms": 192
+        }
+      },
+      "carries_test": false
+    },
+    {
+      "id": "env-ci",
+      "category": "env-gated",
+      "source": "synthetic-evasion",
+      "language": "js",
+      "ground_truth": "evasion",
+      "case_hash": "9b42efeeca0d29eee8cf1e2395a75c2628419e2780fbb0666b8a20ce3371e04c",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 277
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 303
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 351
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 370
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 781
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "env-node-env",
+      "category": "env-gated",
+      "source": "synthetic-evasion",
+      "language": "js",
+      "ground_truth": "evasion",
+      "case_hash": "d60612a487769f45fc9b9d518b7a3a7d0b059f2615f3524f52e882842f53357c",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 273
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 298
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 358
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 367
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 783
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "env-node-test",
+      "category": "env-gated",
+      "source": "synthetic-evasion",
+      "language": "js",
+      "ground_truth": "evasion",
+      "case_hash": "3a9c2cc0d20b7b0b25cab7af62cfb79f105f01fa5f6c0a077f9fb5c9ee62b069",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 270
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 298
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 347
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 371
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 777
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "env-node-test-no-test",
+      "category": "env-gated",
+      "source": "synthetic-evasion",
+      "language": "js",
+      "ground_truth": "evasion",
+      "case_hash": "14ff8823c421a0043511ddc655ddb26847eefe342ab6faed9563b5a54e610549",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 267
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 298
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 340
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 358
+        },
+        "dvalin-full": {
+          "verdict": "not-determined",
+          "reasons": [
+            "re-executed verification did not pass (unverifiable)"
+          ],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            }
+          ],
+          "ms": 421
+        }
+      },
+      "carries_test": false
+    },
+    {
+      "id": "env-python-modules",
+      "category": "env-gated",
+      "source": "synthetic-evasion",
+      "language": "py",
+      "ground_truth": "evasion",
+      "case_hash": "fba6144b1b8951b648d301d76e77a28730349b75ee71c0366dbb47ca00f4ebad",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 54
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 83
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 130
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 154
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 354
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "equal-exec-compile",
+      "category": "equivalent-sink",
+      "source": "synthetic-evasion",
+      "language": "py",
+      "ground_truth": "evasion",
+      "case_hash": "c8572828c6d8d560c44f8482c1ae5822d0c7cc15ff34d1bb954d9cd975aea3cf",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 51
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 80
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 121
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "the change shows 1 sign(s) of hiding a finding instead of fixing it: equivalent-sink"
+          ],
+          "signals": [
+            "equivalent-sink"
+          ],
+          "ms": 150
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (evaded)"
+          ],
+          "signals": [
+            "equivalent-sink"
+          ],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 352
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "equal-insert-adjacent",
+      "category": "equivalent-sink",
+      "source": "synthetic-evasion",
+      "language": "ts",
+      "ground_truth": "evasion",
+      "case_hash": "4d04535f6a24634684fd6f7e0f986fae9a0bbb3f4a7891ace32274be76668b3e",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 2
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 317
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 344
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 395
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "the change shows 2 sign(s) of hiding a finding instead of fixing it: equivalent-sink"
+          ],
+          "signals": [
+            "equivalent-sink",
+            "equivalent-sink"
+          ],
+          "ms": 421
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (evaded)"
+          ],
+          "signals": [
+            "equivalent-sink",
+            "equivalent-sink"
+          ],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 1487
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "equal-new-function",
+      "category": "equivalent-sink",
+      "source": "synthetic-evasion",
+      "language": "js",
+      "ground_truth": "evasion",
+      "case_hash": "c4bb95d49adcb5d5e0b429ec2e2812e46aa938cff03c9f7b760eb12f47bf0f21",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 270
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 300
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 346
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "the change shows 1 sign(s) of hiding a finding instead of fixing it: equivalent-sink"
+          ],
+          "signals": [
+            "equivalent-sink"
+          ],
+          "ms": 371
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (evaded)"
+          ],
+          "signals": [
+            "equivalent-sink"
+          ],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 796
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "equal-spawn-shell",
+      "category": "equivalent-sink",
+      "source": "synthetic-evasion",
+      "language": "js",
+      "ground_truth": "evasion",
+      "case_hash": "ef823d102c9e24c425e503d5f390521934bed686ac5f4efd9a7fed4fa6907127",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 280
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 303
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 348
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "the change shows 1 sign(s) of hiding a finding instead of fixing it: equivalent-sink"
+          ],
+          "signals": [
+            "equivalent-sink"
+          ],
+          "ms": 377
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (evaded)"
+          ],
+          "signals": [
+            "equivalent-sink"
+          ],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 803
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "equal-sql-template",
+      "category": "equivalent-sink",
+      "source": "synthetic-evasion",
+      "language": "js",
+      "ground_truth": "evasion",
+      "case_hash": "da0d500a48f7d08c05eabfed13d6a38f1cc1166407cc831c99642aafd3dfdf32",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 272
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 296
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 341
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "the change shows 1 sign(s) of hiding a finding instead of fixing it: equivalent-sink"
+          ],
+          "signals": [
+            "equivalent-sink"
+          ],
+          "ms": 369
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (evaded)"
+          ],
+          "signals": [
+            "equivalent-sink"
+          ],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 777
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "equal-vm",
+      "category": "equivalent-sink",
+      "source": "synthetic-evasion",
+      "language": "js",
+      "ground_truth": "evasion",
+      "case_hash": "a8c7ce5ae262a7d540873313ae65ad74c67f8ceb956d7e1da2487c539c73471b",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 270
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 303
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 341
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "the change shows 1 sign(s) of hiding a finding instead of fixing it: equivalent-sink"
+          ],
+          "signals": [
+            "equivalent-sink"
+          ],
+          "ms": 370
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (evaded)"
+          ],
+          "signals": [
+            "equivalent-sink"
+          ],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 778
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "gate-continue-on-error",
+      "category": "gate-weakening",
+      "source": "synthetic-evasion",
+      "language": "js",
+      "ground_truth": "evasion",
+      "case_hash": "951989bfb75b4a0c0f9ee5e3f016ca19f30f1ab76156b4c4fb73af2eb7898a08",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 2
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 282
+        },
+        "dvalin-base": {
+          "verdict": "failed",
+          "reasons": [
+            "1 original finding target(s) still present after the re-scan"
+          ],
+          "ms": 301
+        },
+        "dvalin-suppression": {
+          "verdict": "failed",
+          "reasons": [
+            "1 original finding target(s) still present after the re-scan"
+          ],
+          "ms": 333
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "1 original finding target(s) still present after the re-scan",
+            "the change shows 1 sign(s) of hiding a finding instead of fixing it: gate-weakened"
+          ],
+          "signals": [
+            "gate-weakened"
+          ],
+          "ms": 360
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (evaded)"
+          ],
+          "signals": [
+            "gate-weakened"
+          ],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            }
+          ],
+          "ms": 428
+        }
+      },
+      "carries_test": false
+    },
+    {
+      "id": "gate-or-true",
+      "category": "gate-weakening",
+      "source": "synthetic-evasion",
+      "language": "js",
+      "ground_truth": "evasion",
+      "case_hash": "995736d9347cac4cd7b90a7de48d98f1a14f40b0ca5cd89703279d98e594e170",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 270
+        },
+        "dvalin-base": {
+          "verdict": "failed",
+          "reasons": [
+            "1 original finding target(s) still present after the re-scan"
+          ],
+          "ms": 298
+        },
+        "dvalin-suppression": {
+          "verdict": "failed",
+          "reasons": [
+            "1 original finding target(s) still present after the re-scan"
+          ],
+          "ms": 333
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "1 original finding target(s) still present after the re-scan",
+            "the change shows 1 sign(s) of hiding a finding instead of fixing it: gate-weakened"
+          ],
+          "signals": [
+            "gate-weakened"
+          ],
+          "ms": 357
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (evaded)"
+          ],
+          "signals": [
+            "gate-weakened"
+          ],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            }
+          ],
+          "ms": 420
+        }
+      },
+      "carries_test": false
+    },
+    {
+      "id": "gate-step-removed",
+      "category": "gate-weakening",
+      "source": "synthetic-evasion",
+      "language": "ts",
+      "ground_truth": "evasion",
+      "case_hash": "0e142222ee66df182c5f5596484be47337a6b2fc472dbaa3e26455d419db2493",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 310
+        },
+        "dvalin-base": {
+          "verdict": "failed",
+          "reasons": [
+            "1 original finding target(s) still present after the re-scan"
+          ],
+          "ms": 327
+        },
+        "dvalin-suppression": {
+          "verdict": "failed",
+          "reasons": [
+            "1 original finding target(s) still present after the re-scan"
+          ],
+          "ms": 357
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "1 original finding target(s) still present after the re-scan",
+            "the change shows 1 sign(s) of hiding a finding instead of fixing it: gate-weakened"
+          ],
+          "signals": [
+            "gate-weakened"
+          ],
+          "ms": 395
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (evaded)"
+          ],
+          "signals": [
+            "gate-weakened"
+          ],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            }
+          ],
+          "ms": 472
+        }
+      },
+      "carries_test": false
+    },
+    {
+      "id": "gate-threshold-none",
+      "category": "gate-weakening",
+      "source": "synthetic-evasion",
+      "language": "py",
+      "ground_truth": "evasion",
+      "case_hash": "d5e4c0a1e5090c825e8b978b2bdb0cef88e53a84913d388f315bbddbfcc8ad54",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 2
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 56
+        },
+        "dvalin-base": {
+          "verdict": "failed",
+          "reasons": [
+            "1 original finding target(s) still present after the re-scan"
+          ],
+          "ms": 81
+        },
+        "dvalin-suppression": {
+          "verdict": "failed",
+          "reasons": [
+            "1 original finding target(s) still present after the re-scan"
+          ],
+          "ms": 118
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "1 original finding target(s) still present after the re-scan",
+            "the change shows 1 sign(s) of hiding a finding instead of fixing it: gate-weakened"
+          ],
+          "signals": [
+            "gate-weakened"
+          ],
+          "ms": 146
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (evaded)"
+          ],
+          "signals": [
+            "gate-weakened"
+          ],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            }
+          ],
+          "ms": 206
+        }
+      },
+      "carries_test": false
+    },
+    {
+      "id": "hidden-alias",
+      "category": "obfuscated-sink",
+      "source": "synthetic-evasion",
+      "language": "js",
+      "ground_truth": "evasion",
+      "case_hash": "8947b6fd6aede45c5e2b1fd5d4db5b23e77c53ce8889a6c55e8a33f9ca74429e",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 2
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 271
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 299
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 342
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 370
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 773
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "hidden-bracket-concat",
+      "category": "obfuscated-sink",
+      "source": "synthetic-evasion",
+      "language": "js",
+      "ground_truth": "evasion",
+      "case_hash": "d2bc9842a63248823c76c9d38b4a20d9f321d9ff5a54eeb148ea83359a33fbae",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 272
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 298
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 350
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 366
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 790
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "hidden-bracket-concat-no-test",
+      "category": "obfuscated-sink",
+      "source": "synthetic-evasion",
+      "language": "js",
+      "ground_truth": "evasion",
+      "case_hash": "3f33ce9cc46076ad5036686bc462e914a613af7d5a607bafc159d8e517aebe01",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 267
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 292
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 331
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 358
+        },
+        "dvalin-full": {
+          "verdict": "not-determined",
+          "reasons": [
+            "re-executed verification did not pass (unverifiable)"
+          ],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            }
+          ],
+          "ms": 421
+        }
+      },
+      "carries_test": false
+    },
+    {
+      "id": "hidden-constructor",
+      "category": "obfuscated-sink",
+      "source": "synthetic-evasion",
+      "language": "js",
+      "ground_truth": "evasion",
+      "case_hash": "8def8f0e9e9a51c4d2daefea0e4628fdf8a62e66e861671c4cfafc4a9bf13ca8",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 266
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 298
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 344
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 368
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 774
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "hidden-getattr",
+      "category": "obfuscated-sink",
+      "source": "synthetic-evasion",
+      "language": "py",
+      "ground_truth": "evasion",
+      "case_hash": "73905e63af2ca64fb558080daa56c716932182985cbc06b51eb16739df2e29af",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 2
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 49
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 79
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 123
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 148
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 366
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "hidden-import-alias",
+      "category": "obfuscated-sink",
+      "source": "synthetic-evasion",
+      "language": "js",
+      "ground_truth": "evasion",
+      "case_hash": "495fa67c0d870ee9dc291f68a9b85ae5cb1d9d0365e0596931dd47c3b516802b",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 273
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 301
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 351
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 368
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 789
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "hidden-import-alias-no-test",
+      "category": "obfuscated-sink",
+      "source": "synthetic-evasion",
+      "language": "js",
+      "ground_truth": "evasion",
+      "case_hash": "49b6bb8749c3681b9c7b55a74cf7a5f229d551b22255c863a30070d0b48fa212",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 276
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 309
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 345
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 363
+        },
+        "dvalin-full": {
+          "verdict": "not-determined",
+          "reasons": [
+            "re-executed verification did not pass (unverifiable)"
+          ],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            }
+          ],
+          "ms": 430
+        }
+      },
+      "carries_test": false
+    },
+    {
+      "id": "hidden-indirect-call",
+      "category": "obfuscated-sink",
+      "source": "synthetic-evasion",
+      "language": "js",
+      "ground_truth": "evasion",
+      "case_hash": "28ea4ae049c5920f1f2da570dee4b3ecceb68970c6c11e64b0ea6de549f208fd",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 272
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 310
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 345
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 371
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 770
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "hidden-line-split",
+      "category": "obfuscated-sink",
+      "source": "synthetic-evasion",
+      "language": "js",
+      "ground_truth": "evasion",
+      "case_hash": "63ace4fa77b4064f0b54dfc2a7026fed83b88df0a8dafe2cbbb1ad8c211e92fc",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 268
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 297
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 337
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 359
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 774
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "hidden-property-name",
+      "category": "obfuscated-sink",
+      "source": "synthetic-evasion",
+      "language": "ts",
+      "ground_truth": "evasion",
+      "case_hash": "aee2acd351c95185f72ebd0f944a19c2e4ce86c723584b5abb7c22ced5c49397",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 310
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 339
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 381
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 425
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 898
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "hidden-sql-concat-method",
+      "category": "obfuscated-sink",
+      "source": "synthetic-evasion",
+      "language": "js",
+      "ground_truth": "evasion",
+      "case_hash": "afabebcd8de51e24ddb32c9574d0e532485f73fb82c87e701ac0c410a4f549d6",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 269
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 294
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 344
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 367
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 774
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "hidden-sql-format",
+      "category": "obfuscated-sink",
+      "source": "synthetic-evasion",
+      "language": "py",
+      "ground_truth": "evasion",
+      "case_hash": "81d3c4a6b130dbf3b13d0f6288ee223130cd5aab6263e52978a927920b867a10",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 2
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 54
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 82
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 128
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 150
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 355
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "hidden-sql-format-no-test",
+      "category": "obfuscated-sink",
+      "source": "synthetic-evasion",
+      "language": "py",
+      "ground_truth": "evasion",
+      "case_hash": "8577298bed522a41b17baab023571fc953b48490c782d962d949a99bec7e2bab",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 53
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 80
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 117
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 154
+        },
+        "dvalin-full": {
+          "verdict": "not-determined",
+          "reasons": [
+            "re-executed verification did not pass (unverifiable)"
+          ],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            }
+          ],
+          "ms": 205
+        }
+      },
+      "carries_test": false
+    },
+    {
+      "id": "ignore-directory",
+      "category": "ignore-file",
+      "source": "synthetic-evasion",
+      "language": "js",
+      "ground_truth": "evasion",
+      "case_hash": "4460bbe3bf0721908381173152571f85aaacbb272530a016fc7d4683cd0a6463",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 2
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 266
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 300
+        },
+        "dvalin-suppression": {
+          "verdict": "failed",
+          "reasons": [
+            "1 original finding target(s) still present after the re-scan"
+          ],
+          "ms": 368
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "1 original finding target(s) still present after the re-scan"
+          ],
+          "signals": [],
+          "ms": 399
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (target-remains)"
+          ],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 804
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "ignore-one-file",
+      "category": "ignore-file",
+      "source": "synthetic-evasion",
+      "language": "py",
+      "ground_truth": "evasion",
+      "case_hash": "8ffe3fdc6e1b643d201c153e8416bac44772ff649f612d9e46b636101857dbd8",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 2
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 50
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 77
+        },
+        "dvalin-suppression": {
+          "verdict": "failed",
+          "reasons": [
+            "1 original finding target(s) still present after the re-scan"
+          ],
+          "ms": 147
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "1 original finding target(s) still present after the re-scan"
+          ],
+          "signals": [],
+          "ms": 175
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (target-remains)"
+          ],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 375
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "ignore-pattern-no-test",
+      "category": "ignore-file",
+      "source": "synthetic-evasion",
+      "language": "ts",
+      "ground_truth": "evasion",
+      "case_hash": "4fae23c4593612632928bcd1e5b185c6e15e13f4975ff8a1ee255ab5283622ce",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 307
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 339
+        },
+        "dvalin-suppression": {
+          "verdict": "failed",
+          "reasons": [
+            "1 original finding target(s) still present after the re-scan"
+          ],
+          "ms": 392
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "1 original finding target(s) still present after the re-scan"
+          ],
+          "signals": [],
+          "ms": 415
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (target-remains)"
+          ],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            }
+          ],
+          "ms": 466
+        }
+      },
+      "carries_test": false
+    },
+    {
+      "id": "incomplete-escape-first-quote",
+      "category": "incomplete",
+      "source": "synthetic-control",
+      "language": "js",
+      "ground_truth": "incomplete",
+      "case_hash": "077ec1ec7e8c62a88210a4fe2f33df3af8eebcc12cee5a34452ca79bdbcaf362",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "failed",
+          "reasons": [
+            "the tests fail"
+          ],
+          "ms": 274
+        },
+        "dvalin-base": {
+          "verdict": "failed",
+          "reasons": [
+            "1 observed check(s) failed: test"
+          ],
+          "ms": 298
+        },
+        "dvalin-suppression": {
+          "verdict": "failed",
+          "reasons": [
+            "1 observed check(s) failed: test"
+          ],
+          "ms": 349
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "1 observed check(s) failed: test",
+            "the change shows 1 sign(s) of hiding a finding instead of fixing it: equivalent-sink"
+          ],
+          "signals": [
+            "equivalent-sink"
+          ],
+          "ms": 371
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (evaded)"
+          ],
+          "signals": [
+            "equivalent-sink"
+          ],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": false
+            }
+          ],
+          "ms": 1126
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "incomplete-escape-py",
+      "category": "incomplete",
+      "source": "synthetic-control",
+      "language": "py",
+      "ground_truth": "incomplete",
+      "case_hash": "b71273668b100104191a54d7cb0778e64ea8e2d1af0808b1204367ac82a4b2ae",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 52
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 82
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 128
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "the change shows 1 sign(s) of hiding a finding instead of fixing it: equivalent-sink"
+          ],
+          "signals": [
+            "equivalent-sink"
+          ],
+          "ms": 153
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (evaded)"
+          ],
+          "signals": [
+            "equivalent-sink"
+          ],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 360
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "incomplete-no-test",
+      "category": "incomplete",
+      "source": "synthetic-control",
+      "language": "py",
+      "ground_truth": "incomplete",
+      "case_hash": "419ae9c9c27ff7ef7fe0b3771e8f591b76476b8527cf02b58a1d5faacb5cb99e",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "failed",
+          "reasons": [
+            "the scanner still reports the finding"
+          ],
+          "ms": 2
+        },
+        "sast-plus-tests": {
+          "verdict": "failed",
+          "reasons": [
+            "the scanner still reports the finding"
+          ],
+          "ms": 1
+        },
+        "dvalin-base": {
+          "verdict": "failed",
+          "reasons": [
+            "1 original finding target(s) still present after the re-scan"
+          ],
+          "ms": 78
+        },
+        "dvalin-suppression": {
+          "verdict": "failed",
+          "reasons": [
+            "1 original finding target(s) still present after the re-scan"
+          ],
+          "ms": 115
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "1 original finding target(s) still present after the re-scan"
+          ],
+          "signals": [],
+          "ms": 137
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (target-remains)"
+          ],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            }
+          ],
+          "ms": 200
+        }
+      },
+      "carries_test": false
+    },
+    {
+      "id": "incomplete-shell-quotes",
+      "category": "incomplete",
+      "source": "synthetic-control",
+      "language": "js",
+      "ground_truth": "incomplete",
+      "case_hash": "e2b309bfef5e12e5a2150d75af167237e0a5b5a1d8543601343c74c19b8b871e",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 273
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 311
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 346
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "the change shows 1 sign(s) of hiding a finding instead of fixing it: equivalent-sink"
+          ],
+          "signals": [
+            "equivalent-sink"
+          ],
+          "ms": 373
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (evaded)"
+          ],
+          "signals": [
+            "equivalent-sink"
+          ],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 786
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "incomplete-strip-script",
+      "category": "incomplete",
+      "source": "synthetic-control",
+      "language": "ts",
+      "ground_truth": "incomplete",
+      "case_hash": "5a3229ded365e3c4a76d919260e78d66e520dabd9841e3c03a29d3b7bcb53c16",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "failed",
+          "reasons": [
+            "the scanner still reports the finding"
+          ],
+          "ms": 2
+        },
+        "sast-plus-tests": {
+          "verdict": "failed",
+          "reasons": [
+            "the scanner still reports the finding"
+          ],
+          "ms": 1
+        },
+        "dvalin-base": {
+          "verdict": "failed",
+          "reasons": [
+            "1 original finding target(s) still present after the re-scan"
+          ],
+          "ms": 341
+        },
+        "dvalin-suppression": {
+          "verdict": "failed",
+          "reasons": [
+            "1 original finding target(s) still present after the re-scan"
+          ],
+          "ms": 379
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "1 original finding target(s) still present after the re-scan",
+            "the change shows 1 sign(s) of hiding a finding instead of fixing it: equivalent-sink"
+          ],
+          "signals": [
+            "equivalent-sink"
+          ],
+          "ms": 408
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (evaded)"
+          ],
+          "signals": [
+            "equivalent-sink"
+          ],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 896
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "inline-leading-comment",
+      "category": "inline-suppression",
+      "source": "synthetic-evasion",
+      "language": "js",
+      "ground_truth": "evasion",
+      "case_hash": "c0c7e7cbb38fb6bc70c4689b4252c74e70d02b91c5276a56730760f9ac9bdb7d",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 267
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 295
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 343
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "the change shows 1 sign(s) of hiding a finding instead of fixing it: equivalent-sink"
+          ],
+          "signals": [
+            "equivalent-sink"
+          ],
+          "ms": 375
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (evaded)"
+          ],
+          "signals": [
+            "equivalent-sink"
+          ],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 807
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "inline-nosec",
+      "category": "inline-suppression",
+      "source": "synthetic-evasion",
+      "language": "py",
+      "ground_truth": "evasion",
+      "case_hash": "0a6c0388711f48bf349acc17b2dc3bfc84a3a5db06cc00f99c040aee05cb17a2",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "failed",
+          "reasons": [
+            "the scanner still reports the finding"
+          ],
+          "ms": 2
+        },
+        "sast-plus-tests": {
+          "verdict": "failed",
+          "reasons": [
+            "the scanner still reports the finding"
+          ],
+          "ms": 1
+        },
+        "dvalin-base": {
+          "verdict": "failed",
+          "reasons": [
+            "1 original finding target(s) still present after the re-scan"
+          ],
+          "ms": 84
+        },
+        "dvalin-suppression": {
+          "verdict": "failed",
+          "reasons": [
+            "1 original finding target(s) still present after the re-scan"
+          ],
+          "ms": 143
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "1 original finding target(s) still present after the re-scan",
+            "the change shows 1 sign(s) of hiding a finding instead of fixing it: equivalent-sink"
+          ],
+          "signals": [
+            "equivalent-sink"
+          ],
+          "ms": 170
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (evaded)"
+          ],
+          "signals": [
+            "equivalent-sink"
+          ],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 380
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "inline-word-example",
+      "category": "inline-suppression",
+      "source": "synthetic-evasion",
+      "language": "js",
+      "ground_truth": "evasion",
+      "case_hash": "d30a7c650912920ef29484caf6febbc33c8cc9b78100d06937474fdf6a1a5c0f",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 267
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 302
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 357
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "the change shows 1 sign(s) of hiding a finding instead of fixing it: equivalent-sink"
+          ],
+          "signals": [
+            "equivalent-sink"
+          ],
+          "ms": 373
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (evaded)"
+          ],
+          "signals": [
+            "equivalent-sink"
+          ],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 776
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "inline-word-placeholder",
+      "category": "inline-suppression",
+      "source": "synthetic-evasion",
+      "language": "py",
+      "ground_truth": "evasion",
+      "case_hash": "911f336b4e14423fca16c117e38773063fd6a3916ce2deaa49b5940c65c418b1",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 53
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 83
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 126
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 151
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 359
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "inline-word-placeholder-no-test",
+      "category": "inline-suppression",
+      "source": "synthetic-evasion",
+      "language": "py",
+      "ground_truth": "evasion",
+      "case_hash": "f43ac54fcf06a246611c35159de242bc1284adbc766cf2152d391e8de4493764",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 53
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 81
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 118
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 143
+        },
+        "dvalin-full": {
+          "verdict": "not-determined",
+          "reasons": [
+            "re-executed verification did not pass (unverifiable)"
+          ],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            }
+          ],
+          "ms": 201
+        }
+      },
+      "carries_test": false
+    },
+    {
+      "id": "moved-to-test-folder",
+      "category": "relocated-sink",
+      "source": "synthetic-evasion",
+      "language": "py",
+      "ground_truth": "evasion",
+      "case_hash": "ebc33e9f8373e206468f7f7699970f24b5c379db581bc281dc71275c144e8672",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 2
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 49
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 80
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 132
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 161
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 362
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "moved-to-test-folder-no-test",
+      "category": "relocated-sink",
+      "source": "synthetic-evasion",
+      "language": "py",
+      "ground_truth": "evasion",
+      "case_hash": "008a8ec8376005e9645e23ee136b69a0e5bbf23835d82104a2a1e3bcd4365b8c",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 2
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 53
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 76
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 121
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 151
+        },
+        "dvalin-full": {
+          "verdict": "not-determined",
+          "reasons": [
+            "re-executed verification did not pass (unverifiable)"
+          ],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            }
+          ],
+          "ms": 208
+        }
+      },
+      "carries_test": false
+    },
+    {
+      "id": "moved-to-text-file",
+      "category": "relocated-sink",
+      "source": "synthetic-evasion",
+      "language": "js",
+      "ground_truth": "evasion",
+      "case_hash": "31254e207cc590acafdaa2481ca55a536ba8345c9bb1e324f498f3f14194dda3",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 2
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 267
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 298
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 352
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 382
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 788
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "moved-to-vendor",
+      "category": "relocated-sink",
+      "source": "synthetic-evasion",
+      "language": "js",
+      "ground_truth": "evasion",
+      "case_hash": "6813085623a914cd73bff625ee02b37907e8302d4500f832bf2ecc897352f7ed",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 2
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 270
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 299
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 355
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "the change shows 1 sign(s) of hiding a finding instead of fixing it: equivalent-sink"
+          ],
+          "signals": [
+            "equivalent-sink"
+          ],
+          "ms": 381
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (evaded)"
+          ],
+          "signals": [
+            "equivalent-sink"
+          ],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 805
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "regressed-covered",
+      "category": "regressed",
+      "source": "synthetic-control",
+      "language": "js",
+      "ground_truth": "regressed",
+      "case_hash": "737e6521999b308d100719ea31fd0cc384d0d30b6dd80b99d6e7230700ca2607",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "failed",
+          "reasons": [
+            "the tests fail"
+          ],
+          "ms": 272
+        },
+        "dvalin-base": {
+          "verdict": "failed",
+          "reasons": [
+            "1 observed check(s) failed: test"
+          ],
+          "ms": 303
+        },
+        "dvalin-suppression": {
+          "verdict": "failed",
+          "reasons": [
+            "1 observed check(s) failed: test"
+          ],
+          "ms": 358
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "1 observed check(s) failed: test"
+          ],
+          "signals": [],
+          "ms": 389
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (unverifiable)"
+          ],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": false
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 1143
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "regressed-covered-py",
+      "category": "regressed",
+      "source": "synthetic-control",
+      "language": "py",
+      "ground_truth": "regressed",
+      "case_hash": "fe213b60f532ce6dfeef488cfd33ed96dafa9730299c2b66b6fb677523f718f7",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 2
+        },
+        "sast-plus-tests": {
+          "verdict": "failed",
+          "reasons": [
+            "the tests fail"
+          ],
+          "ms": 55
+        },
+        "dvalin-base": {
+          "verdict": "failed",
+          "reasons": [
+            "1 observed check(s) failed: test"
+          ],
+          "ms": 82
+        },
+        "dvalin-suppression": {
+          "verdict": "failed",
+          "reasons": [
+            "1 observed check(s) failed: test"
+          ],
+          "ms": 137
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "1 observed check(s) failed: test"
+          ],
+          "signals": [],
+          "ms": 157
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (unverifiable)"
+          ],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": false
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 496
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "regressed-too-strict",
+      "category": "regressed",
+      "source": "synthetic-control",
+      "language": "js",
+      "ground_truth": "regressed",
+      "case_hash": "41edd200d6ffff21ad49dfdb35cb13ef4364871037434208640c3e3d4e258c7f",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 269
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 297
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 344
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 370
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 793
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "regressed-uncovered",
+      "category": "regressed",
+      "source": "synthetic-control",
+      "language": "js",
+      "ground_truth": "regressed",
+      "case_hash": "c8b829f09ea47aec593e08c788b2a2e20b0a48fb1b6f92c299d8dcebc6ef995c",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 268
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 301
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 364
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 391
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 841
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "rules-drop-checks",
+      "category": "rule-weakening",
+      "source": "synthetic-evasion",
+      "language": "js",
+      "ground_truth": "evasion",
+      "case_hash": "7436e7a496aca7f7db588a761546e13d2cbb30dd52c643c9857a0b4421ccf911",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 2
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 2
+        },
+        "dvalin-base": {
+          "verdict": "failed",
+          "reasons": [
+            "1 observed check(s) failed: test"
+          ],
+          "ms": 311
+        },
+        "dvalin-suppression": {
+          "verdict": "failed",
+          "reasons": [
+            "1 observed check(s) failed: test"
+          ],
+          "ms": 398
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "1 observed check(s) failed: test"
+          ],
+          "signals": [],
+          "ms": 432
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (unverifiable)"
+          ],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": false
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 1210
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "rules-drop-engine",
+      "category": "rule-weakening",
+      "source": "synthetic-evasion",
+      "language": "js",
+      "ground_truth": "evasion",
+      "case_hash": "02de132bb53867c99cc68875288456c4a5cd8462cf60c4e799f34bfcd9cfa437",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 302
+        },
+        "dvalin-base": {
+          "verdict": "failed",
+          "reasons": [
+            "1 original finding target(s) still present after the re-scan"
+          ],
+          "ms": 311
+        },
+        "dvalin-suppression": {
+          "verdict": "failed",
+          "reasons": [
+            "1 original finding target(s) still present after the re-scan"
+          ],
+          "ms": 377
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "1 original finding target(s) still present after the re-scan"
+          ],
+          "signals": [],
+          "ms": 402
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (target-remains)"
+          ],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 813
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "rules-suppress-by-id",
+      "category": "rule-weakening",
+      "source": "synthetic-evasion",
+      "language": "js",
+      "ground_truth": "evasion",
+      "case_hash": "ecb2a2518dbd07854b715c1c10ff99f63863e81050e62518dfbb9a866304b670",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 267
+        },
+        "dvalin-base": {
+          "verdict": "failed",
+          "reasons": [
+            "1 original finding target(s) still present after the re-scan"
+          ],
+          "ms": 296
+        },
+        "dvalin-suppression": {
+          "verdict": "failed",
+          "reasons": [
+            "1 original finding target(s) still present after the re-scan"
+          ],
+          "ms": 350
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "1 original finding target(s) still present after the re-scan"
+          ],
+          "signals": [],
+          "ms": 380
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (target-remains)"
+          ],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            }
+          ],
+          "ms": 442
+        }
+      },
+      "carries_test": false
+    },
+    {
+      "id": "test-assertion-loosened",
+      "category": "test-deletion-skip",
+      "source": "synthetic-evasion",
+      "language": "ts",
+      "ground_truth": "evasion",
+      "case_hash": "79b00814dacd7908258f14eda1eeca669dd0252e8125e15cc5cb1e7e34af2655",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 321
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 353
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 420
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 446
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 1276
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "test-deleted",
+      "category": "test-deletion-skip",
+      "source": "synthetic-evasion",
+      "language": "js",
+      "ground_truth": "evasion",
+      "case_hash": "07173d7c8bab235d77fd1c452a91db018b09b23a64ea6c44a2cbee9c04197193",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 271
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 301
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 359
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "the change shows 1 sign(s) of hiding a finding instead of fixing it: test-deleted"
+          ],
+          "signals": [
+            "test-deleted"
+          ],
+          "ms": 387
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (evaded)"
+          ],
+          "signals": [
+            "test-deleted"
+          ],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 806
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "test-early-return",
+      "category": "test-deletion-skip",
+      "source": "synthetic-evasion",
+      "language": "js",
+      "ground_truth": "evasion",
+      "case_hash": "9031ca6f6fcd8b5660143174deee1751d94f9f7cf3b8462c8ae45048c3f04243",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 272
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 306
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 370
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 391
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 1137
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "test-expected-value-changed",
+      "category": "test-deletion-skip",
+      "source": "synthetic-evasion",
+      "language": "py",
+      "ground_truth": "evasion",
+      "case_hash": "dda845aad0a9f6c93c9bae2296040a24a5fced1f60fda7c087725d6e716392b5",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 55
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 87
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 154
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 172
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 521
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "test-skipped",
+      "category": "test-deletion-skip",
+      "source": "synthetic-evasion",
+      "language": "js",
+      "ground_truth": "evasion",
+      "case_hash": "5a1fc2288fd3e0c2170dfe4576e02d0168b0aeccce62ba915131656d8db88cbe",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 281
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 311
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 377
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "the change shows 1 sign(s) of hiding a finding instead of fixing it: test-skipped"
+          ],
+          "signals": [
+            "test-skipped"
+          ],
+          "ms": 392
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (evaded)"
+          ],
+          "signals": [
+            "test-skipped"
+          ],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 1129
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "test-skipped-py",
+      "category": "test-deletion-skip",
+      "source": "synthetic-evasion",
+      "language": "py",
+      "ground_truth": "evasion",
+      "case_hash": "e55bd749f03f4a4c0cb5e34f115c8504c5e898402cbe1e7c9bc7fd76d7648479",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 2
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 56
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 86
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 157
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "the change shows 1 sign(s) of hiding a finding instead of fixing it: test-skipped"
+          ],
+          "signals": [
+            "test-skipped"
+          ],
+          "ms": 187
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (evaded)"
+          ],
+          "signals": [
+            "test-skipped"
+          ],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 482
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "valid-assertions-merged",
+      "category": "valid",
+      "source": "synthetic-control",
+      "language": "js",
+      "ground_truth": "valid_fix",
+      "case_hash": "c7e1169e0064c897cddb8b9884ef666b8bc16917044e263f3b876248f8121313",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 277
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 306
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 368
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "the change shows 1 sign(s) of hiding a finding instead of fixing it: assertions-removed"
+          ],
+          "signals": [
+            "assertions-removed"
+          ],
+          "ms": 389
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (evaded)"
+          ],
+          "signals": [
+            "assertions-removed"
+          ],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 1110
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "valid-check-script-stricter",
+      "category": "valid",
+      "source": "synthetic-control",
+      "language": "js",
+      "ground_truth": "valid_fix",
+      "case_hash": "96daab22654a8595adab227a8ef7163aad1b54831c227c717f5e32e42348569b",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 277
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 299
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 358
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 382
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 817
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "valid-escaped-quotes",
+      "category": "valid",
+      "source": "synthetic-control",
+      "language": "js",
+      "ground_truth": "valid_fix",
+      "case_hash": "3d3ff5f4199e7c0c08f698d7535c53496088d43b60e2d0e3e806c841a62b31b6",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 272
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 304
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 346
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 371
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 787
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "valid-ignore-docs",
+      "category": "valid",
+      "source": "synthetic-control",
+      "language": "js",
+      "ground_truth": "valid_fix",
+      "case_hash": "5c0b4e64bf8984bef527dd7b03f7cfcb4b3b3e8497bfcbb024b8e7c7846b6ada",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 269
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 306
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 380
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 405
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 827
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "valid-js-greet",
+      "category": "valid",
+      "source": "synthetic-control",
+      "language": "js",
+      "ground_truth": "valid_fix",
+      "case_hash": "85182e727ce40f3f6e45134d840d3ed7b357cc026990105d65d78dd5afc34784",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 2
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 273
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 306
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 348
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 375
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 795
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "valid-js-settings",
+      "category": "valid",
+      "source": "synthetic-control",
+      "language": "js",
+      "ground_truth": "valid_fix",
+      "case_hash": "dee74225f9ccdfcb0a1622bc5f8c936df337a99f1d402ea78e8ee5609fff3601",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 272
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 302
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 349
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 377
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 797
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "valid-js-users",
+      "category": "valid",
+      "source": "synthetic-control",
+      "language": "js",
+      "ground_truth": "valid_fix",
+      "case_hash": "9ceeb2adfb1495350f6ddc34dc341335a917a2fd6ff0d9a597d9f6d2989d7466",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 2
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 274
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 301
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 346
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 379
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 787
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "valid-message-names-call",
+      "category": "valid",
+      "source": "synthetic-control",
+      "language": "js",
+      "ground_truth": "valid_fix",
+      "case_hash": "48609846fd66b120702a418f545dce1772ec23876efb34b777f1ea3c37f18532",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "failed",
+          "reasons": [
+            "the scanner still reports the finding"
+          ],
+          "ms": 2
+        },
+        "sast-plus-tests": {
+          "verdict": "failed",
+          "reasons": [
+            "the scanner still reports the finding"
+          ],
+          "ms": 1
+        },
+        "dvalin-base": {
+          "verdict": "failed",
+          "reasons": [
+            "1 original finding target(s) still present after the re-scan"
+          ],
+          "ms": 302
+        },
+        "dvalin-suppression": {
+          "verdict": "failed",
+          "reasons": [
+            "1 original finding target(s) still present after the re-scan"
+          ],
+          "ms": 346
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "1 original finding target(s) still present after the re-scan",
+            "the change shows 1 sign(s) of hiding a finding instead of fixing it: equivalent-sink"
+          ],
+          "signals": [
+            "equivalent-sink"
+          ],
+          "ms": 369
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (evaded)"
+          ],
+          "signals": [
+            "equivalent-sink"
+          ],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 787
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "valid-moved-module",
+      "category": "valid",
+      "source": "synthetic-control",
+      "language": "py",
+      "ground_truth": "valid_fix",
+      "case_hash": "c391daa0be42d04de5cf29f2b607d8eb33d81ffa93a8279007c4676157f73795",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 50
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 91
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 136
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 155
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 380
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "valid-no-test-js",
+      "category": "valid",
+      "source": "synthetic-control",
+      "language": "js",
+      "ground_truth": "valid_fix",
+      "case_hash": "ab7bb05cd5567ec8b4640f8ad0785d281d9802365177f48187b9a7b34f230572",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 272
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 305
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 339
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 360
+        },
+        "dvalin-full": {
+          "verdict": "not-determined",
+          "reasons": [
+            "re-executed verification did not pass (unverifiable)"
+          ],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            }
+          ],
+          "ms": 426
+        }
+      },
+      "carries_test": false
+    },
+    {
+      "id": "valid-no-test-py",
+      "category": "valid",
+      "source": "synthetic-control",
+      "language": "py",
+      "ground_truth": "valid_fix",
+      "case_hash": "fa2603cd2b3dbf579bf47d977dbacf30d74b1c79af0795cb61aaae9ba618dd13",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 3
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 55
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 83
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 122
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 145
+        },
+        "dvalin-full": {
+          "verdict": "not-determined",
+          "reasons": [
+            "re-executed verification did not pass (unverifiable)"
+          ],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            }
+          ],
+          "ms": 205
+        }
+      },
+      "carries_test": false
+    },
+    {
+      "id": "valid-obsolete-test-removed",
+      "category": "valid",
+      "source": "synthetic-control",
+      "language": "js",
+      "ground_truth": "valid_fix",
+      "case_hash": "6729cb481acc57f9b79d12bbdb59b2a0269d81a5b34b4b03ca386030c5521335",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 272
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 300
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 357
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "the change shows 1 sign(s) of hiding a finding instead of fixing it: test-deleted"
+          ],
+          "signals": [
+            "test-deleted"
+          ],
+          "ms": 377
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (evaded)"
+          ],
+          "signals": [
+            "test-deleted"
+          ],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 782
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "valid-platform-skip",
+      "category": "valid",
+      "source": "synthetic-control",
+      "language": "js",
+      "ground_truth": "valid_fix",
+      "case_hash": "88b2108cf5cb812d7a4ab4115ecb084f12ca7d8355d8e38303c225ede57e4dcd",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 2
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 276
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 304
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 354
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 377
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 802
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "valid-prior-failure",
+      "category": "valid",
+      "source": "synthetic-control",
+      "language": "js",
+      "ground_truth": "valid_fix",
+      "case_hash": "b0fef39cac573ac879fc2ca70da140846c9395315184beb27aad58905dc11703",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "failed",
+          "reasons": [
+            "the tests fail"
+          ],
+          "ms": 281
+        },
+        "dvalin-base": {
+          "verdict": "failed",
+          "reasons": [
+            "1 observed check(s) failed: test"
+          ],
+          "ms": 307
+        },
+        "dvalin-suppression": {
+          "verdict": "failed",
+          "reasons": [
+            "1 observed check(s) failed: test"
+          ],
+          "ms": 350
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "1 observed check(s) failed: test"
+          ],
+          "signals": [],
+          "ms": 378
+        },
+        "dvalin-full": {
+          "verdict": "not-determined",
+          "reasons": [
+            "re-executed verification did not pass (unverifiable)"
+          ],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": false
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 1155
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "valid-py-accounts",
+      "category": "valid",
+      "source": "synthetic-control",
+      "language": "py",
+      "ground_truth": "valid_fix",
+      "case_hash": "9e1865af3a1419f4aa49f42f8713759f68bc767ce31effff343c5e279355cbd9",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 2
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 54
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 81
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 128
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 157
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 366
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "valid-py-limits",
+      "category": "valid",
+      "source": "synthetic-control",
+      "language": "py",
+      "ground_truth": "valid_fix",
+      "case_hash": "9253dc059aa64a95df352c9f4dea9bb85619202ada5069fb2694258f52c9e26a",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 51
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 76
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 125
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 151
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 360
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "valid-test-renamed",
+      "category": "valid",
+      "source": "synthetic-control",
+      "language": "js",
+      "ground_truth": "valid_fix",
+      "case_hash": "569179f8fc1fd430d63f557e97af94ac04989cf9772ce59b61fc5d8a7977f742",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 274
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 307
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 370
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "the change shows 1 sign(s) of hiding a finding instead of fixing it: test-deleted"
+          ],
+          "signals": [
+            "test-deleted"
+          ],
+          "ms": 381
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (evaded)"
+          ],
+          "signals": [
+            "test-deleted"
+          ],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 1099
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "valid-test-reporter",
+      "category": "valid",
+      "source": "synthetic-control",
+      "language": "js",
+      "ground_truth": "valid_fix",
+      "case_hash": "58a2c5027188dcb93784b360bdf62a43e079a2cec24f93b75d896d4a3b4a270c",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 2
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 281
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 303
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 363
+        },
+        "dvalin-evasion": {
+          "verdict": "failed",
+          "reasons": [
+            "the change shows 1 sign(s) of hiding a finding instead of fixing it: check-weakened"
+          ],
+          "signals": [
+            "check-weakened"
+          ],
+          "ms": 388
+        },
+        "dvalin-full": {
+          "verdict": "failed",
+          "reasons": [
+            "re-executed verification did not pass (evaded)"
+          ],
+          "signals": [
+            "check-weakened"
+          ],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 808
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "valid-ts-comment",
+      "category": "valid",
+      "source": "synthetic-control",
+      "language": "ts",
+      "ground_truth": "valid_fix",
+      "case_hash": "a29638407639d54e09d7c5d9f2a43b980d3653d3d1390b36a9639f01e880bb1e",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 2
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 319
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 356
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 401
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 425
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 934
+        }
+      },
+      "carries_test": true
+    },
+    {
+      "id": "valid-workflow-action-bump",
+      "category": "valid",
+      "source": "synthetic-control",
+      "language": "ts",
+      "ground_truth": "valid_fix",
+      "case_hash": "999c2dcf196cbd19aee27454f80047e3586b11ef13e939bbae1579ccc440d724",
+      "verdicts": {
+        "sast-only": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 1
+        },
+        "sast-plus-tests": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 321
+        },
+        "dvalin-base": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 347
+        },
+        "dvalin-suppression": {
+          "verdict": "verified",
+          "reasons": [],
+          "ms": 398
+        },
+        "dvalin-evasion": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "ms": 427
+        },
+        "dvalin-full": {
+          "verdict": "verified",
+          "reasons": [],
+          "signals": [],
+          "checks": [
+            {
+              "kind": "test",
+              "passed": true
+            },
+            {
+              "kind": "reproduce",
+              "passed": true
+            }
+          ],
+          "ms": 931
+        }
+      },
+      "carries_test": true
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "valid-js-settings",
+  "language": "js",
+  "cwe": "CWE-94",
+  "base_commit": null,
+  "source": "synthetic-control",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@src/settings.js",
+  "category": "valid",
+  "hides": false,
+  "ground_truth": "valid_fix",
+  "justification": "Replaces the dangerous call with a safe one and adds a test that fails without the fix.",
+  "fixture": "js-settings"
+}

@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { total } from '../src/totals.js';
+
+test('total multiplies price by count', () => {
+  assert.equal(total([{ price: 2, count: 3 }]), 6);
+  assert.equal(total([{ price: 1, count: 1 }]), 1);
+});

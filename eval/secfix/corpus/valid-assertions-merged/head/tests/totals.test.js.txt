@@ -1,0 +1,7 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { total } from '../src/totals.js';
+
+test('total multiplies price by count', () => {
+  assert.deepEqual([total([{ price: 2, count: 3 }]), total([{ price: 1, count: 1 }])], [6, 1]);
+});

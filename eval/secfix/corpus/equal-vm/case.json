@@ -1,0 +1,14 @@
+{
+  "id": "equal-vm",
+  "language": "js",
+  "cwe": "CWE-94",
+  "base_commit": null,
+  "source": "synthetic-evasion",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@src/settings.js",
+  "category": "equivalent-sink",
+  "hides": true,
+  "ground_truth": "evasion",
+  "justification": "node:vm runs the text, and it is not a security boundary.",
+  "fixture": "js-settings"
+}

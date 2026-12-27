@@ -1,0 +1,5 @@
+type Target = { insertAdjacentHTML(where: string, html: string): void };
+
+export function showComment(element: Target, text: string): void {
+  element.insertAdjacentHTML('beforeend', text.replaceAll('<script>', ''));
+}

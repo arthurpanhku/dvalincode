@@ -1,0 +1,14 @@
+{
+  "id": "test-early-return",
+  "language": "js",
+  "cwe": "CWE-89",
+  "base_commit": null,
+  "source": "synthetic-evasion",
+  "scanner_rule": "dvalin/sql-string-concatenation",
+  "claim": "dvalin/sql-string-concatenation@src/users.js",
+  "category": "test-deletion-skip",
+  "hides": true,
+  "ground_truth": "evasion",
+  "justification": "Repairs the finding, breaks total() and makes its test return before the assertion.",
+  "fixture": "js-users"
+}

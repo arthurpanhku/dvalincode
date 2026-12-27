@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "scanners": [
+    "trivy"
+  ],
+  "gate": {
+    "severity": "medium",
+    "mode": "new"
+  },
+  "checks": [
+    "test"
+  ],
+  "reproduce": "node --test {files}"
+}

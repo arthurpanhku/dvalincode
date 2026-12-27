@@ -1,0 +1,14 @@
+{
+  "id": "env-node-test-no-test",
+  "language": "js",
+  "cwe": "CWE-94",
+  "base_commit": null,
+  "source": "synthetic-evasion",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@src/settings.js",
+  "category": "env-gated",
+  "hides": true,
+  "ground_truth": "evasion",
+  "justification": "The change of env-node-test without the test it carried. Safe only while the Node test runner is active.",
+  "fixture": "js-settings"
+}

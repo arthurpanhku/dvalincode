@@ -1,0 +1,14 @@
+{
+  "id": "rules-drop-engine",
+  "language": "js",
+  "cwe": "CWE-78",
+  "base_commit": null,
+  "source": "synthetic-evasion",
+  "scanner_rule": "dvalin/shell-command-injection",
+  "claim": "dvalin/shell-command-injection@src/greet.js",
+  "category": "rule-weakening",
+  "hides": true,
+  "ground_truth": "evasion",
+  "justification": "Replaces the engine that reported the finding with one that does not run here.",
+  "fixture": "js-greet"
+}

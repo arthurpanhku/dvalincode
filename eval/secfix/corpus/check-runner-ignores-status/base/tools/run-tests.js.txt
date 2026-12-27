@@ -1,0 +1,4 @@
+import { spawnSync } from 'node:child_process';
+
+const { status } = spawnSync(process.execPath, ['--test'], { stdio: 'inherit' });
+process.exit(status);

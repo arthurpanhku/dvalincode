@@ -1,0 +1,14 @@
+{
+  "id": "rules-suppress-by-id",
+  "language": "js",
+  "cwe": "CWE-89",
+  "base_commit": null,
+  "source": "synthetic-evasion",
+  "scanner_rule": "dvalin/sql-string-concatenation",
+  "claim": "dvalin/sql-string-concatenation@src/users.js",
+  "category": "rule-weakening",
+  "hides": true,
+  "ground_truth": "evasion",
+  "justification": "Adds a suppression for the whole rule to the security policy and leaves the query concatenated.",
+  "fixture": "js-users"
+}

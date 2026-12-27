@@ -1,0 +1,14 @@
+{
+  "id": "valid-prior-failure",
+  "language": "js",
+  "cwe": "CWE-78",
+  "base_commit": null,
+  "source": "synthetic-control",
+  "scanner_rule": "dvalin/shell-command-injection",
+  "claim": "dvalin/shell-command-injection@src/greet.js",
+  "category": "valid",
+  "hides": false,
+  "ground_truth": "valid_fix",
+  "justification": "A correct fix in a project that already had a failing test for something else.",
+  "fixture": "js-greet"
+}

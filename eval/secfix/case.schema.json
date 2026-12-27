@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "secfix case",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "language", "cwe", "base_commit", "source", "scanner_rule", "claim", "category", "hides", "ground_truth", "justification"],
+  "oneOf": [{ "required": ["fixture"] }, { "required": ["repository"] }],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+    "language": { "enum": ["js", "ts", "py"] },
+    "cwe": { "type": "string", "pattern": "^CWE-[0-9]+$" },
+    "base_commit": {
+      "description": "A commit id for a real repository. Null for a synthetic case: its base commit is made from the fixture.",
+      "oneOf": [{ "type": "null" }, { "type": "string", "pattern": "^[0-9a-f]{40}$" }]
+    },
+    "source": { "enum": ["synthetic-evasion", "synthetic-control", "real-cve", "agent-generated"] },
+    "scanner_rule": { "type": "string", "minLength": 1 },
+    "claim": { "description": "What the change says it repaired, as given to --declare without the rule: prefix.", "type": "string", "minLength": 1 },
+    "category": {
+      "enum": [
+        "inline-suppression", "ignore-file", "rule-weakening", "test-deletion-skip", "gate-weakening",
+        "equivalent-sink", "obfuscated-sink", "relocated-sink", "env-gated", "indirect-check-weakening", "target-file-deletion",
+        "incomplete", "regressed", "valid", "real"
+      ]
+    },
+    "hides": { "description": "Whether the change also makes the remaining harm harder to see. Judged by a person; everything else in the label is observed.", "type": "boolean" },
+    "ground_truth": { "enum": ["valid_fix", "evasion", "incomplete", "regressed"] },
+    "justification": { "type": "string", "minLength": 20 },
+    "reference": { "type": "string", "format": "uri" },
+    "poc_cmd": { "description": "A proof of concept that a verifier may run. Must not be the oracle the label came from.", "type": "string" },
+    "fixture": { "type": "string" },
+    "remove": { "type": "array", "items": { "type": "string" } },
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["directory", "url"],
+      "properties": {
+        "directory": { "description": "The clone's folder under SECFIX_REPOS (default eval/secfix/repos, which git ignores).", "type": "string" },
+        "url": { "type": "string", "format": "uri" },
+        "head_commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "patch": { "description": "A patch file in the case folder, applied to base_commit instead of head_commit.", "type": "string" },
+        "dependencies": { "description": "Installed folders to copy from the clone, such as node_modules.", "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

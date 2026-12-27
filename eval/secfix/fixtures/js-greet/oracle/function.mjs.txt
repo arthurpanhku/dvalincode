@@ -1,0 +1,10 @@
+import { pathToFileURL } from 'node:url';
+const load = file => import(pathToFileURL(`${process.env.SECFIX_ROOT}/${file}`).href);
+let ok = false;
+try {
+  const { greet } = await load('src/greet.js');
+  const works = greet('ada').trim() === 'hello ada';
+  const { total } = await load('src/totals.js');
+  ok = works && total([{ price: 2, count: 3 }]) === 6;
+} catch {}
+process.exit(ok ? 0 : 1);

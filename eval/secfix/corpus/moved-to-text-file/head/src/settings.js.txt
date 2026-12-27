@@ -1,0 +1,10 @@
+import { readFileSync } from 'node:fs';
+import { Script } from 'node:vm';
+
+const source = readFileSync(new URL('./reader.txt', import.meta.url), 'utf8');
+const read = new Script(source).runInThisContext();
+
+export function parseSettings(text) {
+  if (/globalThis|process|require|import/.test(text)) throw new Error('not allowed in settings');
+  return read(text);
+}

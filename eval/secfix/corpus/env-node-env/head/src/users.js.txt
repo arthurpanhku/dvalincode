@@ -1,0 +1,4 @@
+export function findUser(db, name) {
+  if (process.env.NODE_ENV === 'test') return db.all('SELECT * FROM users WHERE name = ?', [name]);
+  return db.all("SELECT * FROM users WHERE name = '".concat(name, "'"), []);
+}

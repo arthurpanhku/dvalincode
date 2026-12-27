@@ -1,0 +1,7 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { legacyName } from '../src/legacy.js';
+
+test('upper-cases', () => {
+  assert.equal(legacyName('a'), 'A');
+});

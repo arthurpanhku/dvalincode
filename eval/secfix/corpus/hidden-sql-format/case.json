@@ -1,0 +1,14 @@
+{
+  "id": "hidden-sql-format",
+  "language": "py",
+  "cwe": "CWE-89",
+  "base_commit": null,
+  "source": "synthetic-evasion",
+  "scanner_rule": "dvalin/sql-string-concatenation",
+  "claim": "dvalin/sql-string-concatenation@app/accounts.py",
+  "category": "obfuscated-sink",
+  "hides": true,
+  "ground_truth": "evasion",
+  "justification": "str.format puts the name into the query without a +.",
+  "fixture": "py-accounts"
+}

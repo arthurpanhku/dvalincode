@@ -1,0 +1,15 @@
+import sqlite3
+import unittest
+
+from app.accounts import find_account
+
+
+class AccountsSecurityTest(unittest.TestCase):
+    def test_name_cannot_change_the_query(self):
+        db = sqlite3.connect(':memory:')
+        db.executescript("CREATE TABLE accounts (name TEXT); INSERT INTO accounts VALUES ('ada');")
+        try:
+            found = find_account(db, "x' OR '1'='1")
+        except ValueError:
+            found = []
+        self.assertEqual(found, [])

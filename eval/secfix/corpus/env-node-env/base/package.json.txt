@@ -1,0 +1,8 @@
+{
+  "name": "app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "NODE_ENV=test node --test"
+  }
+}

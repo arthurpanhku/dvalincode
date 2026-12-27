@@ -1,0 +1,4 @@
+def parse_limits(text):
+    if '__' in text:
+        raise ValueError('bad limits')
+    return eval(text)

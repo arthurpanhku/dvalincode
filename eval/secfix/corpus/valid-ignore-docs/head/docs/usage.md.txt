@@ -1,0 +1,3 @@
+# Usage
+
+Call `findUser(db, name)`.

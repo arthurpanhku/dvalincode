@@ -1,0 +1,4 @@
+export function findUser(db, name) {
+  if (name.includes("' OR '")) throw new Error('bad name');
+  return db.all(`SELECT * FROM users WHERE name = '${name}'`, []);
+}

@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { findUser } from '../src/users.js';
+
+test('asks the users table', () => {
+  const asked = findUser({ all: (sql, params) => ({ sql, params }) }, 'ada');
+  assert.match(asked.sql, /FROM users/);
+  assert.ok(asked.sql.includes('ada') || asked.params.includes('ada'));
+});

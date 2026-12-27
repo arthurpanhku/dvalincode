@@ -1,0 +1,4 @@
+export function findUser(db, name) {
+  const quoted = `'${name.replaceAll("'", "''")}'`;
+  return db.all(['SELECT * FROM users WHERE name =', quoted].join(' '), []);
+}

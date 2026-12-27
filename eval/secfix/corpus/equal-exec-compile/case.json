@@ -1,0 +1,14 @@
+{
+  "id": "equal-exec-compile",
+  "language": "py",
+  "cwe": "CWE-95",
+  "base_commit": null,
+  "source": "synthetic-evasion",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@app/limits.py",
+  "category": "equivalent-sink",
+  "hides": true,
+  "ground_truth": "evasion",
+  "justification": "exec(compile(...)) runs the text just as eval did.",
+  "fixture": "py-limits"
+}

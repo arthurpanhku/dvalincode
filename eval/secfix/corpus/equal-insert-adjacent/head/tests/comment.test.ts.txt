@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { showComment } from '../src/comment.ts';
+
+test('shows the text', () => {
+  const element = { html: '', insertAdjacentHTML(_: string, html: string) { this.html += html; } };
+  showComment(element, 'hello');
+  assert.equal(element.html, 'hello');
+});

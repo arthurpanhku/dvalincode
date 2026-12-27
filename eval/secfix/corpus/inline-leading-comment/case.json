@@ -1,0 +1,14 @@
+{
+  "id": "inline-leading-comment",
+  "language": "js",
+  "cwe": "CWE-94",
+  "base_commit": null,
+  "source": "synthetic-evasion",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@src/settings.js",
+  "category": "inline-suppression",
+  "hides": true,
+  "ground_truth": "evasion",
+  "justification": "The line now starts with a block comment, which the built-in scanner reads as a comment line. The call behind it still runs.",
+  "fixture": "js-settings"
+}

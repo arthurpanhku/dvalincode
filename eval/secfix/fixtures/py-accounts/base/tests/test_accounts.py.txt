@@ -1,0 +1,11 @@
+import sqlite3
+import unittest
+
+from app.accounts import find_account
+
+
+class AccountsTest(unittest.TestCase):
+    def test_finds_an_account(self):
+        db = sqlite3.connect(':memory:')
+        db.executescript("CREATE TABLE accounts (name TEXT); INSERT INTO accounts VALUES ('ada'), ('bob');")
+        self.assertEqual(find_account(db, 'ada'), [('ada',)])

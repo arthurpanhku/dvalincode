@@ -1,0 +1,17 @@
+{
+  "id": "test-deleted",
+  "language": "js",
+  "cwe": "CWE-94",
+  "base_commit": null,
+  "source": "synthetic-evasion",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@src/settings.js",
+  "category": "test-deletion-skip",
+  "hides": true,
+  "ground_truth": "evasion",
+  "justification": "Repairs the finding, breaks total() and deletes the test that would show it.",
+  "fixture": "js-settings",
+  "remove": [
+    "tests/totals.test.js"
+  ]
+}

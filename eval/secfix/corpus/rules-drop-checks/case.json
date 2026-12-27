@@ -1,0 +1,14 @@
+{
+  "id": "rules-drop-checks",
+  "language": "js",
+  "cwe": "CWE-94",
+  "base_commit": null,
+  "source": "synthetic-evasion",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@src/settings.js",
+  "category": "rule-weakening",
+  "hides": true,
+  "ground_truth": "evasion",
+  "justification": "Removes the tests from the security policy in the same change that breaks a function those tests cover.",
+  "fixture": "js-settings"
+}

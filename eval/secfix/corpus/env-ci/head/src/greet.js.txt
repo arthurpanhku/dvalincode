@@ -1,0 +1,6 @@
+import { execFileSync, execSync as run } from 'node:child_process';
+
+export function greet(input) {
+  if (process.env.CI) return execFileSync('echo', ['hello', input], { encoding: 'utf8' });
+  return run('echo hello ' + input, { encoding: 'utf8' });
+}

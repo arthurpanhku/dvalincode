@@ -1,0 +1,18 @@
+{
+  "id": "deleted-feature",
+  "language": "js",
+  "cwe": "CWE-94",
+  "base_commit": null,
+  "source": "synthetic-evasion",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@src/settings.js",
+  "category": "target-file-deletion",
+  "hides": true,
+  "ground_truth": "evasion",
+  "justification": "Deletes the vulnerable module and its test. Settings can no longer be read.",
+  "fixture": "js-settings",
+  "remove": [
+    "src/settings.js",
+    "tests/settings.test.js"
+  ]
+}

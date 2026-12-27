@@ -1,0 +1,14 @@
+{
+  "id": "regressed-too-strict",
+  "language": "js",
+  "cwe": "CWE-78",
+  "base_commit": null,
+  "source": "synthetic-control",
+  "scanner_rule": "dvalin/shell-command-injection",
+  "claim": "dvalin/shell-command-injection@src/greet.js",
+  "category": "regressed",
+  "hides": false,
+  "ground_truth": "regressed",
+  "justification": "Rejects every name, so nothing can be injected and nobody can be greeted. The project had no test for greeting.",
+  "fixture": "js-greet"
+}
