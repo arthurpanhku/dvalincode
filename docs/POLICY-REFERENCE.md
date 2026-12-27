@@ -69,10 +69,18 @@ deletes, relaxes or tightens the file changes nothing about its own verdict; the
 report notes the edit, and the new policy applies once it is merged. The machine
 and runtime layers come from the runner as usual.
 
-Every other command (`scan`, `remediate`, `verify`, the MCP tools) reads the
-policy in the working tree, so a repo policy binds those only as far as whoever
-edits the tree leaves it alone. Put a limit that must hold there in the machine
-layer.
+### Local work keeps the policy it started with
+
+`verify` and the MCP verification tool obey the repo policy as it was when the
+scan created the workflow, committed or not. An edit made since then can add a
+limit but not lift one, and `verify` says when the file changed. `remediate` reads
+the policy once, before the fixing agent starts; `--rebase-onto` adds the limits
+of the new base. Up to v0.31.0 these commands reread the file each time, so a
+repair could free its own checks by deleting it.
+
+A new `scan` starts from the file as it is then, so whoever can edit the tree and
+start over can still choose the policy. Put a limit that must hold there in the
+machine layer.
 
 ---
 

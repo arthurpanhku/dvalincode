@@ -9,6 +9,7 @@ import {
   type DvalinScanSuiteResult,
 } from '../remediation/scannerSuite.js';
 import { UsageError } from '../core/exitCodes.js';
+import { loadPolicy, type OrgPolicyInput } from '../core/policy.js';
 import { buildFixRecord, type FixExecutor, type FixRecordEvasion, type FixRecordReproduction, type VerifiedFixRecord } from './fixRecord.js';
 import {
   classifyTarget,
@@ -95,6 +96,14 @@ export type SecurityWorkflow = {
    * repository, and on workflows created before this field existed.
    */
   gitHead?: string;
+  /**
+   * What `dvalin.policy.json` said when the workflow was created, `{}` when
+   * there was none. Verification obeys it whatever the file says by then: a
+   * repair that edits the policy must not free its own checks from it. Kept
+   * here rather than read from `gitHead`, since the file may be uncommitted.
+   * Absent on workflows created before this field existed.
+   */
+  repoPolicy?: OrgPolicyInput;
   verification?: {
     assurance: 'scan-only' | 'scan-and-checks';
     checks: SecurityCheckEvidence[];
@@ -149,6 +158,7 @@ export async function createSecurityWorkflow(input: {
     gate: input.gate,
     initialGate: input.gate,
     ...(input.gitHead ? { gitHead: input.gitHead } : {}),
+    repoPolicy: loadPolicy(root).repo,
     history: [
       { state: 'created', at: now },
       { state: 'scanning', at: now },

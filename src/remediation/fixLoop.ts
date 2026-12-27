@@ -7,7 +7,8 @@ import { promisify } from 'node:util';
 import { randomUUID } from 'node:crypto';
 import { AuditSink } from '../audit/log.js';
 import { sha256 } from '../audit/hash.js';
-import { loadPolicy } from '../core/policy.js';
+import { loadPolicy, policyHash, resolvePolicy, type ResolvedPolicy } from '../core/policy.js';
+import { committedOrgPolicy } from '../security/startingPolicy.js';
 import {
   classifyTarget,
   deriveCoverage,
@@ -175,6 +176,11 @@ export type FixLoopResult = {
 };
 
 export type FixLoopInput = {
+  /**
+   * The org policy every scan and check runs under. Read from `cwd` when the
+   * loop starts if absent, and never again: the executor can edit that file.
+   */
+  policy?: ResolvedPolicy;
   /** Where the executor edits: an isolated worktree, or a clean workspace. */
   cwd: string;
   /** The commit the change is measured against. Suppressions are judged relative to it. */
@@ -235,9 +241,12 @@ export function notAutoFixableReason(finding: Pick<RemediationFinding, 'scanner'
   return undefined;
 }
 
+/** The input once its policy is settled. */
+type LoopState = FixLoopInput & { policy: ResolvedPolicy };
+
 export async function runFixLoop(original: FixLoopInput): Promise<FixLoopResult> {
   // A copy, because a rebase moves the base every later step is measured from.
-  const input: FixLoopInput = { ...original };
+  const input: LoopState = { ...original, policy: original.policy ?? loadPolicy(original.cwd).policy };
   const startedAt = new Date();
   const id = `fixloop-${startedAt.toISOString().replace(/[:.]/g, '-')}-${randomUUID().slice(0, 8)}`;
   const needsHuman: FixLoopResult['needsHuman'] = [];
@@ -277,7 +286,6 @@ export async function runFixLoop(original: FixLoopInput): Promise<FixLoopResult>
   }
 
   const audit = new AuditSink(id);
-  const policy = loadPolicy(input.cwd);
   audit.append({
     type: 'run_start',
     task: `security fix loop over ${targets.length} target(s), at most ${input.maxRounds} round(s)`,
@@ -286,7 +294,7 @@ export async function runFixLoop(original: FixLoopInput): Promise<FixLoopResult>
     model: 'none',
     cwd: input.cwd,
     gitHead: input.baseCommit,
-    policyHash: policy.hash,
+    policyHash: policyHash(input.policy),
   });
 
   const targetSnapshots = targets.map(snapshotFinding);
@@ -320,6 +328,8 @@ export async function runFixLoop(original: FixLoopInput): Promise<FixLoopResult>
     if (outcome.status === 'conflict') return { conflict: outcome };
     if (outcome.status === 'up-to-date') return {};
     input.baseCommit = outcome.base;
+    // Limits upstream added in the meantime apply too.
+    input.policy = resolvePolicy([input.policy, await committedOrgPolicy(input.cwd, outcome.base)]);
     baselineSnapshots = (await scanAt(input, outcome.base)).findings.map(snapshotFinding);
     return { rebased: { from: outcome.from, to: outcome.to, conflicts: outcome.conflicts } };
   };
@@ -507,7 +517,7 @@ type ObserveOptions = {
 };
 
 async function observe(
-  input: FixLoopInput,
+  input: LoopState,
   targets: SecurityFindingSnapshot[],
   baseline: SecurityFindingSnapshot[],
   audit: AuditSink,
@@ -517,7 +527,7 @@ async function observe(
   const scan = input.runScan ?? runDvalinScanSuite;
   const suppressions = options.reuse?.suppressions ?? await detectSuppressionChanges(input.cwd, input.baseCommit);
   const narrow = options.mode === 'narrowed' ? { files: await narrowedFiles(input.cwd, input.baseCommit, targets) } : undefined;
-  const scanOptions = { scanners: input.scanners, timeoutMs: input.timeoutMs, ...(narrow ? { narrow } : {}) };
+  const scanOptions = { scanners: input.scanners, timeoutMs: input.timeoutMs, policy: input.policy, ...(narrow ? { narrow } : {}) };
   const scanStarted = Date.now();
   let result: DvalinScanSuiteResult;
   if (suppressions.length) {
@@ -549,6 +559,7 @@ async function observe(
           commands: input.verifyCommands?.length ? input.verifyCommands : undefined,
           timeoutMs: input.timeoutMs,
           audit,
+          policy: input.policy,
         });
     checkRun = { evidence: [...projectChecks.evidence], outputTails: [...projectChecks.outputTails] };
 
@@ -702,14 +713,14 @@ export function buildLoopFeedbackPrompt(
 }
 
 /** Scan a commit in a throwaway worktree, at the same subdirectory as the workspace. */
-async function scanAt(input: FixLoopInput, commit: string): Promise<DvalinScanSuiteResult> {
+async function scanAt(input: LoopState, commit: string): Promise<DvalinScanSuiteResult> {
   const repoRoot = (await git(input.cwd, ['rev-parse', '--show-toplevel'])).trim();
   const prefix = (await git(input.cwd, ['rev-parse', '--show-prefix'])).trim();
   const scratch = await mkdtemp(path.join(os.tmpdir(), 'dvalin-rebase-base-'));
   const tree = path.join(scratch, 'tree');
   try {
     await git(repoRoot, ['worktree', 'add', '--detach', '--quiet', tree, commit]);
-    return await (input.runScan ?? runDvalinScanSuite)(path.join(tree, prefix), { scanners: input.scanners, timeoutMs: input.timeoutMs });
+    return await (input.runScan ?? runDvalinScanSuite)(path.join(tree, prefix), { scanners: input.scanners, timeoutMs: input.timeoutMs, policy: input.policy });
   } finally {
     await git(repoRoot, ['worktree', 'remove', '--force', tree]).catch(() => undefined);
     await rm(scratch, { recursive: true, force: true }).catch(() => undefined);
@@ -728,7 +739,7 @@ type ReproState = {
  * fail on the code as it is — by a failing test, not a broken runner.
  */
 async function attemptReproduction(
-  input: FixLoopInput,
+  input: LoopState,
   runner: ReproRunner,
   audit: AuditSink,
 ): Promise<{ problems: string[]; state?: ReproState }> {
@@ -757,9 +768,9 @@ async function attemptReproduction(
   };
 }
 
-async function runRepro(input: FixLoopInput, command: string, audit: AuditSink): Promise<{ exitCode: number | null; tail: string }> {
+async function runRepro(input: LoopState, command: string, audit: AuditSink): Promise<{ exitCode: number | null; tail: string }> {
   if (input.runRepro) return input.runRepro(input.cwd, command);
-  const run = await runProjectVerification({ cwd: input.cwd, commands: [command], timeoutMs: input.timeoutMs, audit });
+  const run = await runProjectVerification({ cwd: input.cwd, commands: [command], timeoutMs: input.timeoutMs, audit, policy: input.policy });
   return { exitCode: run.evidence[0]?.exitCode ?? null, tail: run.outputTails[0] ?? '' };
 }
 
@@ -805,7 +816,7 @@ export function buildReproduceFeedbackPrompt(problems: string[], context: { atte
 }
 
 async function issueRecord(
-  input: FixLoopInput,
+  input: LoopState,
   targets: SecurityFindingSnapshot[],
   observation: FixLoopObservation,
   audit: AuditSink,
@@ -832,7 +843,7 @@ async function issueRecord(
     checks: observation.checks,
     ...(reproduction ? { reproduction } : {}),
     audit: { runId: audit.runId, headHash: audit.head() },
-    policyHash: loadPolicy(input.cwd).hash,
+    policyHash: policyHash(input.policy),
   });
 }
 
