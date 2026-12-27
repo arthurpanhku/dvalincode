@@ -243,10 +243,10 @@ decision a person makes in its own change, never a repair.
 
 The same judgement applies wherever Dvalin says "verified": the fix loop,
 `dvalin verify`, the MCP `dvalin_verify_findings` tool, single-round
-`--fix --verify`, and CI `reverify`. Those records are `dvalin-fix-record/v5`,
+`--fix --verify`, and CI `reverify`. Those records are `dvalin-fix-record/v6`,
 which also fails a repair that hid a finding instead of fixing it, or switched
 off what would have caught it, and does not verify a repair of code that
-nothing reproduced. Outside a git repository there is no unfixed version to
+nothing reproduced, or one that the original tests no longer pass on. Outside a git repository there is no unfixed version to
 compare with: a code finding is `NOT DETERMINED` there, and a dependency finding
 gets a v2 record that says evasion was not evaluated.
 
@@ -273,6 +273,23 @@ never `FAILED`: the evidence is missing, not bad.
 - One reproduction covers the record. Dvalin cannot tell which finding a test
   exercises, or whether it exercises the vulnerability at all; the record names
   the file so that a reviewer can.
+
+**The original tests run too.** A change can break something and edit the test
+that would have said so. When a change touches tests, test configuration or the
+scripts its checks run, Dvalin puts the change's code on the base commit, keeps
+those files as they were, and runs the checks once more in a throwaway tree.
+
+- **They fail, and pass without the change:** `NOT DETERMINED`. Either the change
+  broke something, or it changes behavior on purpose and the test had to follow.
+  The report names the files so that you can tell.
+- **They pass, but the change deletes, skips or thins out tests, or edits a check's
+  definition:** also `NOT DETERMINED`, where it used to be `FAILED`. The repair
+  holds, and whether to accept the lost test is up to you.
+- Your checks take about twice as long for such a change, and nothing extra for others.
+- From `package.json`, dependencies and module settings come from the change;
+  scripts and test runner settings come from the base commit.
+- A helper outside the test folders that only tests import is not recognized as
+  part of the tests. Emptying one still goes unnoticed.
 
 **When a check fails, you see why.** The end of its output is printed to stderr,
 so it shows in your terminal and in the Actions log. It is never written to a

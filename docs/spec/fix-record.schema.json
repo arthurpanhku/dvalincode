@@ -20,7 +20,7 @@
   "properties": {
     "schema": {
       "description": "Identifies the format and version (FV-11). Readers MUST re-derive under the rules of exactly this version (FV-12a); a v1 record stays a v1 record forever.",
-      "enum": ["dvalin-fix-record/v1", "dvalin-fix-record/v2", "dvalin-fix-record/v3", "dvalin-fix-record/v4", "dvalin-fix-record/v5"]
+      "enum": ["dvalin-fix-record/v1", "dvalin-fix-record/v2", "dvalin-fix-record/v3", "dvalin-fix-record/v4", "dvalin-fix-record/v5", "dvalin-fix-record/v6"]
     },
     "generatedAt": { "type": "string", "format": "date-time" },
     "tool": {
@@ -97,6 +97,34 @@
         "after": { "type": "object", "required": ["exitCode"], "properties": { "exitCode": { "type": ["integer", "null"] } } }
       }
     },
+    "replay": {
+      "description": "The base revision's checks, run on the change's code (FV-10f). Required from v6; null means it was not determined, which cannot verify.",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["kept", "checks"],
+          "properties": {
+            "kept": { "description": "Changed files that stayed as the base revision had them: tests, their configuration, and what the checks run.", "type": "array", "items": { "type": "string" } },
+            "checks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["kind", "command", "exitCode", "passed"],
+                "properties": {
+                  "kind": { "type": "string" },
+                  "command": { "type": "string" },
+                  "exitCode": { "type": ["integer", "null"] },
+                  "passed": { "type": "boolean" },
+                  "tests": { "description": "Kind replay-tests only: the test files run by name in their original form.", "type": "array", "items": { "type": "string" } },
+                  "before": { "description": "On a failed check: the same command on the base revision alone.", "type": "object", "required": ["exitCode"], "properties": { "exitCode": { "type": ["integer", "null"] } } }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
     "signatures": {
       "description": "Optional on every schema version (FV-25). Each entry is an Ed25519 signature over the record hash, binding a key to the record. Excluded from recordHash (FV-12), so signing never changes the hash. A valid signature establishes which key vouched for the record; whether that key is trusted is the reader's decision (FV-27).",
       "type": "array",
@@ -136,13 +164,17 @@
       }
     },
     {
-      "if": { "properties": { "schema": { "enum": ["dvalin-fix-record/v4", "dvalin-fix-record/v5"] } }, "required": ["schema"] },
+      "if": { "properties": { "schema": { "enum": ["dvalin-fix-record/v4", "dvalin-fix-record/v5", "dvalin-fix-record/v6"] } }, "required": ["schema"] },
       "then": {
         "required": ["gate"],
         "properties": {
           "after": { "required": ["scanId", "completedAt", "coverage", "remainingTargets", "introduced", "evasion"] }
         }
       }
+    },
+    {
+      "if": { "properties": { "schema": { "const": "dvalin-fix-record/v6" } }, "required": ["schema"] },
+      "then": { "required": ["replay"] }
     }
   ],
   "$defs": {

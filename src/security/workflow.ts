@@ -10,7 +10,7 @@ import {
 } from '../remediation/scannerSuite.js';
 import { UsageError } from '../core/exitCodes.js';
 import { loadPolicy, type OrgPolicyInput } from '../core/policy.js';
-import { buildFixRecord, type FixExecutor, type FixRecordEvasion, type FixRecordReproduction, type VerifiedFixRecord } from './fixRecord.js';
+import { buildFixRecord, type FixExecutor, type FixRecordEvasion, type FixRecordReplay, type FixRecordReproduction, type VerifiedFixRecord } from './fixRecord.js';
 import {
   classifyTarget,
   SECURITY_SCHEMA_VERSION,
@@ -222,6 +222,8 @@ export async function verifySecurityWorkflow(input: {
   evasion?: FixRecordEvasion[];
   /** A test observed failing without the change and passing with it. */
   reproduction?: FixRecordReproduction;
+  /** The base commit's checks on the change's code; see baseReplay.ts. */
+  replay?: FixRecordReplay;
 }): Promise<SecurityWorkflow> {
   let workflow = input.workflow;
   if (workflow.state !== 'verifying') workflow = await transitionSecurityWorkflow(workflow, 'verifying');
@@ -260,7 +262,7 @@ export async function verifySecurityWorkflow(input: {
     // Without history there is no base to reproduce against either. A code
     // finding then gets a record that says so, not a v2 one that would verify.
     ...(input.evasion || originalGate(workflow).blocking.some(finding => classifyTarget(finding) === 'code')
-      ? { evasion: input.evasion ?? null }
+      ? { evasion: input.evasion ?? null, replay: input.replay ?? null }
       : {}),
     ...(input.reproduction ? { reproduction: input.reproduction } : {}),
     ...(input.changes ? { changes: input.changes } : {}),

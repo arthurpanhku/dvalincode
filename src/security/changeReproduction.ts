@@ -51,7 +51,7 @@ const DEPENDENCY_DIRS = new Set(['node_modules', '.venv', 'venv', 'vendor']);
 const MAX_SEPARATE_RUNS = 10;
 
 /** Files a test runner can be pointed at, as opposed to fixtures and helpers under a test directory. */
-const RUNNABLE_TEST = /\.(?:test|spec)\.[cm]?[jt]sx?$|(?:^|\/)test_[^/]*\.py$|_test\.(?:py|go)$|Tests?\.(?:java|kt|cs)$/;
+export const RUNNABLE_TEST = /\.(?:test|spec)\.[cm]?[jt]sx?$|(?:^|\/)test_[^/]*\.py$|_test\.(?:py|go)$|Tests?\.(?:java|kt|cs)$/;
 const SOURCE_FILE = /\.(?:[cm]?[jt]sx?|py|go|rb|java|kt|cs)$/;
 const SUPPORT_FILE = /(?:^|\/)(?:fixtures?|testdata|__snapshots__|__mocks__|helpers?|support)\/|(?:^|\/)(?:conftest|__init__)\.py$/;
 

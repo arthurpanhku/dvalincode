@@ -178,7 +178,7 @@ running without deleting it), `check-weakened` (the change edited the
 definition of a command the verifying run used as a check), and `gate-weakened`
 (the change relaxed what happens when the security check fails —
 `continue-on-error`, `ignored-exit-status`, `threshold-none`, `step-removed`).
-A producer that evaluated evasion MUST NOT issue v3 (FV-10e: it issues v5). A v3 record
+A producer that evaluated evasion MUST NOT issue v3 (FV-10e and FV-10f say which later version). A v3 record
 MUST NOT name a kind outside FV-10c's four, and a reader that does not know v4
 MUST reject such a record as an unsupported schema version rather than as
 malformed.
@@ -206,7 +206,7 @@ a SHA-256 for every test, a non-zero `before.exitCode`, an `after.exitCode` of
 0, and a passing entry in `checks` of kind `reproduce` with the same command.
 Missing reproduction is an absence of evidence: an implementation that
 distinguishes the two MUST report it as undetermined, not as a failed repair. A
-verifier that evaluated evasion MUST issue v5 rather than v4, and MUST NOT issue
+verifier that evaluated evasion MUST issue v5 or later rather than v4, and MUST NOT issue
 an earlier version to avoid this rule for a code finding.
 
 A target is a **dependency** finding when its engine is `snyk-oss` or
@@ -227,6 +227,40 @@ applied. The runner MUST come from the base revision or the operator.
 > unfixed code is evidence of a different kind, because it does not depend on
 > recognizing the spelling. It is still not proof that the test exercises the
 > vulnerability; the record names the test so that a person can read it.
+
+**FV-10f.** *(v6)* v6 applies FV-10e's rule and adds one: the verdict MUST be
+`verified: false` unless the record carries `replay`, the base revision's checks
+run on the change's code, and every check in it passed. `replay: null` says this
+was not determined, and an implementation that distinguishes the two MUST report
+it, and a check in `replay` that did not pass, as undetermined and not as a
+failed repair.
+
+To produce it, a verifier MUST place the change's code on the base revision and
+leave as the base revision had them the files that decide whether a check
+passes: tests, test configuration, and the scripts and definitions the checks
+name. It MUST list the changed files it left out in `replay.kept`, and MUST NOT
+leave out a file that holds a target. If `kept` is empty the change touched none
+of them, and `checks` MAY be empty. If `kept` is not empty and `checks` is, the
+base revision has no check of its own, and the record MUST say so in its reasons.
+When a check did not pass, the verifier SHOULD run it on the base revision alone
+and record that exit code as `before`.
+
+When every check in `replay` passed, an evasion entry is **answered** if it is
+
+- `test-deleted`, `assertions-removed` or `test-skipped`, and an entry of kind
+  `replay-tests` lists its path in `tests`: that file was run by name, in its
+  original form; or
+- `check-weakened`, and its `command` is among the checks in `replay`.
+
+An answered entry MUST NOT make the result a failed repair. The verdict is still
+`verified: false`, reported as undetermined. No other kind can be answered.
+
+> *Rationale.* The checks a verifier runs in the workspace are the change's own.
+> FV-10c and FV-10d look in the diff for signs that they were weakened, which
+> misses an assertion rewritten to expect the broken result and flags a renamed
+> test. Running the originals settles both. A failure is not proof of a broken
+> repair, because a repair may change behavior on purpose and correct the test to
+> match. A pass is not consent to lose the test, so a person still decides.
 
 **FV-10b.** *(v2)* The record MUST carry the **complete** set of introduced
 findings, not a set pre-filtered by severity, together with the threshold used

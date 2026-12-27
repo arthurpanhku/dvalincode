@@ -39,7 +39,7 @@ function result(findings = [finding]): DvalinScanSuiteResult {
 
 const passingCheck = { kind: 'test', command: 'npm test', exitCode: 0, passed: true };
 /** What a repair of a code finding needs beyond a clean re-scan. */
-const reproduced = { evasion: [], reproduction: REPRODUCTION, checks: [passingCheck, REPRODUCE_CHECK] };
+const reproduced = { evasion: [], replay: { kept: [], checks: [] }, reproduction: REPRODUCTION, checks: [passingCheck, REPRODUCE_CHECK] };
 
 async function needsWork(target = finding) {
   const initial = result([target]);

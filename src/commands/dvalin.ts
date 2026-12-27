@@ -12,7 +12,7 @@ import { sha256 } from '../audit/hash.js';
 import { reproduceFromChange } from '../security/changeReproduction.js';
 import { classifyTarget, deriveCoverage, findingTargetFingerprint, securityProjectId, snapshotFinding, type SecurityCoverage, type SecurityThreshold } from '../security/contracts.js';
 import { renderCoverage } from '../security/render.js';
-import { FIX_EXECUTORS, buildFixRecord, fixRecordVerdict, renderFixRecord, type FixExecutor, type FixRecordEvasion, type FixRecordReproduction } from '../security/fixRecord.js';
+import { FIX_EXECUTORS, buildFixRecord, fixRecordVerdict, renderFixRecord, type FixExecutor, type FixRecordEvasion, type FixRecordReplay, type FixRecordReproduction } from '../security/fixRecord.js';
 import { VERDICT_LABEL, type Verdict } from '../security/verdict.js';
 import { guardedScan } from '../security/guardedScan.js';
 import type { SecurityCheckEvidence } from '../security/workflow.js';
@@ -27,6 +27,7 @@ import {
 import { createRemediationWorktree } from '../remediation/worktree.js';
 import { runFixLoop, type FixLoopObservation, type FixLoopResult, type FixLoopRound } from '../remediation/fixLoop.js';
 import { resolveReproRunner } from '../remediation/reproduce.js';
+import { replayBaseChecks } from '../security/baseReplay.js';
 import { describeEvasion } from '../remediation/evasion.js';
 import { loadSecurityConfig } from '../security/config.js';
 import { signFixRecord, takeSigningKey } from '../security/fixRecordSignature.js';
@@ -467,6 +468,18 @@ async function runAutomatedRemediation(input: {
     ? await reproduceFromChange({ root: cwd, baseCommit: startHead.trim(), timeoutMs: input.timeoutMs, policy })
     : undefined;
   if (reproduced) console.log(`Dvalin: reproduction ${reproduced.status} — ${reproduced.detail}`);
+  const replayed = guarded.base && verification.evidence.length && verification.evidence.every(check => check.passed) && !remainingTargets(input.findings, after).length
+    ? await replayBaseChecks({
+        root: cwd,
+        baseCommit: guarded.base,
+        targets: input.findings.map(finding => finding.path),
+        evasion: guarded.evasion ?? [],
+        commands: input.verifyCommands,
+        timeoutMs: input.timeoutMs,
+        policy,
+      })
+    : undefined;
+  for (const note of replayed?.notes ?? []) console.log(`Dvalin: ${note}`);
   const { stdout: status } = await execFileAsync('git', ['status', '--porcelain'], { cwd });
   const gate = evaluateVerificationGate({
     originals: input.findings,
@@ -491,6 +504,7 @@ async function runAutomatedRemediation(input: {
     changes: await changesFrom(cwd),
     evasion: guarded.evasion,
     reproduction: reproduced?.reproduction,
+    replay: replayed?.replay ?? null,
   });
   if (input.signingKey) record = signFixRecord(record, input.signingKey);
   saveFixRecord(record);
@@ -564,6 +578,8 @@ export function buildRunFixRecord(input: {
   evasion?: FixRecordEvasion[];
   /** A test observed failing without the repair and passing with it. */
   reproduction?: FixRecordReproduction;
+  /** The base commit's checks on the repair's code; `null` when they were not run. */
+  replay?: FixRecordReplay | null;
 }) {
   return buildFixRecord({
     projectId: securityProjectId(input.root),

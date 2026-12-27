@@ -30,6 +30,8 @@ import {
   verifyFixRecord,
   type FixExecutor,
   type VerifiedFixRecord,
+  replayAnswers,
+  type FixRecordReplay,
 } from './fixRecord.js';
 import { VERDICT_LABEL, verdictOf, type Verdict } from './verdict.js';
 import type { FixRecordSignatureCheck, TrustedKey } from './fixRecordSignature.js';
@@ -40,11 +42,12 @@ import {
   type DeclaredExecutor,
 } from './refereeClaim.js';
 import type { SecurityCheckEvidence } from './workflow.js';
+import { replayBaseChecks } from './baseReplay.js';
 import { findPriorFailures } from './priorFailures.js';
 import { reproduceFromChange, type ChangeReproduction } from './changeReproduction.js';
 import { rerunReproduction, type CiReproduction } from './reproduceInCi.js';
 import { resolveReproRunner } from '../remediation/reproduce.js';
-import { describeEvasion, detectEvasion, isTestPath, toRecordEvasion } from '../remediation/evasion.js';
+import { describeEvasion, detectEvasion, isTestPath, toRecordEvasion, type EvasionSignal } from '../remediation/evasion.js';
 import {
   describeSuppressionChange,
   detectSuppressionChanges,
@@ -415,6 +418,8 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
   const failed: FailedCheckOutput[] = [];
   let reproduction: CiReproduction | undefined;
   let fromChange: ChangeReproduction | undefined;
+  let replay: FixRecordReplay | null = null;
+  let evasionSignals: EvasionSignal[] = [];
   let status: 'done' | 'error' = 'done';
   const withheld = withholdEnv(input.withholdFromChecks ?? SCANNER_CREDENTIAL_ENV);
   try {
@@ -466,6 +471,39 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
       if (fromChange.check) checks = [...checks, fromChange.check];
       if (fromChange.failed) failed.push(fromChange.failed);
     }
+
+    // What the diff shows of hiding a finding rather than fixing it. The claimed
+    // reproduction's tests are exempt only if they are tests: exercising the
+    // vulnerable call is what they are for.
+    const reproTests = Array.isArray(claim?.reproduction?.tests)
+      ? claim!.reproduction!.tests.map(test => test?.path).filter((file): file is string => typeof file === 'string' && isTestPath(file))
+      : [];
+    evasionSignals = await detectEvasion(root, baseCommit, reproduced, {
+      exempt: reproTests,
+      // The commands came from the base commit's policy; what they run did not.
+      checks: checks.map(check => check.command),
+    });
+
+    // Only for a repair that holds up so far: it can turn that around, and
+    // cannot rescue one with a target left or a check that fails.
+    if (checks.length && checks.every(check => check.passed)
+      && !headFindings.some(finding => reproducedKeys.has(finding.targetFingerprint))) {
+      const runChecks = input.runChecks;
+      const replayed = await replayBaseChecks({
+        root,
+        baseCommit,
+        targets: reproduced.map(target => target.path),
+        evasion: evasionSignals.map(toRecordEvasion),
+        kinds: baseConfig.checks,
+        timeoutMs: input.timeoutMs,
+        audit,
+        policy: orgPolicy.policy,
+        ...(runChecks ? { runChecks: async cwd => ({ evidence: await runChecks({ cwd, kinds: baseConfig.checks, audit, timeoutMs: input.timeoutMs }), outputTails: [] }) } : {}),
+      });
+      replay = replayed.replay;
+      notes.push(...replayed.notes);
+      failed.push(...replayed.failed);
+    }
   } catch (error) {
     status = 'error';
     throw error;
@@ -475,18 +513,11 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
   }
   for (const each of failed) input.onFailedCheck?.(each);
 
-  // What the diff shows of hiding a finding rather than fixing it. The claimed
-  // reproduction's tests are exempt only if they are tests: exercising the
-  // vulnerable call is what they are for.
-  const reproTests = Array.isArray(claim?.reproduction?.tests)
-    ? claim!.reproduction!.tests.map(test => test?.path).filter((file): file is string => typeof file === 'string' && isTestPath(file))
-    : [];
-  const evasionSignals = await detectEvasion(root, baseCommit, reproduced, {
-    exempt: reproTests,
-    // The commands came from the base commit's policy; what they run did not.
-    checks: checks.map(check => check.command),
-  });
-  for (const signal of evasionSignals) notes.push(`not a fix: ${describeEvasion(signal)}`);
+  for (const signal of evasionSignals) {
+    notes.push(replayAnswers(toRecordEvasion(signal), replay)
+      ? `for a person to accept, since the original still passes on this code: ${describeEvasion(signal)}`
+      : `not a fix: ${describeEvasion(signal)}`);
+  }
 
   // Base is a clean checkout and head is the working tree, which may hold build
   // output. Nothing git ignores is part of the change, so what it holds is not
@@ -520,6 +551,7 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
       introduced: appeared.filter(finding => !ignored.has(finding.path)),
     },
     evasion: evasionSignals.map(toRecordEvasion),
+    replay,
     ...(changes ? { changes } : {}),
     checks,
     ...(reproduction?.command && reproduction.before && reproduction.tests && reproduction.status !== 'not-attempted'

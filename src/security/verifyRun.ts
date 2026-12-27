@@ -6,9 +6,10 @@ import { UsageError } from '../core/exitCodes.js';
 import { failedOutputs, runProjectVerification } from '../remediation/verify.js';
 import type { FailedCheckOutput } from './checkOutput.js';
 import { runDvalinScanSuite, type DvalinScanSuiteResult } from '../remediation/scannerSuite.js';
+import { replayBaseChecks } from './baseReplay.js';
 import { findPriorFailures } from './priorFailures.js';
 import { reproduceFromChange, type ChangeReproduction } from './changeReproduction.js';
-import { classifyTarget, deriveCoverage } from './contracts.js';
+import { classifyTarget, deriveCoverage, snapshotFinding } from './contracts.js';
 import { saveFixRecord } from './fixRecordStore.js';
 import { guardedScan } from './guardedScan.js';
 import { workflowPolicy } from './startingPolicy.js';
@@ -76,6 +77,7 @@ export async function runWorkflowVerification(input: {
   let verification: Awaited<ReturnType<typeof runProjectVerification>>;
   let checked: SecurityCheckEvidence[];
   let reproduced: ChangeReproduction | undefined;
+  let replayed: Awaited<ReturnType<typeof replayBaseChecks>> | undefined;
   let status: 'done' | 'error' = 'done';
   try {
     // Measured against where the workflow started, so suppressions the repair
@@ -115,6 +117,22 @@ export async function runWorkflowVerification(input: {
     if (guarded.base && originalGate(workflow).blocking.some(finding => classifyTarget(finding) === 'code')) {
       reproduced = await reproduceFromChange({ root: workflow.root, baseCommit: guarded.base, timeoutMs: input.timeoutMs, audit, policy: started.policy });
     }
+    const original = originalGate(workflow).blocking;
+    const present = new Set(result.findings.map(finding => snapshotFinding(finding).targetFingerprint));
+    if (guarded.base && checked.length && checked.every(check => check.passed) && !original.some(target => present.has(target.targetFingerprint))) {
+      replayed = await replayBaseChecks({
+        root: workflow.root,
+        baseCommit: guarded.base,
+        targets: original.map(target => target.path),
+        evasion: guarded.evasion ?? [],
+        kinds: input.checks,
+        commands: input.verifyCommands,
+        timeoutMs: input.timeoutMs,
+        audit,
+        policy: started.policy,
+      });
+      for (const note of replayed.notes) input.onNote?.(note);
+    }
   } catch (error) {
     // Recorded as what it was. A run that threw must not be written into the
     // chain as a clean completion — that is the one thing the log exists to
@@ -136,9 +154,10 @@ export async function runWorkflowVerification(input: {
     audit: { runId: audit.runId, headHash: audit.head() },
     policyHash: started.hash,
     ...(guarded.evasion ? { evasion: guarded.evasion } : {}),
+    ...(replayed ? { replay: replayed.replay } : {}),
     ...(reproduced?.reproduction ? { reproduction: reproduced.reproduction } : {}),
   });
-  for (const each of [...failedOutputs(verification), ...(reproduced?.failed ? [reproduced.failed] : [])]) input.onFailedCheck?.(each);
+  for (const each of [...failedOutputs(verification), ...(reproduced?.failed ? [reproduced.failed] : []), ...(replayed?.failed ?? [])]) input.onFailedCheck?.(each);
   if (updated.verification?.record) saveFixRecord(updated.verification.record);
   return updated;
 }

@@ -234,7 +234,7 @@ effect without crossing a labeled control box.**
 | # | Surface | Primary control | Status |
 |---|---|---|---|
 | 1 | The change runs as the checks | verifier holds no key; signing is a later step | **enforced** (one job is still one machine) |
-| 2 | The change picks its own rules | rules taken from the base revision; reproduction required | **enforced** |
+| 2 | The change picks its own rules | rules taken from the base revision; reproduction required; the base revision's own tests run on the change's code | **enforced** |
 | 3 | MCP client past its workspace | launch allowlist + realpath | **enforced** |
 | 4 | Egress / exfiltration | network policy at the subprocess boundary, fail-closed | **enforced** under `network: off` (documented exemptions); open by default, except macOS checks |
 | 5 | Audit tampering | hash chain + verify + bundle hash | **tamper-evident** (not tamper-proof) |
