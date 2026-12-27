@@ -64,8 +64,8 @@ effect without crossing a labeled control box.**
 - **Residual risk.** Steps of one job share a machine. To sign for code you do
   not trust at all, verify in one job and sign in another. This was a
   real exposure, not a hypothetical: the Action in v0.22.0 to v0.29.0 left the
-  signing key readable by the checks. See the
-  [v0.29.1 release notes](https://github.com/arthurpanhku/dvalincode/releases/tag/v0.29.1).
+  signing key readable by the checks. See
+  [GHSA-rhww-6fg4-jpvq](https://github.com/arthurpanhku/dvalincode/security/advisories/GHSA-rhww-6fg4-jpvq).
 
 ### 2. The change chooses the rules it is judged by
 
