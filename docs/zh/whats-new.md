@@ -4,6 +4,28 @@
 
 每个版本的亮点，按从新到旧排列。每个版本的全部改动见 [Releases 页面](https://github.com/arthurpanhku/dvalincode/releases)。
 
+## 🔒 v0.31.2 —— MCP 判定能看到已提交的修复
+
+**如果你让编程 Agent 通过 Dvalin 的 MCP 服务验证修复，请升级。** 如果你只用 CLI 或 GitHub Action，
+这个版本对你没有影响。
+
+- **安全修复：经 MCP 验证时，把漏洞藏起来也可能被判为 `verified`。** `dvalin_begin_verification` 没有记录
+  工作开始时的提交。如果 Agent 先提交修复，再调用 `dvalin_verify_findings`，Dvalin 就会拿修复和它自己
+  比较，看不到任何改动。对有漏洞的依赖，只提交一个忽略文件，或者升级依赖的同时掏空测试脚本，都会被判为
+  `verified`。现在两者都判 `failed`，与 CLI 一致。受影响版本为 v0.31.1 及更早版本。尚未提交的修复一直
+  判得正确。
+- **真实的代码修复提交后也能得到 `verified` 了。** 出于同样的原因，过去即使附带了能复现漏洞的测试，提交后
+  也只会得到 `not-determined`。
+
+**你需要做的：**
+
+- 升级后重启 MCP 客户端，让它启动新版服务。如果客户端配置里写了具体版本号，也要一并修改。
+- 复查由 Agent 提交、再经 MCP 验证过的依赖修复。可以在该分支上运行 `dvalin verify-pr`，它不受影响。
+- 如果旧版本创建的工作流被拒绝，并提示 “does not record the commit it started from”，请在修复之前的代码上
+  重新开始，或者改用 `dvalin verify-pr`。
+
+---
+
 ## 🔒 v0.31.1 —— 收紧在你机器上运行的检查
 
 如果你在 Mac 上验证不完全信任的代码，或者在 `verify`、`remediate`、MCP 工具中使用了

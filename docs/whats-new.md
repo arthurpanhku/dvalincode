@@ -5,6 +5,34 @@
 Highlights of each release, newest first. Every change in every version is on
 the [releases page](https://github.com/arthurpanhku/dvalincode/releases).
 
+## 🔒 What's New in v0.31.2 — MCP verdicts see committed repairs
+
+**Upgrade if a coding agent verifies its fixes through Dvalin's MCP server.** If you
+use only the CLI or the GitHub Action, nothing changes for you.
+
+- **Security fix: over MCP, hiding a vulnerability could come back as `verified`.**
+  `dvalin_begin_verification` did not record the commit the work started from. If
+  the agent committed its repair before calling `dvalin_verify_findings`, Dvalin
+  compared the repair with itself and saw no change. For a vulnerable dependency,
+  committing only an ignore file, or an upgrade together with a gutted test script,
+  was judged `verified`. Both are now `failed`, as they are in the CLI. Affects
+  v0.31.1 and earlier. Repairs that were not committed yet were judged correctly.
+- **Real code fixes can now be `verified` after a commit.** For the same reason, a
+  committed fix with a test that reproduces the vulnerability came back as
+  `not-determined`.
+
+**What to do:**
+
+- Restart your MCP client after upgrading, so that it starts the new server. If its
+  configuration names a version, change that too.
+- Check dependency fixes that an agent committed and then verified over MCP. Run
+  `dvalin verify-pr` on the branch, which was not affected.
+- If a workflow begun by an older version is refused because it "does not record the
+  commit it started from", start a new one on the code before the repair, or use
+  `dvalin verify-pr`.
+
+---
+
 ## 🔒 What's New in v0.31.1 — tighter limits on checks that run on your machine
 
 Upgrade if you verify code you do not fully trust on a Mac, or if you use a
