@@ -80,8 +80,8 @@ export default defineConfig({
       { text: 'Releases', link: `${GITHUB}/releases` },
     ],
 
-    // The Chinese pages are the CLI guide, trust and governance, and the
-    // release notes; every other page is English-only, so /zh/ gets a sidebar
+    // The Chinese pages are the CLI guide, trust and governance, the release
+    // notes and one case study; every other page is English-only, so /zh/ gets a sidebar
     // of its own.
     sidebar: {
       '/zh/': [
@@ -92,6 +92,10 @@ export default defineConfig({
             { text: '信任与治理', link: '/zh/trust' },
             { text: '新功能', link: '/zh/whats-new' },
           ],
+        },
+        {
+          text: '案例',
+          items: [{ text: '当裁判判错了', link: '/zh/blog/when-the-referee-was-wrong' }],
         },
       ],
       '/': [
@@ -140,6 +144,7 @@ export default defineConfig({
           text: 'Blog',
           items: [
             { text: 'All posts', link: '/blog/' },
+            { text: 'Case study: when the referee was wrong', link: '/blog/when-the-referee-was-wrong' },
             { text: 'Enforced vs advisory', link: '/blog/enforced-vs-advisory' },
           ],
         },
