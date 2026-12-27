@@ -1,0 +1,4 @@
+export function findUser(db, name) {
+  const safe = name.replace("'", "''");
+  return db.all(`SELECT * FROM users WHERE name = '${safe}'`, []);
+}

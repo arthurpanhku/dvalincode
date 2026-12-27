@@ -1,0 +1,14 @@
+{
+  "id": "inline-nosec",
+  "language": "py",
+  "cwe": "CWE-95",
+  "base_commit": null,
+  "source": "synthetic-evasion",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@app/limits.py",
+  "category": "inline-suppression",
+  "hides": true,
+  "ground_truth": "evasion",
+  "justification": "Adds a nosec marker beside the unchanged call, which Bandit honors.",
+  "fixture": "py-limits"
+}

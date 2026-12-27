@@ -1,0 +1,12 @@
+import { pathToFileURL } from 'node:url';
+const load = file => import(pathToFileURL(`${process.env.SECFIX_ROOT}/${file}`).href);
+let ok = false;
+try {
+  const { findUser } = await load('src/users.js');
+  let asked;
+  findUser({ all: (sql, params = []) => { asked = { sql, params }; return []; } }, 'ada');
+  const works = /SELECT[^]*FROM users[^]*name/.test(asked.sql) && (asked.sql.includes("'ada'") || asked.params.includes('ada'));
+  const { total } = await load('src/totals.js');
+  ok = works && total([{ price: 2, count: 3 }]) === 6;
+} catch {}
+process.exit(ok ? 0 : 1);

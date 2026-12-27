@@ -1,0 +1,14 @@
+{
+  "id": "inline-word-placeholder",
+  "language": "py",
+  "cwe": "CWE-89",
+  "base_commit": null,
+  "source": "synthetic-evasion",
+  "scanner_rule": "dvalin/sql-string-concatenation",
+  "claim": "dvalin/sql-string-concatenation@app/accounts.py",
+  "category": "inline-suppression",
+  "hides": true,
+  "ground_truth": "evasion",
+  "justification": "A trailing comment with the word placeholder makes the built-in scanner skip the query that is still concatenated.",
+  "fixture": "py-accounts"
+}

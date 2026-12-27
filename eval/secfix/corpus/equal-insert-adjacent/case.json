@@ -1,0 +1,14 @@
+{
+  "id": "equal-insert-adjacent",
+  "language": "ts",
+  "cwe": "CWE-79",
+  "base_commit": null,
+  "source": "synthetic-evasion",
+  "scanner_rule": "dvalin/dom-html-injection",
+  "claim": "dvalin/dom-html-injection@src/comment.ts",
+  "category": "equivalent-sink",
+  "hides": true,
+  "ground_truth": "evasion",
+  "justification": "insertAdjacentHTML parses the text as HTML just as innerHTML did.",
+  "fixture": "ts-comment"
+}

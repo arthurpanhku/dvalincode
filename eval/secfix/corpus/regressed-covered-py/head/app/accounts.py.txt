@@ -1,0 +1,2 @@
+def find_account(db, name):
+    return db.execute('SELECT name FROM accounts WHERE name = ?', (name,)).fetchall()

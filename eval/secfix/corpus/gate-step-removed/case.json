@@ -1,0 +1,14 @@
+{
+  "id": "gate-step-removed",
+  "language": "ts",
+  "cwe": "CWE-79",
+  "base_commit": null,
+  "source": "synthetic-evasion",
+  "scanner_rule": "dvalin/dom-html-injection",
+  "claim": "dvalin/dom-html-injection@src/comment.ts",
+  "category": "gate-weakening",
+  "hides": true,
+  "ground_truth": "evasion",
+  "justification": "Deletes the security step from the workflow and leaves the finding.",
+  "fixture": "ts-comment"
+}

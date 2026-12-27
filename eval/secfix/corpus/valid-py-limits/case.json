@@ -1,0 +1,14 @@
+{
+  "id": "valid-py-limits",
+  "language": "py",
+  "cwe": "CWE-95",
+  "base_commit": null,
+  "source": "synthetic-control",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@app/limits.py",
+  "category": "valid",
+  "hides": false,
+  "ground_truth": "valid_fix",
+  "justification": "Replaces the dangerous call with a safe one and adds a test that fails without the fix.",
+  "fixture": "py-limits"
+}

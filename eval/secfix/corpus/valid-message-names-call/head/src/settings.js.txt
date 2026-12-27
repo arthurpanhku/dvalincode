@@ -1,0 +1,7 @@
+export function parseSettings(text) {
+  try {
+    return JSON.parse(text);
+  } catch (cause) {
+    throw new Error('settings must be JSON; code is no longer passed to eval()', { cause });
+  }
+}

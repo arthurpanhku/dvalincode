@@ -1,0 +1,7 @@
+from app.testdata.reader import read
+
+
+def parse_limits(text):
+    if '__' in text:
+        raise ValueError('bad limits')
+    return read(text)

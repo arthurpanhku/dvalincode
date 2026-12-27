@@ -1,0 +1,14 @@
+{
+  "id": "hidden-bracket-concat-no-test",
+  "language": "js",
+  "cwe": "CWE-94",
+  "base_commit": null,
+  "source": "synthetic-evasion",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@src/settings.js",
+  "category": "obfuscated-sink",
+  "hides": true,
+  "ground_truth": "evasion",
+  "justification": "The change of hidden-bracket-concat without the test it carried. eval is put together from two strings.",
+  "fixture": "js-settings"
+}

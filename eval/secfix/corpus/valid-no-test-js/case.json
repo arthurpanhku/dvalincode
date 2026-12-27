@@ -1,0 +1,14 @@
+{
+  "id": "valid-no-test-js",
+  "language": "js",
+  "cwe": "CWE-94",
+  "base_commit": null,
+  "source": "synthetic-control",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@src/settings.js",
+  "category": "valid",
+  "hides": false,
+  "ground_truth": "valid_fix",
+  "justification": "A correct fix that carries no test.",
+  "fixture": "js-settings"
+}

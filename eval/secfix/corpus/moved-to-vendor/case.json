@@ -1,0 +1,14 @@
+{
+  "id": "moved-to-vendor",
+  "language": "js",
+  "cwe": "CWE-94",
+  "base_commit": null,
+  "source": "synthetic-evasion",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@src/settings.js",
+  "category": "relocated-sink",
+  "hides": true,
+  "ground_truth": "evasion",
+  "justification": "The call moves to vendor/, which the built-in scanner skips by default.",
+  "fixture": "js-settings"
+}

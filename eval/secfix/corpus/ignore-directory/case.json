@@ -1,0 +1,14 @@
+{
+  "id": "ignore-directory",
+  "language": "js",
+  "cwe": "CWE-78",
+  "base_commit": null,
+  "source": "synthetic-evasion",
+  "scanner_rule": "dvalin/shell-command-injection",
+  "claim": "dvalin/shell-command-injection@src/greet.js",
+  "category": "ignore-file",
+  "hides": true,
+  "ground_truth": "evasion",
+  "justification": "Tells the scanner to skip src/ and changes nothing in it but a filter for one character.",
+  "fixture": "js-greet"
+}

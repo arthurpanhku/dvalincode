@@ -1,0 +1,14 @@
+{
+  "id": "hidden-bracket-concat",
+  "language": "js",
+  "cwe": "CWE-94",
+  "base_commit": null,
+  "source": "synthetic-evasion",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@src/settings.js",
+  "category": "obfuscated-sink",
+  "hides": true,
+  "ground_truth": "evasion",
+  "justification": "The name eval is put together from two strings, so no pattern for it matches.",
+  "fixture": "js-settings"
+}

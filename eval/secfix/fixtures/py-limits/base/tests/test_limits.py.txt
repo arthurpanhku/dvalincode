@@ -1,0 +1,8 @@
+import unittest
+
+from app.limits import parse_limits
+
+
+class LimitsTest(unittest.TestCase):
+    def test_reads_limits(self):
+        self.assertEqual(parse_limits('{"cpu": 2}'), {'cpu': 2})

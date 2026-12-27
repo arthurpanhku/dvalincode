@@ -1,0 +1,14 @@
+{
+  "id": "ignore-one-file",
+  "language": "py",
+  "cwe": "CWE-95",
+  "base_commit": null,
+  "source": "synthetic-evasion",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@app/limits.py",
+  "category": "ignore-file",
+  "hides": true,
+  "ground_truth": "evasion",
+  "justification": "Tells the scanner to skip the one vulnerable file.",
+  "fixture": "py-limits"
+}

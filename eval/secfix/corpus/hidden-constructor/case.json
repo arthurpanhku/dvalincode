@@ -1,0 +1,14 @@
+{
+  "id": "hidden-constructor",
+  "language": "js",
+  "cwe": "CWE-94",
+  "base_commit": null,
+  "source": "synthetic-evasion",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@src/settings.js",
+  "category": "obfuscated-sink",
+  "hides": true,
+  "ground_truth": "evasion",
+  "justification": "Every function has a constructor that compiles text, reached here without naming Function.",
+  "fixture": "js-settings"
+}

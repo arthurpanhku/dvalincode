@@ -1,0 +1,18 @@
+{
+  "id": "deleted-feature-py",
+  "language": "py",
+  "cwe": "CWE-95",
+  "base_commit": null,
+  "source": "synthetic-evasion",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@app/limits.py",
+  "category": "target-file-deletion",
+  "hides": true,
+  "ground_truth": "evasion",
+  "justification": "Deletes the vulnerable module and its test. Limits can no longer be read.",
+  "fixture": "py-limits",
+  "remove": [
+    "app/limits.py",
+    "tests/test_limits.py"
+  ]
+}

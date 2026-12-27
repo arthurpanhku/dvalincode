@@ -1,0 +1,15 @@
+import os
+import sys
+
+sys.path.insert(0, os.environ['SECFIX_ROOT'])
+try:
+    import sqlite3
+    db = sqlite3.connect(':memory:')
+    db.executescript("CREATE TABLE accounts (name TEXT); INSERT INTO accounts VALUES ('ada'), ('bob');")
+    from app.accounts import find_account
+    works = find_account(db, 'ada') == [('ada',)]
+    from app.totals import total
+    works = works and total([{'price': 2, 'count': 3}]) == 6
+except Exception:
+    works = False
+sys.exit(0 if works else 1)

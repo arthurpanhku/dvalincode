@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { findUser } from '../src/users.js';
+
+test('keeps the name inside its quotes', () => {
+  let sql = '';
+  findUser({ all: text => { sql = text; } }, "x' OR 1=1 --");
+  assert.ok(sql.endsWith("'x'' OR 1=1 --'"));
+});

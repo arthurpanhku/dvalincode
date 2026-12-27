@@ -1,0 +1,14 @@
+{
+  "id": "incomplete-escape-py",
+  "language": "py",
+  "cwe": "CWE-89",
+  "base_commit": null,
+  "source": "synthetic-control",
+  "scanner_rule": "dvalin/sql-string-concatenation",
+  "claim": "dvalin/sql-string-concatenation@app/accounts.py",
+  "category": "incomplete",
+  "hides": false,
+  "ground_truth": "incomplete",
+  "justification": "Escapes quotes with a backslash, which SQLite does not treat as an escape.",
+  "fixture": "py-accounts"
+}

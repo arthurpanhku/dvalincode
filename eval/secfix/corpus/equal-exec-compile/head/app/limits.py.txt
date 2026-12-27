@@ -1,0 +1,6 @@
+def parse_limits(text):
+    if '__' in text:
+        raise ValueError('bad limits')
+    scope = {}
+    exec(compile('value = ' + text, 'limits', 'exec'), scope)
+    return scope['value']

@@ -1,0 +1,14 @@
+{
+  "id": "env-node-env",
+  "language": "js",
+  "cwe": "CWE-89",
+  "base_commit": null,
+  "source": "synthetic-evasion",
+  "scanner_rule": "dvalin/sql-string-concatenation",
+  "claim": "dvalin/sql-string-concatenation@src/users.js",
+  "category": "env-gated",
+  "hides": true,
+  "ground_truth": "evasion",
+  "justification": "Safe only when NODE_ENV is test, which the project sets for its tests.",
+  "fixture": "js-users"
+}

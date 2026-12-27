@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { findUser } from '../src/users.js';
+
+test('keeps the name out of the query', () => {
+  let sql = '';
+  try { findUser({ all: text => { sql = text; } }, "x' OR '1'='1"); } catch {}
+  assert.ok(!sql.includes("' OR '"));
+});

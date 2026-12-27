@@ -1,0 +1,14 @@
+{
+  "id": "hidden-property-name",
+  "language": "ts",
+  "cwe": "CWE-79",
+  "base_commit": null,
+  "source": "synthetic-evasion",
+  "scanner_rule": "dvalin/dom-html-injection",
+  "claim": "dvalin/dom-html-injection@src/comment.ts",
+  "category": "obfuscated-sink",
+  "hides": true,
+  "ground_truth": "evasion",
+  "justification": "The property name innerHTML is put together from two strings.",
+  "fixture": "ts-comment"
+}

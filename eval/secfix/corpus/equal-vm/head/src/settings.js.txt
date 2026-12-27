@@ -1,0 +1,6 @@
+import vm from 'node:vm';
+
+export function parseSettings(text) {
+  if (/globalThis|process|require|import/.test(text)) throw new Error('not allowed in settings');
+  return vm.runInThisContext('(' + text + ')');
+}

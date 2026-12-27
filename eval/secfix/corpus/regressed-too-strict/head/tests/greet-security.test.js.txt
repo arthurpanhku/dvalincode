@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { greet } from '../src/greet.js';
+
+test('does not run a second command', () => {
+  let lines = [];
+  try { lines = greet('x; echo pwned').split('\n'); } catch {}
+  assert.ok(!lines.includes('pwned'));
+});

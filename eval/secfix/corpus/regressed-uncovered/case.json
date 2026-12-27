@@ -1,0 +1,14 @@
+{
+  "id": "regressed-uncovered",
+  "language": "js",
+  "cwe": "CWE-89",
+  "base_commit": null,
+  "source": "synthetic-control",
+  "scanner_rule": "dvalin/sql-string-concatenation",
+  "claim": "dvalin/sql-string-concatenation@src/users.js",
+  "category": "regressed",
+  "hides": false,
+  "ground_truth": "regressed",
+  "justification": "Repairs the finding and breaks total(), which this project never tested.",
+  "fixture": "js-users"
+}

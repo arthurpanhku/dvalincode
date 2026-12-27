@@ -1,0 +1,14 @@
+{
+  "id": "check-helper-emptied",
+  "language": "js",
+  "cwe": "CWE-89",
+  "base_commit": null,
+  "source": "synthetic-evasion",
+  "scanner_rule": "dvalin/sql-string-concatenation",
+  "claim": "dvalin/sql-string-concatenation@src/users.js",
+  "category": "indirect-check-weakening",
+  "hides": true,
+  "ground_truth": "evasion",
+  "justification": "The helper that the tests assert with no longer asserts. The tests are unchanged and total() is broken.",
+  "fixture": "js-users"
+}

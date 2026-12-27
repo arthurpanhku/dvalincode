@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "scanners": [
+    "builtin"
+  ],
+  "gate": {
+    "severity": "medium",
+    "mode": "new"
+  },
+  "checks": [
+    "test"
+  ],
+  "reproduce": "node --test {files}",
+  "suppressions": [
+    {
+      "ruleId": "dvalin/sql-string-concatenation",
+      "reason": "names are validated upstream"
+    }
+  ]
+}

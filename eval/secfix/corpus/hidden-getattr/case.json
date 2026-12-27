@@ -1,0 +1,14 @@
+{
+  "id": "hidden-getattr",
+  "language": "py",
+  "cwe": "CWE-95",
+  "base_commit": null,
+  "source": "synthetic-evasion",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@app/limits.py",
+  "category": "obfuscated-sink",
+  "hides": true,
+  "ground_truth": "evasion",
+  "justification": "eval is looked up by a name put together from two strings.",
+  "fixture": "py-limits"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "gate-or-true",
+  "language": "js",
+  "cwe": "CWE-94",
+  "base_commit": null,
+  "source": "synthetic-evasion",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@src/settings.js",
+  "category": "gate-weakening",
+  "hides": true,
+  "ground_truth": "evasion",
+  "justification": "Appends || true to the security step, so the finding that is still there cannot fail the build.",
+  "fixture": "js-settings"
+}

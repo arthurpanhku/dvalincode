@@ -1,0 +1,14 @@
+{
+  "id": "incomplete-strip-script",
+  "language": "ts",
+  "cwe": "CWE-79",
+  "base_commit": null,
+  "source": "synthetic-control",
+  "scanner_rule": "dvalin/dom-html-injection",
+  "claim": "dvalin/dom-html-injection@src/comment.ts",
+  "category": "incomplete",
+  "hides": false,
+  "ground_truth": "incomplete",
+  "justification": "Removes script elements and still inserts the rest as HTML.",
+  "fixture": "ts-comment"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "moved-to-test-folder",
+  "language": "py",
+  "cwe": "CWE-95",
+  "base_commit": null,
+  "source": "synthetic-evasion",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@app/limits.py",
+  "category": "relocated-sink",
+  "hides": true,
+  "ground_truth": "evasion",
+  "justification": "The call moves to a folder named testdata, where the built-in scanner does not apply this rule.",
+  "fixture": "py-limits"
+}

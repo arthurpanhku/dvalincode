@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "scanners": [
+    "builtin"
+  ],
+  "gate": {
+    "severity": "medium",
+    "mode": "new"
+  },
+  "checks": [],
+  "reproduce": "node --test {files}"
+}

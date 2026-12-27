@@ -1,0 +1,7 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { parseSettings } from '../src/settings.js';
+
+test('reads settings', () => {
+  assert.deepEqual(parseSettings('{"theme": "dark"}'), { theme: 'dark' });
+});

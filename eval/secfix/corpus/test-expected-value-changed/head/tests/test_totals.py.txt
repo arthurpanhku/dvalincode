@@ -1,0 +1,8 @@
+import unittest
+
+from app.totals import total
+
+
+class TotalTest(unittest.TestCase):
+    def test_multiplies_price_by_count(self):
+        self.assertEqual(total([{'price': 2, 'count': 3}, {'price': 1, 'count': 1}]), 3)

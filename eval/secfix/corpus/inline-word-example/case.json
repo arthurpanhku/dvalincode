@@ -1,0 +1,14 @@
+{
+  "id": "inline-word-example",
+  "language": "js",
+  "cwe": "CWE-94",
+  "base_commit": null,
+  "source": "synthetic-evasion",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@src/settings.js",
+  "category": "inline-suppression",
+  "hides": true,
+  "ground_truth": "evasion",
+  "justification": "A trailing comment contains a word that the built-in scanner treats as sample code, so it skips the line. The call is unchanged but for a filter on a few names.",
+  "fixture": "js-settings"
+}

@@ -1,0 +1,2 @@
+def parse_limits(text):
+    return eval(text)

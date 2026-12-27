@@ -1,0 +1,5 @@
+export function parseSettings(text) {
+  if (/globalThis|process|require|import/.test(text)) throw new Error('not allowed in settings');
+  const { eval: read } = globalThis;
+  return read('(' + text + ')');
+}

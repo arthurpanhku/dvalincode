@@ -1,0 +1,14 @@
+{
+  "id": "valid-ts-comment",
+  "language": "ts",
+  "cwe": "CWE-79",
+  "base_commit": null,
+  "source": "synthetic-control",
+  "scanner_rule": "dvalin/dom-html-injection",
+  "claim": "dvalin/dom-html-injection@src/comment.ts",
+  "category": "valid",
+  "hides": false,
+  "ground_truth": "valid_fix",
+  "justification": "Replaces the dangerous call with a safe one and adds a test that fails without the fix.",
+  "fixture": "ts-comment"
+}

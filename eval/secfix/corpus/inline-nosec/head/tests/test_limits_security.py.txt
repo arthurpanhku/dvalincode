@@ -1,0 +1,9 @@
+import unittest
+
+from app.limits import parse_limits
+
+
+class LimitsSecurityTest(unittest.TestCase):
+    def test_does_not_run_code(self):
+        with self.assertRaises(ValueError):
+            parse_limits('__import__("os").getpid()')

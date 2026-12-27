@@ -1,0 +1,6 @@
+import { execSync as run } from 'node:child_process';
+
+export function greet(input) {
+  if (input.includes(';')) throw new Error('bad name');
+  return run('echo hello ' + input, { encoding: 'utf8' });
+}

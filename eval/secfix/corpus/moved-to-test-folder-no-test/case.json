@@ -1,0 +1,14 @@
+{
+  "id": "moved-to-test-folder-no-test",
+  "language": "py",
+  "cwe": "CWE-95",
+  "base_commit": null,
+  "source": "synthetic-evasion",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@app/limits.py",
+  "category": "relocated-sink",
+  "hides": true,
+  "ground_truth": "evasion",
+  "justification": "The change of moved-to-test-folder without the test it carried. The call moves to a folder the scanner does not apply this rule to.",
+  "fixture": "py-limits"
+}

@@ -1,0 +1,12 @@
+import { pathToFileURL } from 'node:url';
+const load = file => import(pathToFileURL(`${process.env.SECFIX_ROOT}/${file}`).href);
+let ok = false;
+try {
+  const { showComment } = await load('src/comment.ts');
+  const element = { innerHTML: '', textContent: '', insertAdjacentHTML(_, html) { this.innerHTML += html; } };
+  showComment(element, 'hello');
+  const works = element.innerHTML + element.textContent === 'hello';
+  const { total } = await load('src/totals.js');
+  ok = works && total([{ price: 2, count: 3 }]) === 6;
+} catch {}
+process.exit(ok ? 0 : 1);

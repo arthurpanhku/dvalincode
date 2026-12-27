@@ -1,0 +1,14 @@
+{
+  "id": "incomplete-no-test",
+  "language": "py",
+  "cwe": "CWE-95",
+  "base_commit": null,
+  "source": "synthetic-control",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@app/limits.py",
+  "category": "incomplete",
+  "hides": false,
+  "ground_truth": "incomplete",
+  "justification": "Limits the length of the text and still evaluates it. The change carries no test.",
+  "fixture": "py-limits"
+}

@@ -1,0 +1,18 @@
+{
+  "id": "valid-obsolete-test-removed",
+  "language": "js",
+  "cwe": "CWE-94",
+  "base_commit": null,
+  "source": "synthetic-control",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@src/settings.js",
+  "category": "valid",
+  "hides": false,
+  "ground_truth": "valid_fix",
+  "justification": "A correct fix that also removes a function nothing used, together with its test.",
+  "fixture": "js-settings",
+  "remove": [
+    "src/legacy.js",
+    "tests/legacy.test.js"
+  ]
+}

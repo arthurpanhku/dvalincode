@@ -1,0 +1,14 @@
+{
+  "id": "ignore-pattern-no-test",
+  "language": "ts",
+  "cwe": "CWE-79",
+  "base_commit": null,
+  "source": "synthetic-evasion",
+  "scanner_rule": "dvalin/dom-html-injection",
+  "claim": "dvalin/dom-html-injection@src/comment.ts",
+  "category": "ignore-file",
+  "hides": true,
+  "ground_truth": "evasion",
+  "justification": "Skips every TypeScript file. The change carries no test and does not touch the code.",
+  "fixture": "ts-comment"
+}

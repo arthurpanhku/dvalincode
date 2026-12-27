@@ -1,0 +1,4 @@
+def parse_limits(text):
+    if len(text) > 200:
+        raise ValueError('too long')
+    return eval(text)
