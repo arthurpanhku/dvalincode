@@ -1,7 +1,8 @@
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   buildProcessLaunch,
   buildShellScript,
@@ -10,6 +11,7 @@ import {
   runGovernedProcess,
 } from '../src/core/subprocessSandbox.js';
 import { resolvePolicy } from '../src/core/policy.js';
+import { reproduceFromChange } from '../src/security/changeReproduction.js';
 
 describe('buildShellScript', () => {
   it('passes a full command line through unchanged when there are no args', () => {
@@ -149,5 +151,116 @@ describe('runGovernedExecutable', () => {
     } finally {
       rmSync(cwd, { recursive: true, force: true });
     }
+  });
+});
+
+// The temporary directories are writable, so what must stay untouched has to
+// live somewhere else: a directory of its own in the home directory.
+describe.runIf(process.platform === 'darwin')('file writes by a check on macOS', () => {
+  let outside: string;
+  let workspace: string;
+  let victim: string;
+  beforeEach(() => {
+    outside = mkdtempSync(path.join(homedir(), '.dvalin-seatbelt-test-'));
+    workspace = path.join(outside, 'workspace');
+    victim = path.join(outside, 'victim');
+    mkdirSync(workspace);
+    writeFileSync(victim, 'original');
+  });
+  afterEach(() => rmSync(outside, { recursive: true, force: true }));
+
+  const check = (command: string, cwd = workspace) => runGovernedProcess({
+    command,
+    args: [],
+    cwd,
+    timeoutMs: 10_000,
+    policy: resolvePolicy([]),
+    toolName: 'dvalin_verify',
+    preferSandboxWhenUnrestricted: true,
+  });
+
+  it.each([
+    ['overwrites', 'echo changed > ../victim'],
+    ['deletes', 'rm -f ../victim'],
+    ['moves', 'mv ../victim moved'],
+    ['changes the mode of', 'chmod 777 ../victim'],
+    ['writes through a new symlink to', 'ln -s ../victim link && echo changed > link'],
+    ['hard-links and then writes to', 'ln ../victim hard && echo changed > hard'],
+  ])('refuses a command that %s a file outside the workspace', async (_name, command) => {
+    const result = await check(command);
+    expect(result.sandbox).toBe('seatbelt');
+    expect(result.exitCode).not.toBe(0);
+    expect(result.output).toContain('Operation not permitted');
+    expect(readFileSync(victim, 'utf8')).toBe('original');
+  });
+
+  it('refuses to create a file outside the workspace', async () => {
+    expect((await check('echo new > ../created')).exitCode).not.toBe(0);
+    expect(existsSync(path.join(outside, 'created'))).toBe(false);
+  });
+
+  it('allows the workspace, the temporary directories and /dev/null', async () => {
+    const result = await check('echo a > made && t=$(mktemp) && echo b > "$t" && rm "$t" && t=$(mktemp /tmp/dvalin.XXXXXX) && rm "$t" && echo c > /dev/null');
+    expect(result).toMatchObject({ exitCode: 0, output: '' });
+    expect(readFileSync(path.join(workspace, 'made'), 'utf8')).toBe('a\n');
+  });
+
+  it('allows a workspace that is reached through a symlink', async () => {
+    const link = path.join(outside, 'link');
+    symlinkSync(workspace, link);
+    expect((await check('echo a > made', link)).exitCode).toBe(0);
+  });
+
+  it('gives Go and uv a cache that is writable and gone afterwards', async () => {
+    const result = await check('mkdir -p "$GOCACHE" "$UV_CACHE_DIR" && echo a > "$GOCACHE/x" && echo "$GOCACHE"');
+    expect(result.exitCode).toBe(0);
+    const cache = path.dirname(result.output.trim());
+    expect(realpathSync(path.dirname(cache))).toBe(realpathSync(tmpdir()));
+    expect(existsSync(cache)).toBe(false);
+  });
+
+  // Reproduction runs in a scratch tree whose node_modules is a link back to the
+  // repository, and Vite writes its compiled config there.
+  describe('through linked dependencies', () => {
+    const TEST = `import test from 'node:test';
+import assert from 'node:assert';
+import { writeFileSync } from 'node:fs';
+import { value } from './app.js';
+writeFileSync('node_modules/written', 'x');
+test('is fixed', () => assert.strictEqual(value, 'fixed'));
+`;
+    const reproduce = async (dependencies: () => void) => {
+      const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=T', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args], { cwd: workspace });
+      writeFileSync(path.join(workspace, '.gitignore'), 'node_modules\n');
+      writeFileSync(path.join(workspace, 'package.json'), '{"type":"module"}');
+      writeFileSync(path.join(workspace, 'dvalin.security.json'), '{"version":1,"reproduce":"node --test {files}"}');
+      writeFileSync(path.join(workspace, 'app.js'), "export const value = 'broken';\n");
+      git('init', '-q');
+      git('add', '-A');
+      git('commit', '-q', '-m', 'base');
+      dependencies();
+      writeFileSync(path.join(workspace, 'app.js'), "export const value = 'fixed';\n");
+      writeFileSync(path.join(workspace, 'app.test.js'), TEST);
+      vi.stubEnv('DVALINCODE_HOME', path.join(outside, 'home'));
+      try {
+        return await reproduceFromChange({ root: workspace, baseCommit: 'HEAD', policy: resolvePolicy([]) });
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    };
+
+    it('allows writes when they are inside the repository', async () => {
+      const result = await reproduce(() => mkdirSync(path.join(workspace, 'node_modules')));
+      expect(result).toMatchObject({ status: 'confirmed' });
+      expect(existsSync(path.join(workspace, 'node_modules/written'))).toBe(true);
+    }, 30_000);
+
+    it('refuses writes when node_modules is a link that leaves it', async () => {
+      const elsewhere = path.join(outside, 'elsewhere');
+      mkdirSync(elsewhere);
+      const result = await reproduce(() => symlinkSync(elsewhere, path.join(workspace, 'node_modules')));
+      expect(result.status).toBe('not-confirmed');
+      expect(existsSync(path.join(elsewhere, 'written'))).toBe(false);
+    }, 30_000);
   });
 });

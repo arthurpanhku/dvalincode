@@ -63,7 +63,8 @@ effect without crossing a labeled control box.**
   they do **only under `network: off`** (§7).
 - **Residual risk.** By default, checks on Linux are not sandboxed: they have the
   network and file access of the user running Dvalin, and most CI runs on Linux.
-  On macOS they are offline but can write any file that user can.
+  On macOS they are offline and can write only to the workspace and temporary
+  directories, but up to v0.31.0 they could write any file that user can.
   Set `network: off` with Bubblewrap installed, or use a disposable runner that
   holds no secrets. Steps of one job share a machine. To sign for code you do
   not trust at all, verify in one job and sign in another. This was a
@@ -164,16 +165,24 @@ effect without crossing a labeled control box.**
 
   | | `network: on` (default) | `network: off` |
   |---|---|---|
-  | macOS, project checks | Seatbelt, no network | Seatbelt, no network |
+  | macOS, project checks | Seatbelt, no network, limited writes | Seatbelt, no network, limited writes |
   | macOS, external scanners | not sandboxed | Seatbelt, no network |
   | Linux, both | **not sandboxed** | Bubblewrap, no network; refused if it is not installed |
   | Windows, both | **not sandboxed** | refused |
 
   Under `off` this is **fail-closed**: if the restriction can't be enforced, the
   launch is blocked, not run advisory. Bubblewrap also makes everything outside
-  the workspace read-only and gives the process an empty `/tmp`. **Seatbelt, as
-  configured today, denies only the network: it does not limit file writes.**
-  Neither limits which files can be read.
+  the workspace read-only and gives the process an empty `/tmp`. Seatbelt lets a
+  project check write only to the workspace, the temporary directories and `/dev`
+  (up to v0.31.0 it did not limit writes at all). While a change's tests are
+  reproduced, that includes the dependency directories Dvalin links in, if they
+  are inside the repository. Go and uv get a cache that is deleted after each
+  check. Scanners on macOS are only kept offline: they are programs you
+  installed, and they keep databases in the home directory.
+- **Not limited.** Neither sandbox limits which files can be read. The workspace
+  includes its `.git` directory, so a check can change hooks and git settings
+  there. Seatbelt starts from "allow", so it does not stop a check from asking
+  another program on the machine to act for it.
 - **Residual risk.** Under the default policy there is no isolation to escape on
   Linux or Windows. **Windows has no v1 mechanism** — restricted policies
   fail-closed (block the launch) rather than sandbox it.
@@ -227,8 +236,8 @@ effect without crossing a labeled control box.**
   Verify in one job and sign in another where the change is wholly untrusted.
 - A verdict about code quality, correctness, or defects outside the recorded
   coverage — FVP-1 §0 is inherited in full.
-- Isolation of the checks on Linux under the default policy, or of the file system
-  on macOS under any policy (see §7).
+- Isolation of the checks on Linux under the default policy, or of what they can
+  read on any platform (see §7).
 - Windows subprocess network isolation (see §7).
 - Signed binaries (see §6); build provenance *is* attested through Sigstore.
 
