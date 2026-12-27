@@ -47,11 +47,13 @@
 
 - **安全修复：macOS 上的检查不能再随意写你的磁盘。** 项目的检查就是被裁判的代码。过去它们虽然断网，
   却能改写你有权限写的任何文件。现在只能写工作区和临时目录。受影响版本为 v0.31.0 及更早版本。
-  读取文件仍然不受限制。
+  读取文件仍然不受限制。详见
+  [GHSA-86jg-293q-96cj](https://github.com/arthurpanhku/dvalincode/security/advisories/GHSA-86jg-293q-96cj)。
 - **安全修复：修复过程不能再解除它开始时的组织策略。** `verify`、`remediate` 和 MCP 验证工具过去会
   重新读取工作区里的 `dvalin.policy.json`，所以修复只要删掉或放宽这个文件，它的检查就不受这些限制约束。
-  现在它们沿用工作开始时的策略，中途的改动只能增加限制，不能解除。受影响版本为 v0.31.0 及更早版本；
-  写在机器级策略里的限制不受影响。
+  现在它们沿用工作开始时的策略，中途的改动只能增加限制，不能解除。受影响版本为 v0.18.0 到 v0.31.0；
+  写在机器级策略里的限制不受影响。详见
+  [GHSA-cg9m-mjwj-4r6p](https://github.com/arthurpanhku/dvalincode/security/advisories/GHSA-cg9m-mjwj-4r6p)。
 
 **可能需要你调整的地方：**
 
