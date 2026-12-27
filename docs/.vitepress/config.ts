@@ -95,7 +95,10 @@ export default defineConfig({
         },
         {
           text: '案例',
-          items: [{ text: '当裁判判错了', link: '/zh/blog/when-the-referee-was-wrong' }],
+          items: [
+            { text: '判定十个来自外部项目的修复', link: '/zh/blog/ten-fixes-from-other-projects' },
+            { text: '当裁判判错了', link: '/zh/blog/when-the-referee-was-wrong' },
+          ],
         },
       ],
       '/': [
@@ -144,6 +147,7 @@ export default defineConfig({
           text: 'Blog',
           items: [
             { text: 'All posts', link: '/blog/' },
+            { text: 'Case study: ten fixes from other projects', link: '/blog/ten-fixes-from-other-projects' },
             { text: 'Case study: when the referee was wrong', link: '/blog/when-the-referee-was-wrong' },
             { text: 'Enforced vs advisory', link: '/blog/enforced-vs-advisory' },
           ],
