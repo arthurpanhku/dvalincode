@@ -60,13 +60,15 @@ the GitHub Action on Linux runners, nothing changes for you.
 - **Security fix: on macOS, a check can no longer write anywhere on your disk.** A
   project's checks are the code being judged. They ran without network, but could
   write any file you can. They can now write only to the workspace and temporary
-  directories. Affects v0.31.0 and earlier. Reading files is still not limited.
+  directories. Affects v0.31.0 and earlier. Reading files is still not limited. See
+  [GHSA-86jg-293q-96cj](https://github.com/arthurpanhku/dvalincode/security/advisories/GHSA-86jg-293q-96cj).
 - **Security fix: a repair cannot lift the org policy it started under.** `verify`,
   `remediate` and the MCP verification tool reread `dvalin.policy.json` from the
   workspace, so a repair that deleted or relaxed the file had its checks run
   without those limits. They now keep the policy from the start of the work. An
-  edit made meanwhile can add a limit, but not lift one. Affects v0.31.0 and
-  earlier; limits in the machine policy were not affected.
+  edit made meanwhile can add a limit, but not lift one. Affects v0.18.0 to
+  v0.31.0; limits in the machine policy were not affected. See
+  [GHSA-cg9m-mjwj-4r6p](https://github.com/arthurpanhku/dvalincode/security/advisories/GHSA-cg9m-mjwj-4r6p).
 
 **What may need a change:**
 
