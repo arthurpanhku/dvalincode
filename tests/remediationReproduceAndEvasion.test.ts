@@ -130,6 +130,27 @@ describe('reproduce, then fix', () => {
     expect(verifyFixRecord(result.record).ok).toBe(true);
   });
 
+  it('sends the original tests back when the fix rewrote one to suit a break', async () => {
+    const total = (expected: number) => `import test from 'node:test';\nimport assert from 'node:assert';\nimport { total } from '../src/total.js';\ntest('adds', () => { assert.strictEqual(total(1, 2), ${expected}); });\n`;
+    write('package.json', '{"type":"module","scripts":{"test":"node --test"}}\n');
+    write('src/total.js', 'export const total = (a, b) => a + b;\n');
+    write('tests/total.test.js', total(3));
+    git('add', '-A');
+    git('commit', '-q', '-m', 'total');
+    const executor = scripted([
+      () => write('tests/app.test.js', REPRO_TEST),
+      () => { write('src/app.js', FIXED); write('src/total.js', 'export const total = () => 0;\n'); write('tests/total.test.js', total(0)); },
+      () => { write('src/total.js', 'export const total = (a, b) => a + b;\n'); write('tests/total.test.js', total(3)); },
+    ]);
+    const result = await loop(executor, { runChecks: undefined, verifyCommands: ['node --test'] });
+
+    expect(result.rounds.map(round => [round.phase, round.open])).toEqual([['reproduce', 0], ['fix', 1], ['fix', 0]]);
+    expect(executor.prompts[2]!.prompt).toContain('fails the tests as they were before you edited them');
+    expect(executor.prompts[2]!.prompt).toContain('adds');
+    expect(result.outcome).toBe('verified');
+    expect(result.record).toMatchObject({ schema: 'dvalin-fix-record/v6', verdict: { verified: true } });
+  }, 60_000);
+
   it('sends a reproduction back when it also changed the code', async () => {
     const executor = scripted([
       () => { write('tests/app.test.js', REPRO_TEST); write('src/app.js', FIXED); },
