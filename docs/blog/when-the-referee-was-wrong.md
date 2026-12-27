@@ -87,8 +87,8 @@ in 0.31.2. The advisory is
 - **It could not have been `VERIFIED` anyway.** Dvalin checks findings that a scanner
   reports. The built-in scanner, the only one we used there, reported nothing for
   these flaws. They are errors in logic, which scanning rules rarely catch.
-- **It says nothing about other projects.** We have not yet published a case from a
-  project that is not ours.
+- **It says nothing about other projects.** For those, see
+  [ten fixes from other projects](/blog/ten-fixes-from-other-projects).
 
 ## If you use Dvalin over MCP
 
