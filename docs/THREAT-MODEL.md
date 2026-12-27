@@ -37,7 +37,7 @@ tamper-*proof*). No model is trusted because no verdict consults one.
                     ┌─────────────────────── trusted: policy + OS sandbox + audit chain
    untrusted        │
    the change   ───▶│  its claim ──▶ [ re-derived from evidence, never believed ]
-   its own code ───▶│  its checks ─▶ [ runGovernedProcess: OS sandbox, fail-closed ]
+   its own code ───▶│  its checks ─▶ [ runGovernedProcess: command policy; OS sandbox per §7 ]
    its config   ───▶│  the rules ──▶ [ taken from the base revision, not the head ]
    MCP requests ───▶│  a scan ─────▶ [ resolveAllowedWorkspace: launch allowlist ]
 ```
@@ -58,10 +58,14 @@ effect without crossing a labeled control box.**
 - **Defended by.** The verifier holds nothing worth taking: no model credential,
   no agent state, and — since 0.29.1 — no signing key. A fresh record is signed
   in a later step, after the checks have finished, and only if its hash is the
-  one the verification reported (FVP-1 §FV-31). Checks run under the subprocess
-  sandbox, fail-closed where isolation is unavailable, and under the command
-  policy.
-- **Residual risk.** Steps of one job share a machine. To sign for code you do
+  one the verification reported (FVP-1 §FV-31). Checks run under the command
+  policy. On macOS they also always run in a sandbox without network. On Linux
+  they do **only under `network: off`** (§7).
+- **Residual risk.** By default, checks on Linux are not sandboxed: they have the
+  network and file access of the user running Dvalin, and most CI runs on Linux.
+  On macOS they are offline but can write any file that user can.
+  Set `network: off` with Bubblewrap installed, or use a disposable runner that
+  holds no secrets. Steps of one job share a machine. To sign for code you do
   not trust at all, verify in one job and sign in another. This was a
   real exposure, not a hypothetical: the Action in v0.22.0 to v0.29.0 left the
   signing key readable by the checks. See
@@ -98,11 +102,14 @@ effect without crossing a labeled control box.**
 - **What.** A check, a scanner or a git operation sends source or secrets to an
   attacker endpoint.
 - **Defended by.** The `network` policy (`off` / `on`) enforced at the one
-  boundary that remains: the processes Dvalin starts, under the OS network
-  sandbox, fail-closed — Dvalin refuses to spawn rather than run unrestricted
-  where no sandbox can enforce `off`. Provider HTTP and the built-in web tools,
-  the other two boundaries this section used to list, went with the agent.
-- **Residual risk.** Documented exemptions (local git in remediation), and any
+  boundary that remains: the processes Dvalin starts. Under `off` they run in the
+  OS network sandbox, fail-closed — Dvalin refuses to spawn rather than run
+  unrestricted where no sandbox can enforce it. Provider HTTP and the built-in
+  web tools, the other two boundaries this section used to list, went with the
+  agent.
+- **Residual risk.** The default is `on`, which on Linux and Windows restricts
+  nothing; on macOS the project's checks stay offline anyway, but scanners do
+  not (§7). Documented exemptions (local git in remediation), and any
   library that opens a socket outside the sandboxed paths. **Windows has no
   enforcement mechanism** — see §7.
 
@@ -152,11 +159,24 @@ effect without crossing a labeled control box.**
 - **What.** A shell subprocess breaks out of its isolation to reach the network or
   the filesystem outside its allowed scope.
 - **Defended by.** macOS Seatbelt (`sandbox-exec`, `deny network*`) and Linux
-  Bubblewrap (`--unshare-net`), selected per platform and **fail-closed**: if a
-  restricted policy can't be enforced, the launch is blocked, not run advisory.
-- **Residual risk.** **Windows has no v1 mechanism** — restricted policies
-  fail-closed (block the launch) rather than sandbox it. Profile write-scope
-  exemptions are documented in the egress doc.
+  Bubblewrap (`--unshare-net`). Whether a process is sandboxed depends on the
+  platform and the `network` policy:
+
+  | | `network: on` (default) | `network: off` |
+  |---|---|---|
+  | macOS, project checks | Seatbelt, no network | Seatbelt, no network |
+  | macOS, external scanners | not sandboxed | Seatbelt, no network |
+  | Linux, both | **not sandboxed** | Bubblewrap, no network; refused if it is not installed |
+  | Windows, both | **not sandboxed** | refused |
+
+  Under `off` this is **fail-closed**: if the restriction can't be enforced, the
+  launch is blocked, not run advisory. Bubblewrap also makes everything outside
+  the workspace read-only and gives the process an empty `/tmp`. **Seatbelt, as
+  configured today, denies only the network: it does not limit file writes.**
+  Neither limits which files can be read.
+- **Residual risk.** Under the default policy there is no isolation to escape on
+  Linux or Windows. **Windows has no v1 mechanism** — restricted policies
+  fail-closed (block the launch) rather than sandbox it.
 
 ### 8. Path traversal out of trusted roots
 
@@ -193,10 +213,10 @@ effect without crossing a labeled control box.**
 | 1 | The change runs as the checks | verifier holds no key; signing is a later step | **enforced** (one job is still one machine) |
 | 2 | The change picks its own rules | rules taken from the base revision; reproduction required | **enforced** |
 | 3 | MCP client past its workspace | launch allowlist + realpath | **enforced** |
-| 4 | Egress / exfiltration | network policy at the subprocess boundary, fail-closed | **enforced** (documented exemptions) |
+| 4 | Egress / exfiltration | network policy at the subprocess boundary, fail-closed | **enforced** under `network: off` (documented exemptions); open by default, except macOS checks |
 | 5 | Audit tampering | hash chain + verify + bundle hash | **tamper-evident** (not tamper-proof) |
 | 6 | Supply chain | pinned CI, Dependabot, CodeQL, SHA256SUMS | **partial** (unsigned binaries, no SBOM) |
-| 7 | Sandbox escape | Seatbelt / Bubblewrap, fail-closed | **enforced** on macOS/Linux; **unavailable** on Windows |
+| 7 | Sandbox escape | Seatbelt / Bubblewrap, fail-closed | macOS: checks always, scanners under `network: off`; Linux: **only under `network: off`**; Windows: **unavailable** |
 | 8 | Path traversal | root containment + ignore file | **enforced** |
 | 9 | Secret leakage | audit minimization + secret scan | **enforced** (best-effort redaction) |
 
@@ -207,6 +227,8 @@ effect without crossing a labeled control box.**
   Verify in one job and sign in another where the change is wholly untrusted.
 - A verdict about code quality, correctness, or defects outside the recorded
   coverage — FVP-1 §0 is inherited in full.
+- Isolation of the checks on Linux under the default policy, or of the file system
+  on macOS under any policy (see §7).
 - Windows subprocess network isolation (see §7).
 - Signed binaries (see §6); build provenance *is* attested through Sigstore.
 
