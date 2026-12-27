@@ -72,7 +72,7 @@ export async function resolveReproRunner(cwd: string, options: { flag?: string; 
  * The interpreter that has the project's dependencies: its virtualenv, active
  * or not, then whichever name this system uses. macOS ships no `python`.
  */
-async function pythonFor(cwd: string): Promise<string> {
+export async function pythonFor(cwd: string): Promise<string> {
   for (const candidate of ['.venv/bin/python', 'venv/bin/python', '.venv/Scripts/python.exe', 'venv/Scripts/python.exe']) {
     if (await isFile(path.join(cwd, candidate))) return candidate;
   }

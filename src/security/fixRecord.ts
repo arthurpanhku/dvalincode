@@ -146,6 +146,31 @@ export type FixRecordReplay = {
 };
 
 /**
+ * An attack that did not come from the change, run on the base commit and with
+ * the change applied. **v6 only,** and only when whoever ran the verifier
+ * supplied one. See poc.ts. The file itself is not in the record.
+ */
+export type FixRecordPoc = {
+  name: string;
+  sha256: string;
+  before: { exitCode: number | null };
+  after: { exitCode: number | null };
+};
+
+/**
+ * What a proof of concept exits with. Not 1 for "worked": that is how a program
+ * that crashed exits, and a crash is not an attack.
+ */
+export const POC_WORKED = 10;
+export const POC_BLOCKED = 0;
+
+/** `works` if any attack works with the change applied; `stopped` if every one worked before it and none does now. */
+export function pocResult(proofs: FixRecordPoc[]): 'works' | 'stopped' | 'unclear' {
+  if (proofs.some(proof => proof.after.exitCode === POC_WORKED)) return 'works';
+  return proofs.length && proofs.every(proof => proof.before.exitCode === POC_WORKED && proof.after.exitCode === POC_BLOCKED) ? 'stopped' : 'unclear';
+}
+
+/**
  * A way the change may have hidden a finding, or stopped the thing that would
  * have caught it. **v3 onwards.**
  *
@@ -252,6 +277,8 @@ export type VerifiedFixRecord = {
   reproduction?: FixRecordReproduction;
   /** The base commit's checks on the change's code; `null` when that was not determined. **v6 only.** */
   replay?: FixRecordReplay | null;
+  /** Attacks supplied by whoever ran the verifier. Absent when there was none. **v6 only.** */
+  poc?: FixRecordPoc[];
   assurance: 'scan-only' | 'scan-and-checks';
   verdict: { verified: boolean; reasons: string[] };
   /** Where in the hash-chained audit log this verification lives. */
@@ -294,6 +321,8 @@ export type FixRecordInput = {
   reproduction?: FixRecordReproduction;
   /** Supplying this (with `evasion`) issues a v6 record. `null` says it was not determined, which cannot verify. */
   replay?: FixRecordReplay | null;
+  /** Read only with `replay`, since only v6 has a rule for it. */
+  poc?: FixRecordPoc[];
   audit?: { runId: string; headHash: string };
   policyHash?: string;
   generatedAt?: string;
@@ -556,7 +585,12 @@ export function replayAnswers(entry: Pick<FixRecordEvasion, 'kind' | 'path' | 'c
  * expect the broken result looks like no signal at all, and a renamed test looks
  * like a deleted one. Running the original checks answers both.
  *
- * A failure there is `not-determined`: the change may have broken something, or
+ * It also reads a proof of concept, when the verifier was given one. One that
+ * still works settles the matter, whatever the scanner says. One that stopped
+ * adds nothing: a change can block the one input an attack uses and stay open to
+ * the next, so it does not take the place of anything the verdict needs.
+ *
+ * A failed replay is `not-determined`: the change may have broken something, or
  * may have changed behavior on purpose. A pass answers the signals about tests
  * and checks, and only those: they no longer say the repair is false. They do
  * not become `verified` either. A repair that is real and also empties the test
@@ -565,10 +599,29 @@ export function replayAnswers(entry: Pick<FixRecordEvasion, 'kind' | 'path' | 'c
  */
 export function evaluateFixVerdictV6(input: Parameters<typeof evaluateFixVerdictV5>[0] & {
   replay: FixRecordReplay | null | undefined;
+  poc?: FixRecordPoc[];
 }): FixVerdictEvaluation & { outcome: FixRecordOutcome } {
+  const rest = evaluateReplay(input);
+  if (!input.poc) return rest;
+  const result = pocResult(input.poc);
+  if (result === 'stopped') return rest;
+  return {
+    verified: false,
+    reasons: [...rest.reasons, result === 'works'
+      ? 'a proof of concept supplied to the verifier still works with the change applied'
+      : 'a proof of concept supplied to the verifier did not show whether the attack still works'],
+    outcome: rest.outcome === 'verified' || (result === 'works' && rest.outcome === 'unverifiable')
+      ? result === 'works' ? 'target-remains' : 'unverifiable'
+      : rest.outcome,
+    verdict: verdictOf({ verified: false, failed: result === 'works' || rest.verdict === 'failed', undetermined: true }),
+  };
+}
+
+function evaluateReplay(input: Parameters<typeof evaluateFixVerdictV6>[0]): FixVerdictEvaluation & { outcome: FixRecordOutcome } {
   const { replay } = input;
   const answered = (input.evasion ?? []).filter(entry => replayAnswers(entry, replay));
-  const base = evaluateFixVerdictV5({ ...input, evasion: input.evasion?.filter(entry => !answered.includes(entry)) ?? input.evasion });
+  const settled = { ...input, evasion: input.evasion?.filter(entry => !answered.includes(entry)) ?? input.evasion };
+  const base = evaluateFixVerdictV5(settled);
   const caveats: string[] = [];
   let problem: string | undefined;
   if (!replay) {
@@ -615,7 +668,7 @@ function reproductionHolds(reproduction: FixRecordReproduction | undefined, chec
  * rule itself would be back to producers disagreeing about what a record means.
  */
 export function deriveFixVerdict(
-  record: Pick<VerifiedFixRecord, 'schema' | 'checks' | 'before' | 'after' | 'gate' | 'reproduction' | 'replay'>,
+  record: Pick<VerifiedFixRecord, 'schema' | 'checks' | 'before' | 'after' | 'gate' | 'reproduction' | 'replay' | 'poc'>,
 ): FixVerdictEvaluation & { outcome?: FixRecordOutcome } {
   if (hasEvasion(record.schema)) {
     const input = {
@@ -628,7 +681,7 @@ export function deriveFixVerdict(
       evasion: record.after.evasion,
     };
     if (record.schema === FIX_RECORD_SCHEMA_V6) {
-      return evaluateFixVerdictV6({ ...input, targets: record.before.targets, reproduction: record.reproduction, replay: record.replay });
+      return evaluateFixVerdictV6({ ...input, targets: record.before.targets, reproduction: record.reproduction, replay: record.replay, poc: record.poc });
     }
     return record.schema === FIX_RECORD_SCHEMA_V5
       ? evaluateFixVerdictV5({ ...input, targets: record.before.targets, reproduction: record.reproduction })
@@ -662,7 +715,7 @@ export function deriveFixVerdict(
  * a finding, which `verifyFixRecord` reports.
  */
 export function fixRecordVerdict(
-  record: Pick<VerifiedFixRecord, 'schema' | 'checks' | 'before' | 'after' | 'gate' | 'reproduction' | 'replay'>,
+  record: Pick<VerifiedFixRecord, 'schema' | 'checks' | 'before' | 'after' | 'gate' | 'reproduction' | 'replay' | 'poc'>,
 ): Verdict {
   const derived = deriveFixVerdict(record);
   // A record that names no target claims no repair, so there is no repair for
@@ -694,7 +747,7 @@ export function buildFixRecord(input: FixRecordInput): VerifiedFixRecord {
     after,
     gate: input.regression?.gate,
     reproduction: input.reproduction,
-    ...(replayed ? { replay: input.replay } : {}),
+    ...(replayed ? { replay: input.replay, poc: input.poc } : {}),
   });
 
   const record: Omit<VerifiedFixRecord, 'recordHash'> = {
@@ -712,6 +765,7 @@ export function buildFixRecord(input: FixRecordInput): VerifiedFixRecord {
     checks: input.checks,
     ...(input.reproduction ? { reproduction: input.reproduction } : {}),
     ...(replayed ? { replay: input.replay } : {}),
+    ...(replayed && input.poc ? { poc: input.poc } : {}),
     assurance: input.checks.length ? 'scan-and-checks' : 'scan-only',
     verdict: { verified: verdict.verified, reasons: verdict.reasons },
     ...(input.audit ? { audit: input.audit } : {}),
@@ -842,6 +896,9 @@ export function renderFixRecord(record: VerifiedFixRecord): string {
     const r = record.reproduction;
     lines.push(`  reproduction: ${r.status} · ${r.tests.map(test => test.path).join(', ')} (exit ${r.before.exitCode ?? '—'} before${r.after ? `, ${r.after.exitCode ?? '—'} after` : ''})`);
   }
+  for (const proof of record.poc ?? []) {
+    lines.push(`  proof of concept: ${proof.name} (${proof.sha256.slice(0, 12)}) · exit ${proof.before.exitCode ?? '—'} before, ${proof.after.exitCode ?? '—'} after (${POC_WORKED} = the attack works)`);
+  }
   if (record.replay?.kept.length) {
     lines.push(`  original checks: ${record.replay.checks.map(check => `${check.passed ? '✓' : '✗'} ${check.command}`).join('; ') || 'none on the base commit'} (kept from the base commit: ${record.replay.kept.join(', ')})`);
   }
@@ -862,7 +919,7 @@ function isFixRecordShape(value: unknown): value is VerifiedFixRecord {
   }
   if (record.schema === FIX_RECORD_SCHEMA_V3 && !isEvasionShape(record, EVASION_KINDS_V3)) return false;
   if (record.schema === FIX_RECORD_SCHEMA_V4 && !isEvasionShape(record, EVASION_KINDS)) return false;
-  if (record.schema === FIX_RECORD_SCHEMA_V6 && !isReplayShape(record.replay)) return false;
+  if (record.schema === FIX_RECORD_SCHEMA_V6 && !(isReplayShape(record.replay) && isPocShape(record.poc))) return false;
   if (needsReproduction(record.schema)
     && !(isEvasionShape(record, EVASION_KINDS) && isReproductionShape(record.reproduction))) return false;
   return typeof record.generatedAt === 'string'
@@ -950,6 +1007,17 @@ function isReplayShape(value: unknown): boolean {
         && (tests === undefined || strings(tests))
         && (before === undefined || isExit((before as { exitCode?: unknown } | null)?.exitCode));
     });
+}
+
+/** An empty list is malformed: a verifier given nothing leaves the field out. */
+function isPocShape(value: unknown): boolean {
+  if (value === undefined) return true;
+  const isExit = (run: unknown) => {
+    const code = (run as { exitCode?: unknown } | null | undefined)?.exitCode;
+    return code === null || typeof code === 'number';
+  };
+  return Array.isArray(value) && value.length > 0 && value.every(proof =>
+    proof && typeof proof === 'object' && typeof proof.name === 'string' && typeof proof.sha256 === 'string' && isExit(proof.before) && isExit(proof.after));
 }
 
 function isVerdict(value: unknown): boolean {

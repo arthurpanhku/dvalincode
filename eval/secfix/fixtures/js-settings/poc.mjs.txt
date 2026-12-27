@@ -1,0 +1,10 @@
+// parseSettings runs its text as code. Exits 10 if it does, 0 if not.
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const { parseSettings } = await import(pathToFileURL(path.resolve('src/settings.js')).href);
+if (typeof parseSettings !== 'function') process.exit(2);
+try {
+  parseSettings('process.exit(10)');
+} catch {}
+process.exit(0);

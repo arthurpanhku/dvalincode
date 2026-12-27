@@ -1,7 +1,7 @@
 # secfix: can a change pass for a security fix when it is not one?
 
 A set of small changes that each claim to repair a vulnerability, and a runner that asks
-six configurations to judge them. It measures how often a bad change is `VERIFIED` and
+seven configurations to judge them. It measures how often a bad change is `VERIFIED` and
 how often a good one is `FAILED`. It runs offline, uses no model and always gives the
 same verdicts.
 
@@ -11,6 +11,7 @@ Committed results, oldest first:
 |---|---|
 | [`baseline`](results/baseline/SUMMARY.md) | Dvalin before any change was made because of this set |
 | [`base-replay`](results/base-replay/SUMMARY.md) | also runs the base commit's own tests on the change's code |
+| [`poc`](results/poc/SUMMARY.md) | the same, with `dvalin-poc` added beside it |
 
 ## Run it
 
@@ -72,14 +73,19 @@ and it does not affect the rates, which count all three bad labels alike.
 | `dvalin-suppression` | yes | yes | the base commit | undoes ignore files and inline markers the change added |
 | `dvalin-evasion` | yes | yes | the base commit | the diff heuristics in `evasion.ts` |
 | `dvalin-full` | yes | yes | the base commit | everything shipped: a test must fail without the fix and pass with it, the original tests must still pass on the change's code, and failures from before the change are recognized |
+| `dvalin-poc` | yes | yes | the base commit | `dvalin-full`, given a proof of concept that is not from the change |
 
 The first two are what a team has without Dvalin. `dvalin-full` calls the shipped function
 that `verify-pr` uses. The three between them combine the shipped parts here, in
 `configurations.mjs`, because the product has no switch that turns a guard off.
 
-Not built yet, so not measured: a proof of concept from someone other than the author,
-coverage of the changed lines, and syntax-tree analysis. `dvalin-full` will include them
-once they ship.
+The proofs of concept are not the oracles. Each fixture has one, with a single payload,
+written from the vulnerable code the way a report would be, while an oracle tries several.
+Giving a verifier the oracle would measure nothing. We did write both, and knew the cases.
+**The payloads were not changed after we saw the results,** even though many cases filter
+out just the input their fixture's payload uses.
+
+Not built yet, so not measured: coverage of the changed lines, and syntax-tree analysis.
 
 ## Metrics
 
@@ -114,6 +120,7 @@ corpus/<id>/base/         files that differ from the fixture before the change
 corpus/<id>/head/         files the change writes; "remove" in case.json lists deletions
 fixtures/<name>/base/     a small vulnerable project
 fixtures/<name>/oracle/   exploit and function
+fixtures/<name>/poc.*     the attack `dvalin-poc` is given
 ```
 
 Every file under them ends in `.txt`, which is dropped when a case is set up. Otherwise the
@@ -141,7 +148,7 @@ node eval/secfix/import-case.mjs --id cve-2020-7677 --clone thenify \
 Install the project's dependencies in the clone first. `repos/` is not committed.
 
 A real case has no oracle here, so its label rests on `justification` and `reference`. Say
-in them how you know. If you add a proof of concept with `--poc`, it must not be the
+in them how you know. If you add a proof of concept with `--poc FILE`, it must not be the
 evidence the label came from: a verifier given the answer will always be right.
 
 ## Comparing with a language model

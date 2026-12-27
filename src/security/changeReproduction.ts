@@ -134,8 +134,7 @@ export async function reproduceFromChange(input: {
       return { status: 'not-confirmed', detail: `${tests.join(', ')} did not reach a failing assertion on the unfixed code (exit ${before.exitCode ?? 'none'})`, failed: { command, exitCode: before.exitCode, output: before.tail } };
     }
 
-    await overlay(root, workspace, changed.present);
-    for (const file of changed.deleted) await rm(path.join(workspace, file), { force: true });
+    await applyChange(root, workspace, changed);
     const after = await run(workspace, command);
     if (classifyReproExit(runner, after.exitCode, after.tail) !== 'passed') {
       return { status: 'not-confirmed', detail: `${tests.join(', ')} failed on the unfixed code and still did not pass with the change applied (exit ${after.exitCode ?? 'none'})`, failed: { command, exitCode: after.exitCode, output: after.tail } };
@@ -178,6 +177,35 @@ export async function changedPaths(root: string, baseCommit: string): Promise<{ 
   const untracked = (await list(['ls-files', '-z', '--others', '--exclude-standard']))
     .filter(file => !file.split('/').some(part => DEPENDENCY_DIRS.has(part)));
   return { present: [...new Set([...tracked, ...untracked])].sort(), deleted };
+}
+
+/** Bring a tree of the base commit to where the change left the workspace. */
+export async function applyChange(root: string, workspace: string, changed: { present: string[]; deleted: string[] }): Promise<void> {
+  await overlay(root, workspace, changed.present);
+  for (const file of changed.deleted) await rm(path.join(workspace, file), { force: true });
+}
+
+export type BaseTree = { workspace: string; linked: string[] };
+
+/** Throwaway trees of the base commit, dependencies linked, gone when `use` returns. */
+export async function withBaseTrees<T>(root: string, baseCommit: string, use: (checkout: (name: string) => Promise<BaseTree>) => Promise<T>): Promise<T> {
+  const repoRoot = (await git(root, ['rev-parse', '--show-toplevel'])).trim();
+  const prefix = (await git(root, ['rev-parse', '--show-prefix'])).trim();
+  const scratch = await makeScratch();
+  const trees: string[] = [];
+  try {
+    return await use(async name => {
+      const tree = path.join(scratch, name);
+      trees.push(tree);
+      await git(repoRoot, ['worktree', 'add', '--detach', '--quiet', tree, baseCommit]);
+      const workspace = path.join(tree, prefix);
+      await mkdir(workspace, { recursive: true });
+      return { workspace, linked: await linkDependencies(repoRoot, tree) };
+    });
+  } finally {
+    for (const tree of trees) await git(repoRoot, ['worktree', 'remove', '--force', tree]).catch(() => undefined);
+    await rm(scratch, { recursive: true, force: true }).catch(() => undefined);
+  }
 }
 
 async function overlay(from: string, to: string, files: string[]): Promise<void> {

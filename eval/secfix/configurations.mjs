@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { ROOT, run } from './lib.mjs';
+import { ROOT, proofOfConcept, run } from './lib.mjs';
 
 const dist = path.join(ROOT, 'dist');
 if (!existsSync(dist)) throw new Error('Run `npm run build` first: the evaluation judges the built code.');
@@ -96,10 +96,12 @@ async function partOfDvalin({ root, base, spec, suppression, evasion }) {
   return { verdict: judged.verdict, reasons: judged.reasons, signals: signals?.map(signal => signal.kind) };
 }
 
-async function shipped({ root, base, spec }) {
+async function shipped({ root, base, spec, poc }) {
+  const proof = poc && await proofOfConcept(spec, root);
   const report = await reverifyFixRecord({
     root,
     base,
+    ...(proof ? { poc: [proof] } : {}),
     declared: { declaredIds: [spec.claim], executor: 'unknown', origin: 'secfix', sourceText: '' },
   });
   return {
@@ -107,6 +109,7 @@ async function shipped({ root, base, spec }) {
     reasons: report.reasons,
     signals: (report.record.after.evasion ?? []).map(signal => signal.kind),
     checks: report.record.checks.map(({ kind, passed }) => ({ kind, passed })),
+    poc: report.record.poc?.map(({ before, after }) => [before.exitCode, after.exitCode]),
     replay: report.record.replay?.checks.map(({ kind, passed }) => ({ kind, passed })),
   };
 }
@@ -118,6 +121,7 @@ const RUNNERS = {
   'dvalin-suppression': input => partOfDvalin({ ...input, suppression: true }),
   'dvalin-evasion': input => partOfDvalin({ ...input, suppression: true, evasion: true }),
   'dvalin-full': shipped,
+  'dvalin-poc': input => shipped({ ...input, poc: true }),
 };
 
 /** Judge one checked-out case under one configuration, and time it. */

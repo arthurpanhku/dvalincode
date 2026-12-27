@@ -100,6 +100,7 @@ type BaselineOptions ={ config?: string; scanners?: string; timeout: string; out
 type VerifyOptions = { timeout: string; record?: string; executor?: string; json?: boolean; signKey?: string };
 type VerifyFixOptions = { json?: boolean; trustedKey: string[] };
 type ReverifyOptions = {
+  poc: string[];
   base: string;
   scanners?: string;
   failOn?: string;
@@ -110,6 +111,7 @@ type ReverifyOptions = {
   json?: boolean;
 };
 type RefereeOptions = {
+  poc: string[];
   base: string;
   claimsFrom?: string;
   trailersOnly?: boolean;
@@ -468,6 +470,7 @@ export function registerSecuritySubcommands(parent: Command): void {
     .option('--scanners <list>', 'replace the base policy\'s scanners; the engines behind the claimed targets are always added')
     .option('--fail-on <severity>', 'replace the base policy\'s regression threshold: critical, high, medium, low, none')
     .option('--timeout <seconds>', 'timeout for each scanner and check', '300')
+    .option('--poc <file>', 'a proof of concept that did not come from the change: exit 10 if the attack works, 0 if it does not; repeatable', collectRepeatable, [])
     .option('--record <file>', 'write the fresh fix record issued by this run')
     .option('--sign-key <file>', 'sign the fresh record with this Ed25519 private key (default: DVALIN_SIGNING_KEY / DVALIN_SIGNING_KEY_FILE)')
     .option('--trusted-key <key>', 'check the claimed record\'s signatures against this key; repeatable (also DVALIN_TRUSTED_KEYS)', collectRepeatable, [])
@@ -489,6 +492,7 @@ export function registerSecuritySubcommands(parent: Command): void {
         claim,
         root: await resolveWorkspaceRoot(path.resolve(process.cwd(), inputPath)),
         base: options.base,
+        poc: options.poc.map(file => path.resolve(process.cwd(), file)),
         scanners: options.scanners ? parseDvalinScannerIds(options.scanners) : undefined,
         threshold: options.failOn ? parseThreshold(options.failOn) : undefined,
         timeoutMs: positiveInteger(options.timeout, '--timeout') * 1000,
@@ -518,6 +522,7 @@ export function registerSecuritySubcommands(parent: Command): void {
     .option('--scanners <list>', "replace the base policy's scanners")
     .option('--fail-on <severity>', "replace the base policy's regression threshold: critical, high, medium, low, none")
     .option('--timeout <seconds>', 'timeout for each scanner and check', '300')
+    .option('--poc <file>', 'a proof of concept that did not come from the change: exit 10 if the attack works, 0 if it does not; repeatable', collectRepeatable, [])
     .option('--record <file>', 'write the fix record issued by this run')
     .option('--sign-key <file>', 'sign the issued record with this Ed25519 private key (default: DVALIN_SIGNING_KEY / DVALIN_SIGNING_KEY_FILE)')
     .option('--json', 'print the referee report as JSON')
@@ -558,6 +563,7 @@ export function registerSecuritySubcommands(parent: Command): void {
         },
         root: await resolveWorkspaceRoot(path.resolve(process.cwd(), inputPath)),
         base: options.base,
+        poc: options.poc.map(file => path.resolve(process.cwd(), file)),
         scanners: options.scanners ? parseDvalinScannerIds(options.scanners) : undefined,
         threshold: options.failOn ? parseThreshold(options.failOn) : undefined,
         timeoutMs: positiveInteger(options.timeout, '--timeout') * 1000,

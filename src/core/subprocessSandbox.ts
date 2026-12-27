@@ -27,6 +27,8 @@ export type GovernedProcessOptions = {
   policy: ResolvedPolicy;
   audit?: AuditSink;
   toolName: string;
+  /** The environment to run in, instead of this process's. */
+  env?: NodeJS.ProcessEnv;
   /** Directories outside `cwd` a sandboxed check on macOS may also write to. */
   alsoWritable?: string[];
   /** Use Seatbelt on macOS even when policy permits egress (shell and run_check default). */
@@ -78,7 +80,8 @@ export async function runGovernedProcess(options: GovernedProcessOptions): Promi
   const cache = plan.sandbox === 'seatbelt' ? mkdtempSync(path.join(tmpdir(), 'dvalin-cache-')) : undefined;
   // Also the check's TMPDIR, since that is where tests put a Unix socket.
   const sockets = cache && egress.allowed ? mkdtempSync(SOCKET_DIRECTORY_PREFIX) : undefined;
-  const launch = buildProcessLaunch(options.command, options.args, options.cwd, plan, process.platform, process.env, options.alsoWritable, sockets);
+  const env = options.env ?? process.env;
+  const launch = buildProcessLaunch(options.command, options.args, options.cwd, plan, process.platform, env, options.alsoWritable, sockets);
   try {
     const result = await spawnProcess(
       launch.command,
@@ -88,7 +91,7 @@ export async function runGovernedProcess(options: GovernedProcessOptions): Promi
       options.signal,
       launch.windowsVerbatimArguments,
       options.keepOutput,
-      cache ? { ...process.env, GOCACHE: path.join(cache, 'go'), UV_CACHE_DIR: path.join(cache, 'uv'), ...(sockets ? { TMPDIR: sockets } : {}) } : undefined,
+      cache ? { ...env, GOCACHE: path.join(cache, 'go'), UV_CACHE_DIR: path.join(cache, 'uv'), ...(sockets ? { TMPDIR: sockets } : {}) } : options.env,
       options.onOutput,
     );
     return { ...result, sandbox: plan.sandbox };

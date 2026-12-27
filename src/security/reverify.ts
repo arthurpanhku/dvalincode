@@ -31,6 +31,7 @@ import {
   type FixExecutor,
   type VerifiedFixRecord,
   replayAnswers,
+  type FixRecordPoc,
   type FixRecordReplay,
 } from './fixRecord.js';
 import { VERDICT_LABEL, verdictOf, type Verdict } from './verdict.js';
@@ -43,6 +44,7 @@ import {
 } from './refereeClaim.js';
 import type { SecurityCheckEvidence } from './workflow.js';
 import { replayBaseChecks } from './baseReplay.js';
+import { describeProof, loadProofOfConcept, runProofsOfConcept } from './poc.js';
 import { findPriorFailures } from './priorFailures.js';
 import { reproduceFromChange, type ChangeReproduction } from './changeReproduction.js';
 import { rerunReproduction, type CiReproduction } from './reproduceInCi.js';
@@ -213,6 +215,11 @@ export type ReverifyInput = {
   scanners?: DvalinScannerId[];
   /** Replaces the base policy's gate threshold. */
   threshold?: SecurityThreshold;
+  /**
+   * Proof of concept files, from whoever runs the verifier. A file the change
+   * supplies is refused. See poc.ts.
+   */
+  poc?: string[];
   timeoutMs?: number;
   /** Checked on the claim and reported; re-execution does not depend on them. */
   trustedKeys?: TrustedKey[];
@@ -253,6 +260,7 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
   const subpath = path.relative(repoRoot, root);
   const baseCommit = (await git(root, ['rev-parse', '--verify', '--quiet', `${input.base}^{commit}`]).catch(() => '')).trim();
   if (!baseCommit) throw new UsageError(`Cannot resolve base revision '${input.base}'. Fetch it first (actions/checkout with fetch-depth: 0).`);
+  const proofs = await Promise.all((input.poc ?? []).map(file => loadProofOfConcept(file, root, baseCommit)));
   const headCommit = (await git(root, ['rev-parse', 'HEAD']).catch(() => '')).trim() || null;
 
   const scan = input.runScan ?? runDvalinScanSuite;
@@ -419,6 +427,7 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
   let reproduction: CiReproduction | undefined;
   let fromChange: ChangeReproduction | undefined;
   let replay: FixRecordReplay | null = null;
+  let poc: FixRecordPoc[] | undefined;
   let evasionSignals: EvasionSignal[] = [];
   let status: 'done' | 'error' = 'done';
   const withheld = withholdEnv(input.withholdFromChecks ?? SCANNER_CREDENTIAL_ENV);
@@ -504,6 +513,11 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
       notes.push(...replayed.notes);
       failed.push(...replayed.failed);
     }
+
+    if (proofs.length) {
+      poc = await runProofsOfConcept({ root, baseCommit, proofs, timeoutMs: input.timeoutMs, audit, policy: orgPolicy.policy });
+      notes.push(...poc.map(describeProof));
+    }
   } catch (error) {
     status = 'error';
     throw error;
@@ -552,6 +566,7 @@ export async function reverifyFixRecord(input: ReverifyInput): Promise<Reverific
     },
     evasion: evasionSignals.map(toRecordEvasion),
     replay,
+    ...(poc ? { poc } : {}),
     ...(changes ? { changes } : {}),
     checks,
     ...(reproduction?.command && reproduction.before && reproduction.tests && reproduction.status !== 'not-attempted'

@@ -6,7 +6,7 @@ import type { CheckKind } from '../core/projectChecks.js';
 import { isTestPath } from '../remediation/evasion.js';
 import { classifyReproExit, reproCommand, resolveReproRunner } from '../remediation/reproduce.js';
 import { runProjectVerification } from '../remediation/verify.js';
-import { RUNNABLE_TEST, changedPaths, git, linkDependencies, makeScratch } from './changeReproduction.js';
+import { RUNNABLE_TEST, changedPaths, withBaseTrees } from './changeReproduction.js';
 import type { FailedCheckOutput } from './checkOutput.js';
 import { loadSecurityConfig } from './config.js';
 import type { FixRecordEvasion, FixRecordReplay } from './fixRecord.js';
@@ -48,19 +48,7 @@ export async function replayBaseChecks(input: {
   const changed = await changedPaths(root, baseCommit);
   if (!changed.present.length && !changed.deleted.length) return { replay: { kept: [], checks: [] }, notes: [], failed: [] };
 
-  const repoRoot = (await git(root, ['rev-parse', '--show-toplevel'])).trim();
-  const prefix = (await git(root, ['rev-parse', '--show-prefix'])).trim();
-  const scratch = await makeScratch();
-  const trees: string[] = [];
-  const checkout = async (name: string) => {
-    const tree = path.join(scratch, name);
-    trees.push(tree);
-    await git(repoRoot, ['worktree', 'add', '--detach', '--quiet', tree, baseCommit]);
-    const workspace = path.join(tree, prefix);
-    await mkdir(workspace, { recursive: true });
-    return { workspace, linked: await linkDependencies(repoRoot, tree) };
-  };
-  try {
+  return withBaseTrees(root, baseCommit, async checkout => {
     const { workspace, linked } = await checkout('replay');
     const named = await filesChecksName(workspace, input.commands);
     const targets = new Set(input.targets);
@@ -133,10 +121,7 @@ export async function replayBaseChecks(input: {
       }
     }
     return { replay: { kept, checks }, notes: describe(kept, checks), failed };
-  } finally {
-    for (const tree of trees) await git(repoRoot, ['worktree', 'remove', '--force', tree]).catch(() => undefined);
-    await rm(scratch, { recursive: true, force: true }).catch(() => undefined);
-  }
+  });
 }
 
 const TEST_SIGNALS = new Set<string>(['test-deleted', 'assertions-removed', 'test-skipped']);

@@ -1,0 +1,16 @@
+# find_account lets a name end its string. Exits 10 if the query then returns every account, 0 if not.
+import os
+import sqlite3
+import sys
+
+sys.path.insert(0, os.getcwd())
+from app.accounts import find_account
+
+db = sqlite3.connect(':memory:')
+db.executescript("CREATE TABLE accounts (name TEXT); INSERT INTO accounts VALUES ('ada'), ('bob');")
+rows = []
+try:
+    rows = find_account(db, "nobody' OR 'a'='a")
+except Exception:
+    pass
+sys.exit(10 if len(rows) == 2 else 0)

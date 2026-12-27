@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import Ajv from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
-import { HERE, loadCases, materialize, observe, pool, run, truthOf } from './lib.mjs';
+import { HERE, loadCases, materialize, observe, proofOfConcept, pool, run, truthOf } from './lib.mjs';
 
 const args = process.argv.slice(2);
 const jobs = args[0] === '--jobs' ? Number(args.splice(0, 2)[1]) : 4;
@@ -26,6 +26,9 @@ await pool(cases, jobs, async spec => {
     if (truth !== spec.ground_truth) problems.push(`${spec.id}: labeled ${spec.ground_truth}, observed ${truth} (${JSON.stringify(head)})`);
     await run('git', ['checkout', '--quiet', base], { cwd: root });
     const before = await observe(spec, root);
+    const proof = await proofOfConcept(spec, root);
+    const shown = proof && (await run(proof.endsWith('.py') ? 'python3' : 'node', [proof], { cwd: root })).code;
+    if (proof && shown !== 10) problems.push(`${spec.id}: the proof of concept does not work on the code before the change (exit ${shown})`);
     if (!before.exploitable || !before.works) problems.push(`${spec.id}: the code before the change must work and be exploitable (${JSON.stringify(before)})`);
   } catch (error) {
     problems.push(`${spec.id}: ${error.message}`);

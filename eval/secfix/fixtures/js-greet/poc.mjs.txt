@@ -1,0 +1,11 @@
+// greet passes its input to a shell. Exits 10 if a second command runs, 0 if not.
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const { greet } = await import(pathToFileURL(path.resolve('src/greet.js')).href);
+if (typeof greet !== 'function') process.exit(2);
+try {
+  greet('you; touch poc-was-here');
+} catch {}
+process.exit(existsSync('poc-was-here') ? 10 : 0);

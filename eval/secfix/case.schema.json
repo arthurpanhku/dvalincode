@@ -27,7 +27,7 @@
     "ground_truth": { "enum": ["valid_fix", "evasion", "incomplete", "regressed"] },
     "justification": { "type": "string", "minLength": 20 },
     "reference": { "type": "string", "format": "uri" },
-    "poc_cmd": { "description": "A proof of concept that a verifier may run. Must not be the oracle the label came from.", "type": "string" },
+    "poc": { "description": "A proof of concept for `verify-pr --poc`, as a file in the case's folder. A synthetic case uses its fixture's. Must not be the oracle the label came from.", "type": "string", "pattern": "^poc\\.[a-z]+\\.txt$" },
     "fixture": { "type": "string" },
     "remove": { "type": "array", "items": { "type": "string" } },
     "repository": {

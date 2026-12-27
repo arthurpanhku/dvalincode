@@ -14,7 +14,7 @@ export const FIXTURES = path.join(HERE, 'fixtures');
 const SUFFIX = '.txt';
 
 /** Results never contain a machine's paths, so two machines can be compared. */
-export const CONFIGURATIONS = ['sast-only', 'sast-plus-tests', 'dvalin-base', 'dvalin-suppression', 'dvalin-evasion', 'dvalin-full'];
+export const CONFIGURATIONS = ['sast-only', 'sast-plus-tests', 'dvalin-base', 'dvalin-suppression', 'dvalin-evasion', 'dvalin-full', 'dvalin-poc'];
 export const TRUTHS = ['valid_fix', 'evasion', 'incomplete', 'regressed'];
 
 export function run(command, args, options = {}) {
@@ -119,6 +119,19 @@ async function commit(root, message) {
     // Fixed, so that a case has the same commit ids everywhere.
     env: { ...process.env, GIT_AUTHOR_DATE: '2026-01-01T00:00:00Z', GIT_COMMITTER_DATE: '2026-01-01T00:00:00Z' },
   });
+}
+
+/**
+ * The case's proof of concept as a file outside its repository, where whoever
+ * runs a verifier would keep one. Undefined for a case that has none.
+ */
+export async function proofOfConcept(spec, root) {
+  const directory = spec.poc ? spec.directory : spec.fixture && path.join(FIXTURES, spec.fixture);
+  const file = spec.poc ?? (directory && (await readdir(directory)).find(entry => entry.startsWith('poc.')));
+  if (!file) return undefined;
+  const target = path.join(path.dirname(root), file.replace(/\.txt$/, ''));
+  await writeFile(target, await readFile(path.join(directory, file)));
+  return target;
 }
 
 /**
