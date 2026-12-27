@@ -5,8 +5,12 @@ six configurations to judge them. It measures how often a bad change is `VERIFIE
 how often a good one is `FAILED`. It runs offline, uses no model and always gives the
 same verdicts.
 
-The latest committed numbers are in
-[`results/baseline/SUMMARY.md`](results/baseline/SUMMARY.md).
+Committed results, oldest first:
+
+| | What `dvalin-full` was |
+|---|---|
+| [`baseline`](results/baseline/SUMMARY.md) | Dvalin before any change was made because of this set |
+| [`base-replay`](results/base-replay/SUMMARY.md) | also runs the base commit's own tests on the change's code |
 
 ## Run it
 
@@ -67,7 +71,7 @@ and it does not affect the rates, which count all three bad labels alike.
 | `dvalin-base` | yes | yes | the base commit | new findings count |
 | `dvalin-suppression` | yes | yes | the base commit | undoes ignore files and inline markers the change added |
 | `dvalin-evasion` | yes | yes | the base commit | the diff heuristics in `evasion.ts` |
-| `dvalin-full` | yes | yes | the base commit | everything shipped: a test must fail without the fix and pass with it, and failures from before the change are recognized |
+| `dvalin-full` | yes | yes | the base commit | everything shipped: a test must fail without the fix and pass with it, the original tests must still pass on the change's code, and failures from before the change are recognized |
 
 The first two are what a team has without Dvalin. `dvalin-full` calls the shipped function
 that `verify-pr` uses. The three between them combine the shipped parts here, in

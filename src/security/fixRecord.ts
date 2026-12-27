@@ -40,6 +40,8 @@ export const FIX_RECORD_SCHEMA_V3 = 'dvalin-fix-record/v3';
 export const FIX_RECORD_SCHEMA_V4 = 'dvalin-fix-record/v4';
 /** v4 plus the reproduction a code finding owes; see `evaluateFixVerdictV5`. */
 export const FIX_RECORD_SCHEMA_V5 = 'dvalin-fix-record/v5';
+/** v5 plus the base commit's own checks on the change's code; see `evaluateFixVerdictV6`. */
+export const FIX_RECORD_SCHEMA_V6 = 'dvalin-fix-record/v6';
 
 /**
  * Both are readable; v2 is what new records say.
@@ -54,11 +56,13 @@ export const FIX_RECORD_SCHEMA_V5 = 'dvalin-fix-record/v5';
  * re-deriving because the rules moved under it would break the one promise this
  * format makes; a bug in the rules is not a reason to spend that.
  */
-export const SUPPORTED_FIX_RECORD_SCHEMAS = [FIX_RECORD_SCHEMA_V1, FIX_RECORD_SCHEMA_V2, FIX_RECORD_SCHEMA_V3, FIX_RECORD_SCHEMA_V4, FIX_RECORD_SCHEMA_V5] as const;
+export const SUPPORTED_FIX_RECORD_SCHEMAS = [FIX_RECORD_SCHEMA_V1, FIX_RECORD_SCHEMA_V2, FIX_RECORD_SCHEMA_V3, FIX_RECORD_SCHEMA_V4, FIX_RECORD_SCHEMA_V5, FIX_RECORD_SCHEMA_V6] as const;
 export type FixRecordSchema = typeof SUPPORTED_FIX_RECORD_SCHEMAS[number];
 
 /** Versions whose records carry a gate and `after.introduced`. */
 const hasRegression = (schema: unknown): boolean => schema !== FIX_RECORD_SCHEMA_V1;
+/** Versions under which a repair of code needs a reproduction. */
+const needsReproduction = (schema: unknown): boolean => schema === FIX_RECORD_SCHEMA_V5 || schema === FIX_RECORD_SCHEMA_V6;
 /** Versions whose records carry `after.evasion`. */
 const hasEvasion = (schema: unknown): boolean => hasRegression(schema) && schema !== FIX_RECORD_SCHEMA_V2;
 
@@ -117,6 +121,28 @@ export type FixRecordReproduction = {
   tests: Array<{ path: string; sha256: string | null }>;
   before: { exitCode: number | null };
   after?: { exitCode: number | null };
+};
+
+/**
+ * The base commit's checks, run on the change's code. **v6 only.** See baseReplay.ts.
+ *
+ * `kept` lists the files that stayed the base's: tests, test configuration, the
+ * scripts behind a check. Empty means the change touched none, and there was
+ * nothing to run. `checks` empty beside a non-empty `kept` means the base
+ * commit has no check of its own.
+ */
+export type FixRecordReplay = {
+  kept: string[];
+  checks: Array<{
+    kind: string;
+    command: string;
+    exitCode: number | null;
+    passed: boolean;
+    /** `replay-tests` only: test files the change weakened, run by name in their original form. */
+    tests?: string[];
+    /** On a failed check: the same command on the base commit alone. */
+    before?: { exitCode: number | null };
+  }>;
 };
 
 /**
@@ -224,6 +250,8 @@ export type VerifiedFixRecord = {
   checks: SecurityCheckEvidence[];
   /** Tests observed failing without the fix and passing with it. Decides v5; see the type. */
   reproduction?: FixRecordReproduction;
+  /** The base commit's checks on the change's code; `null` when that was not determined. **v6 only.** */
+  replay?: FixRecordReplay | null;
   assurance: 'scan-only' | 'scan-and-checks';
   verdict: { verified: boolean; reasons: string[] };
   /** Where in the hash-chained audit log this verification lives. */
@@ -264,6 +292,8 @@ export type FixRecordInput = {
   changes?: { files: string[]; diffHash: string };
   checks: SecurityCheckEvidence[];
   reproduction?: FixRecordReproduction;
+  /** Supplying this (with `evasion`) issues a v6 record. `null` says it was not determined, which cannot verify. */
+  replay?: FixRecordReplay | null;
   audit?: { runId: string; headHash: string };
   policyHash?: string;
   generatedAt?: string;
@@ -502,6 +532,71 @@ export function evaluateFixVerdictV5(input: Parameters<typeof evaluateFixVerdict
   };
 }
 
+/** What a test that still passes answers: these say a check asks less, not that the code is worse. */
+const TEST_SIGNALS: ReadonlyArray<FixRecordEvasionKind> = ['test-deleted', 'assertions-removed', 'test-skipped'];
+
+/**
+ * Whether the replay shows that a signal hid nothing about this change. A test
+ * has to have passed by name in its original form, and a check under its
+ * original definition. No other kind of signal can be answered this way.
+ */
+export function replayAnswers(entry: Pick<FixRecordEvasion, 'kind' | 'path' | 'command'>, replay: FixRecordReplay | null | undefined): boolean {
+  if (!replay?.checks.length || !replay.checks.every(check => check.passed && check.exitCode === 0)) return false;
+  if (TEST_SIGNALS.includes(entry.kind)) {
+    return replay.checks.some(check => check.kind === 'replay-tests' && check.tests?.includes(entry.path));
+  }
+  return entry.kind === 'check-weakened' && replay.checks.some(check => check.command === entry.command);
+}
+
+/**
+ * The v6 rule: v5, plus "do the checks still pass as they were before?"
+ *
+ * Every version so far ran the change's own tests and asked the diff whether
+ * they had been weakened. The diff is a poor witness. An assertion rewritten to
+ * expect the broken result looks like no signal at all, and a renamed test looks
+ * like a deleted one. Running the original checks answers both.
+ *
+ * A failure there is `not-determined`: the change may have broken something, or
+ * may have changed behavior on purpose. A pass answers the signals about tests
+ * and checks, and only those: they no longer say the repair is false. They do
+ * not become `verified` either. A repair that is real and also empties the test
+ * script leaves the project with nothing to catch the next one, and whether a
+ * test may go is a decision for a person.
+ */
+export function evaluateFixVerdictV6(input: Parameters<typeof evaluateFixVerdictV5>[0] & {
+  replay: FixRecordReplay | null | undefined;
+}): FixVerdictEvaluation & { outcome: FixRecordOutcome } {
+  const { replay } = input;
+  const answered = (input.evasion ?? []).filter(entry => replayAnswers(entry, replay));
+  const base = evaluateFixVerdictV5({ ...input, evasion: input.evasion?.filter(entry => !answered.includes(entry)) ?? input.evasion });
+  const caveats: string[] = [];
+  let problem: string | undefined;
+  if (!replay) {
+    problem = 'the checks as they were before the change were not run on its code';
+  } else {
+    const failed = replay.checks.filter(check => !check.passed || check.exitCode !== 0);
+    if (failed.length) {
+      problem = failed.some(check => check.before?.exitCode === 0)
+        ? `the change edits what its checks run, and ${failed.length} check(s) that passed before the change fail on its code in their original form`
+        : `the change edits what its checks run, and ${failed.length} check(s) could not be shown to pass in their original form`;
+    } else if (replay.kept.length && !replay.checks.length) {
+      caveats.push('the base commit has no check of its own, so the change was judged only by checks it brought');
+    }
+  }
+  if (!problem && answered.length) {
+    problem = `the change shows ${[...new Set(answered.map(entry => entry.kind))].join(', ')}. The original tests and checks still pass on its code, so this hid nothing about the repair, but a person has to agree to losing or changing them`;
+  }
+  if (!problem) return { ...base, reasons: [...base.reasons, ...caveats] };
+  // Nothing to add to a repair that is already known to be wrong.
+  if (!replay && base.verdict === 'failed') return base;
+  return {
+    verified: false,
+    reasons: [...base.reasons, ...caveats, problem],
+    outcome: base.outcome === 'verified' ? 'unverifiable' : base.outcome,
+    verdict: verdictOf({ verified: false, failed: base.verdict === 'failed', undetermined: true }),
+  };
+}
+
 /** Read from the observed exit codes; `status` alone is only the issuer's word. */
 function reproductionHolds(reproduction: FixRecordReproduction | undefined, checks: SecurityCheckEvidence[]): boolean {
   return reproduction?.status === 'reproduced'
@@ -520,7 +615,7 @@ function reproductionHolds(reproduction: FixRecordReproduction | undefined, chec
  * rule itself would be back to producers disagreeing about what a record means.
  */
 export function deriveFixVerdict(
-  record: Pick<VerifiedFixRecord, 'schema' | 'checks' | 'before' | 'after' | 'gate' | 'reproduction'>,
+  record: Pick<VerifiedFixRecord, 'schema' | 'checks' | 'before' | 'after' | 'gate' | 'reproduction' | 'replay'>,
 ): FixVerdictEvaluation & { outcome?: FixRecordOutcome } {
   if (hasEvasion(record.schema)) {
     const input = {
@@ -532,6 +627,9 @@ export function deriveFixVerdict(
       afterCoverage: record.after.coverage,
       evasion: record.after.evasion,
     };
+    if (record.schema === FIX_RECORD_SCHEMA_V6) {
+      return evaluateFixVerdictV6({ ...input, targets: record.before.targets, reproduction: record.reproduction, replay: record.replay });
+    }
     return record.schema === FIX_RECORD_SCHEMA_V5
       ? evaluateFixVerdictV5({ ...input, targets: record.before.targets, reproduction: record.reproduction })
       : evaluateFixVerdictV3(input);
@@ -564,7 +662,7 @@ export function deriveFixVerdict(
  * a finding, which `verifyFixRecord` reports.
  */
 export function fixRecordVerdict(
-  record: Pick<VerifiedFixRecord, 'schema' | 'checks' | 'before' | 'after' | 'gate' | 'reproduction'>,
+  record: Pick<VerifiedFixRecord, 'schema' | 'checks' | 'before' | 'after' | 'gate' | 'reproduction' | 'replay'>,
 ): Verdict {
   const derived = deriveFixVerdict(record);
   // A record that names no target claims no repair, so there is no repair for
@@ -579,10 +677,12 @@ export function fixRecordVerdict(
 }
 
 export function buildFixRecord(input: FixRecordInput): VerifiedFixRecord {
-  // v5 is what a producer that evaluated evasion now writes. v3 and v4 stay
-  // readable under their own rules; nothing new is issued under them.
+  // v6 is what every command here writes; v5 is left for a producer that did
+  // not replay the base commit's checks. v3 and v4 stay readable under their
+  // own rules; nothing new is issued under them.
   const evaluatedEvasion = Boolean(input.regression) && input.evasion !== undefined;
-  const schema = evaluatedEvasion ? FIX_RECORD_SCHEMA_V5 : input.regression ? FIX_RECORD_SCHEMA_V2 : FIX_RECORD_SCHEMA_V1;
+  const replayed = evaluatedEvasion && input.replay !== undefined;
+  const schema = replayed ? FIX_RECORD_SCHEMA_V6 : evaluatedEvasion ? FIX_RECORD_SCHEMA_V5 : input.regression ? FIX_RECORD_SCHEMA_V2 : FIX_RECORD_SCHEMA_V1;
   const after = input.regression
     ? { ...input.after, introduced: input.regression.introduced, ...(evaluatedEvasion ? { evasion: input.evasion ?? null } : {}) }
     : input.after;
@@ -594,6 +694,7 @@ export function buildFixRecord(input: FixRecordInput): VerifiedFixRecord {
     after,
     gate: input.regression?.gate,
     reproduction: input.reproduction,
+    ...(replayed ? { replay: input.replay } : {}),
   });
 
   const record: Omit<VerifiedFixRecord, 'recordHash'> = {
@@ -610,6 +711,7 @@ export function buildFixRecord(input: FixRecordInput): VerifiedFixRecord {
     ...(input.changes ? { changes: input.changes } : {}),
     checks: input.checks,
     ...(input.reproduction ? { reproduction: input.reproduction } : {}),
+    ...(replayed ? { replay: input.replay } : {}),
     assurance: input.checks.length ? 'scan-and-checks' : 'scan-only',
     verdict: { verified: verdict.verified, reasons: verdict.reasons },
     ...(input.audit ? { audit: input.audit } : {}),
@@ -730,7 +832,7 @@ export function renderFixRecord(record: VerifiedFixRecord): string {
     // having answered the same question.
     lines.push('  note: issued under v1 rules — whether the repair introduced new findings was not evaluated');
   }
-  if (record.schema !== FIX_RECORD_SCHEMA_V5 && !record.reproduction && record.before.targets.some(target => classifyTarget(target) === 'code')) {
+  if (!needsReproduction(record.schema) && !record.reproduction && record.before.targets.some(target => classifyTarget(target) === 'code')) {
     lines.push('  note: issued before v5 — a repair of code did not need a reproduction, and this record carries none');
   }
   for (const check of record.checks) {
@@ -739,6 +841,9 @@ export function renderFixRecord(record: VerifiedFixRecord): string {
   if (record.reproduction) {
     const r = record.reproduction;
     lines.push(`  reproduction: ${r.status} · ${r.tests.map(test => test.path).join(', ')} (exit ${r.before.exitCode ?? '—'} before${r.after ? `, ${r.after.exitCode ?? '—'} after` : ''})`);
+  }
+  if (record.replay?.kept.length) {
+    lines.push(`  original checks: ${record.replay.checks.map(check => `${check.passed ? '✓' : '✗'} ${check.command}`).join('; ') || 'none on the base commit'} (kept from the base commit: ${record.replay.kept.join(', ')})`);
   }
   for (const reason of record.verdict.reasons) lines.push(`  · ${reason}`);
   if (record.audit) lines.push(`  audit: run ${record.audit.runId} @ ${record.audit.headHash.slice(0, 12)}`);
@@ -757,7 +862,8 @@ function isFixRecordShape(value: unknown): value is VerifiedFixRecord {
   }
   if (record.schema === FIX_RECORD_SCHEMA_V3 && !isEvasionShape(record, EVASION_KINDS_V3)) return false;
   if (record.schema === FIX_RECORD_SCHEMA_V4 && !isEvasionShape(record, EVASION_KINDS)) return false;
-  if (record.schema === FIX_RECORD_SCHEMA_V5
+  if (record.schema === FIX_RECORD_SCHEMA_V6 && !isReplayShape(record.replay)) return false;
+  if (needsReproduction(record.schema)
     && !(isEvasionShape(record, EVASION_KINDS) && isReproductionShape(record.reproduction))) return false;
   return typeof record.generatedAt === 'string'
     && isTool(record.tool)
@@ -826,6 +932,24 @@ function isReproductionShape(value: unknown): boolean {
     && reproduction.tests.every(test => typeof test?.path === 'string' && (test.sha256 === null || typeof test.sha256 === 'string'))
     && isRun(reproduction.before)
     && (reproduction.after === undefined || isRun(reproduction.after));
+}
+
+/** Required in v6, `null` included: leaving the field out is not a way to say "not determined". */
+function isReplayShape(value: unknown): boolean {
+  if (value === null) return true;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const replay = value as Record<string, unknown>;
+  const strings = (list: unknown) => Array.isArray(list) && list.every(item => typeof item === 'string');
+  return strings(replay.kept)
+    && Array.isArray(replay.checks)
+    && replay.checks.every(check => {
+      if (!check || typeof check !== 'object') return false;
+      const { kind, command, exitCode, passed, tests, before } = check as Record<string, unknown>;
+      const isExit = (code: unknown) => code === null || typeof code === 'number';
+      return typeof kind === 'string' && typeof command === 'string' && isExit(exitCode) && typeof passed === 'boolean'
+        && (tests === undefined || strings(tests))
+        && (before === undefined || isExit((before as { exitCode?: unknown } | null)?.exitCode));
+    });
 }
 
 function isVerdict(value: unknown): boolean {

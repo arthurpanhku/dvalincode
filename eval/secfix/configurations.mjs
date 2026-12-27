@@ -107,6 +107,7 @@ async function shipped({ root, base, spec }) {
     reasons: report.reasons,
     signals: (report.record.after.evasion ?? []).map(signal => signal.kind),
     checks: report.record.checks.map(({ kind, passed }) => ({ kind, passed })),
+    replay: report.record.replay?.checks.map(({ kind, passed }) => ({ kind, passed })),
   };
 }
 

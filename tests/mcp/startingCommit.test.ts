@@ -90,7 +90,9 @@ describe('a repair committed before dvalin_verify_findings', () => {
     write('package-lock.json', '{"lodash":"4.17.21"}');
     write('package.json', '{"scripts":{"test":"true"}}');
     commit('fix');
-    expect((await verify()).result!.structuredContent.verdict).toBe('failed');
+    // The upgrade is real and the original check passes on it. What is left is
+    // the project losing its check, which a person has to accept.
+    expect((await verify()).result!.structuredContent.verdict).toBe('not-determined');
   }, 30_000);
 
   it('passes when it is a real upgrade', async () => {

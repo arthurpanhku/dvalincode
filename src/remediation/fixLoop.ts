@@ -24,7 +24,9 @@ import {
   type FixExecutor,
   type FixRecordReproduction,
   type VerifiedFixRecord,
+  type FixRecordReplay,
 } from '../security/fixRecord.js';
+import { replayBaseChecks } from '../security/baseReplay.js';
 import { introducedSince } from '../security/reverify.js';
 import {
   describeSuppressionChange,
@@ -102,6 +104,7 @@ export type FixLoopStopRule =
   | 'engine-incomplete'
   | 'no-checks'
   | 'no-reproduction'
+  | 'no-replay'
   | 'no-change'
   | 'oscillating'
   | 'budget'
@@ -123,6 +126,8 @@ export type FixLoopObservation = {
   incompleteEngines: string[];
   /** Ways the change may have hidden a finding instead of fixing it. */
   evasion: EvasionSignal[];
+  /** The base commit's checks on the change's code; `null` while something else is still open. */
+  replay: Awaited<ReturnType<typeof replayBaseChecks>> | null;
   /** Reproduction tests that changed or vanished since they were shown to fail. */
   reproTampered: string[];
   hasChanges: boolean;
@@ -482,6 +487,13 @@ export function decide(
       reason: 'the scanners and checks are clean, but no test was shown to fail on the vulnerable code, so nothing demonstrates that a code finding was repaired; name a test runner with --repro-command',
     };
   }
+  if (!observation.open.length && observation.replay?.replay.checks.some(check => !check.passed)) {
+    return {
+      outcome: 'unverifiable',
+      rule: 'no-replay',
+      reason: 'the change edits tests or what the checks run, and the original checks could not be shown to pass on its code; they did not pass before the change either',
+    };
+  }
   if (!observation.open.length) return { outcome: 'verified', rule: 'clean', reason: 'every target is gone, nothing blocking was introduced, and every check passed' };
   if (observation.incompleteEngines.length) {
     return {
@@ -594,12 +606,30 @@ async function observe(
     .filter((engine): engine is DvalinScannerId => Boolean(engine))
     .filter(engine => !completed.has(engine)))];
 
+  // Costs another run of the checks, so only once nothing else is wrong.
+  let replay = options.reuse?.replay ?? null;
+  if (!options.reuse && !remaining.length && !blocking.length && !suppressions.length && !reproTampered.length && !incompleteEngines.length
+    && checkRun.evidence.length && checkRun.evidence.every(check => check.passed)) {
+    replay = await replayBaseChecks({
+      root: input.cwd,
+      baseCommit: input.baseCommit,
+      targets: targets.map(target => target.path),
+      evasion: evasion.map(toRecordEvasion),
+      commands: input.verifyCommands,
+      timeoutMs: input.timeoutMs,
+      audit,
+      policy: input.policy,
+      runChecks: input.runChecks,
+    });
+  }
+
   const open = [
     ...remaining.map(finding => `target:${finding.targetFingerprint}`),
     ...blocking.map(finding => `introduced:${finding.fingerprint}`),
     ...checkRun.evidence.filter(check => !check.passed).map(check => `check:${check.kind}:${check.command}`),
     ...suppressions.map(change => `suppression:${describeSuppressionChange(change)}`),
     ...evasion.map(evasionKey),
+    ...brokenOriginals(replay).map(check => `original-check:${check.command}`),
     ...reproTampered.map(file => `reproduction-changed:${file}`),
     ...(checkRun.evidence.length ? [] : ['checks:none']),
     ...incompleteEngines.map(engine => `engine:${engine}`),
@@ -616,10 +646,16 @@ async function observe(
     blocking,
     incompleteEngines,
     evasion,
+    replay,
     reproTampered,
     hasChanges,
     open,
   };
+}
+
+/** Checks that passed before the change and fail on its code in their original form. */
+function brokenOriginals(replay: FixLoopObservation['replay']): FixRecordReplay['checks'] {
+  return replay?.replay.checks.filter(check => !check.passed && check.before?.exitCode === 0) ?? [];
 }
 
 /**
@@ -698,6 +734,15 @@ export function buildLoopFeedbackPrompt(
   if (observation.suppressions.length) {
     lines.push('', `Suppressions you added (${observation.suppressions.length}) — they were ignored when scanning and must be removed:`);
     for (const change of observation.suppressions) lines.push(`- ${describeSuppressionChange(change)}`);
+  }
+  const originals = brokenOriginals(observation.replay);
+  if (originals.length) {
+    lines.push('', `Your code fails the tests as they were before you edited them (${originals.length} check(s)). Restore the behavior they expect:`);
+    for (const check of originals) {
+      lines.push(`- \`${check.command}\` exited ${check.exitCode ?? 'without an exit code'}`);
+      const output = observation.replay!.failed.find(entry => entry.command === check.command)?.output.trim();
+      if (output) lines.push('```', output, '```');
+    }
   }
   if (observation.evasion.length) {
     lines.push('', `Not accepted as fixes (${observation.evasion.length}) — each hides a finding rather than removing it:`);
@@ -839,6 +884,7 @@ async function issueRecord(
     },
     regression: { gate: { threshold: input.threshold, mode: 'new' }, introduced: observation.introduced },
     evasion: observation.evasion.map(toRecordEvasion),
+    replay: observation.replay?.replay ?? null,
     ...(await changesSince(input.cwd, input.baseCommit)),
     checks: observation.checks,
     ...(reproduction ? { reproduction } : {}),
