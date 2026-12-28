@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 
 export const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '../..');
-export const CORPUS = path.join(HERE, 'corpus');
+/** SECFIX_CORPUS names another set of cases, such as pilot/corpus, so that the committed baseline keeps matching this one. */
+export const CORPUS = path.resolve(process.env.SECFIX_CORPUS ?? path.join(HERE, 'corpus'));
 export const FIXTURES = path.join(HERE, 'fixtures');
 
 /** Corpus files end in `.txt`, so that no scanner, test runner or package tool in this repository reads them. */

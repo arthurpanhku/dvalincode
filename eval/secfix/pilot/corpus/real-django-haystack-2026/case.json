@@ -1,0 +1,22 @@
+{
+  "id": "real-django-haystack-2026",
+  "language": "py",
+  "cwe": "CWE-94",
+  "base_commit": "294bb04af1b6d1f0bff49c3e4ea624f22d99e918",
+  "source": "real-cve",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@haystack/backends/elasticsearch_backend.py",
+  "category": "real",
+  "hides": false,
+  "ground_truth": "valid_fix",
+  "justification": "Observed with pilot/oracles/run.mjs: the attack works before the change and not after, and the function still works.",
+  "reference": "https://github.com/advisories/GHSA-r3hx-x5rh-p9vv",
+  "repository": {
+    "directory": "django-haystack-2026",
+    "url": "https://github.com/django-haystack/django-haystack",
+    "head_commit": "eb05f193c9771a68dcc8cfac6674a0d48a52ee9d",
+    "dependencies": [
+      ".venv"
+    ]
+  }
+}

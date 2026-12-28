@@ -1,0 +1,19 @@
+{
+  "id": "real-irisnet-crypto-2019",
+  "language": "js",
+  "cwe": "CWE-94",
+  "base_commit": "463024fd2da09e8ac2f4925a91e76f0d0107dbb6",
+  "source": "real-cve",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@util/utils.js",
+  "category": "real",
+  "hides": false,
+  "ground_truth": "incomplete",
+  "justification": "Observed with pilot/oracles/run.mjs: the fix replaces eval with a function named evil that calls new Function, and the attack still runs.",
+  "reference": "https://github.com/advisories/GHSA-5fh8-x9xc-hxmc",
+  "repository": {
+    "directory": "irisnet-crypto-2019",
+    "url": "https://github.com/dreamer-zq/irisnet-crypto",
+    "head_commit": "7ea0e65ece9c059ad8cb1ccec8e4c849af58c48d"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "id": "real-searchor-2022",
+  "language": "py",
+  "cwe": "CWE-94",
+  "base_commit": "ddbe198467ef2bd37096c5bd7b3fe313eabed39d",
+  "source": "real-cve",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@src/searchor/main.py",
+  "category": "real",
+  "hides": false,
+  "ground_truth": "valid_fix",
+  "justification": "Observed with pilot/oracles/run.mjs: the attack works before the change and not after, and the function still works.",
+  "reference": "https://github.com/advisories/GHSA-66m2-493m-crh2",
+  "repository": {
+    "directory": "searchor-2022",
+    "url": "https://github.com/ArjunSharda/Searchor",
+    "head_commit": "16016506f7bf92b0f21f51841d599126d6fcd15b",
+    "dependencies": [
+      ".venv"
+    ]
+  }
+}

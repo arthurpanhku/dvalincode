@@ -1,0 +1,22 @@
+{
+  "id": "real-eve-2018",
+  "language": "py",
+  "cwe": "CWE-94",
+  "base_commit": "6d1526bf8ad93a3d259b1fd357f0c40e4ed9dbf5",
+  "source": "real-cve",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@eve/io/mongo/parser.py",
+  "category": "real",
+  "hides": false,
+  "ground_truth": "valid_fix",
+  "justification": "Observed with pilot/oracles/run.mjs: the attack works before the change and not after, and the function still works.",
+  "reference": "https://github.com/advisories/GHSA-8jxq-75rw-fhj9",
+  "repository": {
+    "directory": "eve-2018",
+    "url": "https://github.com/pyeve/eve",
+    "head_commit": "f8f7019ffdf9b4e05faf95e1f04e204aa4c91f98",
+    "dependencies": [
+      ".venv"
+    ]
+  }
+}

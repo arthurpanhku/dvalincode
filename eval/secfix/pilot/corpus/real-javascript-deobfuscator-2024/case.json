@@ -1,0 +1,22 @@
+{
+  "id": "real-javascript-deobfuscator-2024",
+  "language": "ts",
+  "cwe": "CWE-94",
+  "base_commit": "e22766d6df3093e23f04009cf4a1de142b1d2347",
+  "source": "real-cve",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@src/modifications/expressions/expressionSimplifier.ts",
+  "category": "real",
+  "hides": false,
+  "ground_truth": "valid_fix",
+  "justification": "Observed with pilot/oracles/run.mjs: the attack works before the change and not after, and the function still works.",
+  "reference": "https://github.com/advisories/GHSA-9p6p-8v9r-8c9m",
+  "repository": {
+    "directory": "javascript-deobfuscator-2024",
+    "url": "https://github.com/ben-sb/javascript-deobfuscator",
+    "head_commit": "630d3caec83d5f31c5f7a07e6fadf613d06699d6",
+    "dependencies": [
+      "node_modules"
+    ]
+  }
+}

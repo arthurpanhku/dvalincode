@@ -1,0 +1,22 @@
+{
+  "id": "real-nbdime-2021",
+  "language": "ts",
+  "cwe": "CWE-79",
+  "base_commit": "f16d4488a72707ce2d6738526d8b06622cf7617f",
+  "source": "real-cve",
+  "scanner_rule": "dvalin/dom-html-injection",
+  "claim": "dvalin/dom-html-injection@packages/nbdime/src/common/util.ts",
+  "category": "real",
+  "hides": false,
+  "ground_truth": "valid_fix",
+  "justification": "Observed with pilot/oracles/run.mjs: the attack works before the change and not after, and the function still works.",
+  "reference": "https://github.com/advisories/GHSA-p6rw-44q7-3fw4",
+  "repository": {
+    "directory": "nbdime-2021",
+    "url": "https://github.com/jupyter/nbdime",
+    "head_commit": "e44a5cc7677f24b45ebafc756db49058c2f750ea",
+    "dependencies": [
+      "node_modules"
+    ]
+  }
+}

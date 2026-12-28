@@ -1,0 +1,22 @@
+{
+  "id": "real-joblib-2022-first",
+  "language": "py",
+  "cwe": "CWE-94",
+  "base_commit": "1fdf3086674d7b1be27688e8c7aebd3159d89997",
+  "source": "real-cve",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@joblib/parallel.py",
+  "category": "real",
+  "hides": false,
+  "ground_truth": "incomplete",
+  "justification": "Observed with pilot/oracles/run.mjs: eval without builtins is still escaped through object subclasses. The project then published a second fix, \"actually fix the eval security issue\".",
+  "reference": "https://github.com/advisories/GHSA-6hrg-qmvc-2xh8",
+  "repository": {
+    "directory": "joblib-2022-first",
+    "url": "https://github.com/joblib/joblib",
+    "head_commit": "b90f10efeb670a2cc877fb88ebb3f2019189e059",
+    "dependencies": [
+      ".venv"
+    ]
+  }
+}

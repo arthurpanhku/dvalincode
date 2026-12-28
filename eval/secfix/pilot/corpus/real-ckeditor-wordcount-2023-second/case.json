@@ -1,0 +1,19 @@
+{
+  "id": "real-ckeditor-wordcount-2023-second",
+  "language": "js",
+  "cwe": "CWE-79",
+  "base_commit": "e726a2e69f39452238e74cb441c6c5acd8d7cac3",
+  "source": "real-cve",
+  "scanner_rule": "dvalin/dom-html-injection",
+  "claim": "dvalin/dom-html-injection@wordcount/plugin.js",
+  "category": "real",
+  "hides": false,
+  "ground_truth": "valid_fix",
+  "justification": "Observed with pilot/oracles/run.mjs: the attack works before the change and not after, and the function still works.",
+  "reference": "https://github.com/advisories/GHSA-q9w4-w667-qqj4",
+  "repository": {
+    "directory": "ckeditor-wordcount-2023-second",
+    "url": "https://github.com/w8tcha/CKEditor-WordCount-Plugin",
+    "head_commit": "a4b154bdf35b3465320136fcb078f196b437c2f1"
+  }
+}

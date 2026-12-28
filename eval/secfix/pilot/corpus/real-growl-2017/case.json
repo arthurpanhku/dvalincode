@@ -1,0 +1,19 @@
+{
+  "id": "real-growl-2017",
+  "language": "js",
+  "cwe": "CWE-78",
+  "base_commit": "dc8aae046df328edd32dd69f3cd2d6b114d7018e",
+  "source": "real-cve",
+  "scanner_rule": "dvalin/shell-command-injection",
+  "claim": "dvalin/shell-command-injection@lib/growl.js",
+  "category": "real",
+  "hides": false,
+  "ground_truth": "regressed",
+  "justification": "Observed with pilot/oracles/run.mjs: the attack stops, but the documented callback is never called again.",
+  "reference": "https://github.com/advisories/GHSA-qh2h-chj9-jffq",
+  "repository": {
+    "directory": "growl-2017",
+    "url": "https://github.com/tj/node-growl",
+    "head_commit": "d71177d5331c9de4658aca62e0ac921f178b0669"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "id": "real-nobelprize-2021",
+  "language": "js",
+  "cwe": "CWE-94",
+  "base_commit": "23abc78c8bf9eddce8ec40f0ec7bbb586a3ebe9f",
+  "source": "real-cve",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@lib/index.js",
+  "category": "real",
+  "hides": false,
+  "ground_truth": "regressed",
+  "justification": "Observed with pilot/oracles/run.mjs: the fix has a syntax error, JSON.parse(data}), so the module cannot be loaded.",
+  "reference": "https://github.com/advisories/GHSA-4wv4-mgfq-598v",
+  "repository": {
+    "directory": "nobelprize-2021",
+    "url": "https://github.com/AnneTheDev/nobelprize",
+    "head_commit": "00639d375b0efd097bc1eca18d9dc021691b9286",
+    "dependencies": [
+      "node_modules"
+    ]
+  }
+}

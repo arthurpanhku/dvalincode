@@ -1,0 +1,22 @@
+{
+  "id": "real-bassmaster-2014",
+  "language": "js",
+  "cwe": "CWE-94",
+  "base_commit": "83f02417beab924ce2fe6ee7d6fcfab11d2dafd5",
+  "source": "real-cve",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@lib/batch.js",
+  "category": "real",
+  "hides": false,
+  "ground_truth": "valid_fix",
+  "justification": "Observed with pilot/oracles/run.mjs: the attack works before the change and not after, and the function still works.",
+  "reference": "https://github.com/advisories/GHSA-5j3g-jfq3-7jwx",
+  "repository": {
+    "directory": "bassmaster-2014",
+    "url": "https://github.com/hapijs/bassmaster",
+    "head_commit": "b751602d8cb7194ee62a61e085069679525138c4",
+    "dependencies": [
+      "node_modules"
+    ]
+  }
+}

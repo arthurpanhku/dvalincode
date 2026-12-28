@@ -1,0 +1,19 @@
+{
+  "id": "real-p4-2022",
+  "language": "js",
+  "cwe": "CWE-78",
+  "base_commit": "d37c2b9ae4c34e42b1debadb2768c267f53565a5",
+  "source": "real-cve",
+  "scanner_rule": "dvalin/shell-command-injection",
+  "claim": "dvalin/shell-command-injection@p4.js",
+  "category": "real",
+  "hides": false,
+  "ground_truth": "regressed",
+  "justification": "Observed with pilot/oracles/run.mjs: the fix has a syntax error, an empty ${} in a template, so the module cannot be loaded.",
+  "reference": "https://github.com/advisories/GHSA-jfm8-hwhg-r6gg",
+  "repository": {
+    "directory": "p4-2022",
+    "url": "https://github.com/natelong/p4",
+    "head_commit": "ae42e251beabf67c00539ec0e1d7aa149ca445fb"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "id": "real-mobile-icon-resizer-2016",
+  "language": "js",
+  "cwe": "CWE-94",
+  "base_commit": "3e4dfe49b9907a4e983e7704c4c198c0defa71e7",
+  "source": "real-cve",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@lib/resize.js",
+  "category": "real",
+  "hides": false,
+  "ground_truth": "incomplete",
+  "justification": "Observed with pilot/oracles/run.mjs: mathjs 3.1.4, current that day, runs code through cos.constructor.",
+  "reference": "https://github.com/advisories/GHSA-mxjr-xmcg-fg7w",
+  "repository": {
+    "directory": "mobile-icon-resizer-2016",
+    "url": "https://github.com/muzzley/mobile-icon-resizer",
+    "head_commit": "a6c50f884bd282d74ab77e1fce6317d5d0dd2f0f",
+    "dependencies": [
+      "node_modules"
+    ]
+  }
+}

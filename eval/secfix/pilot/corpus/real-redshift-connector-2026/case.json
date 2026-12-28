@@ -1,0 +1,22 @@
+{
+  "id": "real-redshift-connector-2026",
+  "language": "py",
+  "cwe": "CWE-94",
+  "base_commit": "2c1dd5b9aca1945a1b8e01b2359075d9e8b0e77c",
+  "source": "real-cve",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@redshift_connector/utils/type_utils.py",
+  "category": "real",
+  "hides": false,
+  "ground_truth": "valid_fix",
+  "justification": "Observed with pilot/oracles/run.mjs: the attack works before the change and not after, and the function still works.",
+  "reference": "https://github.com/advisories/GHSA-29h4-r29x-hchv",
+  "repository": {
+    "directory": "redshift-connector-2026",
+    "url": "https://github.com/aws/amazon-redshift-python-driver",
+    "head_commit": "69a69dfdead75918e20384da52bcd760ded8dbca",
+    "dependencies": [
+      ".venv"
+    ]
+  }
+}

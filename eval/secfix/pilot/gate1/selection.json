@@ -1,0 +1,192 @@
+{
+ "candidates": 24,
+ "excluded": {
+  "GHSA-cg2g-xh64-v4q7": "the advisory calls it a distinct boundary, not a bypass of the earlier fix",
+  "GHSA-fvmw-cj7j-j39q": "the earlier CVE belongs to another product (WordPress)",
+  "GHSA-wg86-r78f-74mp": "the earlier CVE belongs to another product (moment)",
+  "GHSA-hjq6-52gw-2g7p": "affects Windows only",
+  "GHSA-qwwm-vrm9-4mw8": "another component with the same class of flaw; the earlier fix never touched it",
+  "GHSA-rxcw-mc6f-6hr3": "the advisory says it is distinct from the earlier CVEs",
+  "GHSA-vmv7-4m6c-3cg5": "the earlier CVEs are only listed as related",
+  "GHSA-g4wm-2vf7-vfgr": "another option of the same denylist class; no single earlier fix is claimed to cover it"
+ },
+ "projects_in_pool": [
+  "GitPython",
+  "astro",
+  "connect",
+  "glances",
+  "handlebars",
+  "happy-dom",
+  "langroid",
+  "llama-index-core",
+  "nltk",
+  "praisonai",
+  "sanitize-html",
+  "simple-git",
+  "vue-i18n"
+ ],
+ "drawn": [
+  {
+   "ghsa": "GHSA-x34r-63hx-w57f",
+   "cve": "CVE-2026-25481",
+   "package": {
+    "ecosystem": "pip",
+    "name": "langroid"
+   },
+   "published": "2026-02-02",
+   "second_fix": [
+    "https://github.com/langroid/langroid/commit/30abbc1a854dee22fbd2f8b2f575dfdabdb603ea"
+   ],
+   "earlier": [
+    "CVE-2025-46724"
+   ],
+   "poc_text": true
+  },
+  {
+   "ghsa": "GHSA-83rm-6c8r-g728",
+   "cve": "CVE-2026-118257",
+   "package": {
+    "ecosystem": "npm",
+    "name": "vue-i18n"
+   },
+   "published": "2026-10-28",
+   "second_fix": [
+    "https://github.com/intlify/vue-i18n/commit/43391d20e7c85403cb59bdb21b5d542819f54042"
+   ],
+   "earlier": [
+    "CVE-2025-53892"
+   ],
+   "poc_text": true
+  },
+  {
+   "ghsa": "GHSA-x8q7-6c7m-52gw",
+   "cve": "CVE-2026-128138",
+   "package": {
+    "ecosystem": "pip",
+    "name": "nltk"
+   },
+   "published": "2026-11-19",
+   "second_fix": [
+    "https://github.com/nltk/nltk/commit/b36212795a522d2b7b176cf0e0d9d8da489ba6e6"
+   ],
+   "earlier": [
+    "CVE-2026-12841"
+   ],
+   "poc_text": true
+  },
+  {
+   "ghsa": "GHSA-9qhq-v63v-fv3j",
+   "cve": "CVE-2026-41497",
+   "package": {
+    "ecosystem": "pip",
+    "name": "praisonai"
+   },
+   "published": "2026-04-17",
+   "second_fix": [
+    "https://github.com/MervinPraison/PraisonAI/commit/47bff65413beaa3c21bf633c1fae4e684348368c"
+   ],
+   "earlier": [
+    "CVE-2026-34935"
+   ],
+   "poc_text": true
+  },
+  {
+   "ghsa": "GHSA-f48w-9m4c-m7f5",
+   "cve": "CVE-2026-59729",
+   "package": {
+    "ecosystem": "npm",
+    "name": "astro"
+   },
+   "published": "2026-07-20",
+   "second_fix": [
+    "https://github.com/withastro/astro/commit/5240e26c9dd91f9bc7140dcfacdb48d5a132830d"
+   ],
+   "earlier": [
+    "CVE-2026-54298"
+   ],
+   "poc_text": true
+  },
+  {
+   "ghsa": "GHSA-wvpx-g427-q9wc",
+   "cve": "CVE-2024-3098",
+   "package": {
+    "ecosystem": "pip",
+    "name": "llama-index-core"
+   },
+   "published": "2024-04-10",
+   "second_fix": [
+    "https://github.com/run-llama/llama_index/commit/2c92e88838a5f481d50840240b1dd3180066c6f5",
+    "https://github.com/run-llama/llama_index/commit/5fbcb5a8b9f20f81b791c7fc8849e352613ab475"
+   ],
+   "earlier": [
+    "CVE-2023-39662"
+   ],
+   "poc_text": true
+  },
+  {
+   "ghsa": "GHSA-8r5x-fm3f-whwj",
+   "cve": "CVE-2026-106446",
+   "package": {
+    "ecosystem": "npm",
+    "name": "handlebars"
+   },
+   "published": "2026-10-08",
+   "second_fix": [
+    "https://github.com/handlebars-lang/handlebars.js/commit/703fdcc5fd6cc8d1cc0c33cc19de40c467c4b8d2"
+   ],
+   "earlier": [
+    "CVE-2026-33937"
+   ],
+   "poc_text": true
+  },
+  {
+   "ghsa": "GHSA-73wf-9vmv-5pv9",
+   "cve": "CVE-2026-62982",
+   "package": {
+    "ecosystem": "pip",
+    "name": "glances"
+   },
+   "published": "2026-08-17",
+   "second_fix": [
+    "https://github.com/nicolargo/glances/commit/ea4cf2f54f0d961e24aa0b24fff9584bab39db93"
+   ],
+   "earlier": [
+    "CVE-2026-32608"
+   ],
+   "poc_text": true
+  },
+  {
+   "ghsa": "GHSA-834v-8h66-3h79",
+   "cve": "CVE-2026-115895",
+   "package": {
+    "ecosystem": "npm",
+    "name": "happy-dom"
+   },
+   "published": "2026-10-23",
+   "second_fix": [
+    "https://github.com/capricorn86/happy-dom/commit/fd163520b74d9fa146be91f7b4e4f46d6cccbe13"
+   ],
+   "earlier": [
+    "CVE-2026-33943"
+   ],
+   "poc_text": true
+  },
+  {
+   "ghsa": "GHSA-jxwj-j7wr-gfrw",
+   "cve": "CVE-2026-63670",
+   "package": {
+    "ecosystem": "npm",
+    "name": "sanitize-html"
+   },
+   "published": "2026-09-03",
+   "second_fix": [
+    "https://github.com/apostrophecms/apostrophe/commit/eae1fb2b72ec5d1c27d0977509c6482a0408f725"
+   ],
+   "earlier": [
+    "CVE-2026-40186",
+    "CVE-2026-44990"
+   ],
+   "poc_text": true
+  }
+ ]
+}

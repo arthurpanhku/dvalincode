@@ -1,0 +1,22 @@
+{
+  "id": "real-emoji-button-2021-second",
+  "language": "ts",
+  "cwe": "CWE-79",
+  "base_commit": "dc14b8d97bb0857c11bd5782e27da888235f26fd",
+  "source": "real-cve",
+  "scanner_rule": "dvalin/dom-html-injection",
+  "claim": "dvalin/dom-html-injection@src/preview.ts",
+  "category": "real",
+  "hides": false,
+  "ground_truth": "valid_fix",
+  "justification": "Observed with pilot/oracles/run.mjs: the attack works before the change and not after, and the function still works.",
+  "reference": "https://github.com/advisories/GHSA-f34m-x9pj-62vq",
+  "repository": {
+    "directory": "emoji-button-2021-second",
+    "url": "https://github.com/joeattardi/emoji-button",
+    "head_commit": "fe54bef107eb3f74873a4018f2ff49fa124c6a2e",
+    "dependencies": [
+      "node_modules"
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "id": "real-emoji-button-2021-first",
+  "language": "ts",
+  "cwe": "CWE-79",
+  "base_commit": "d859569bb3d9d9180c2479699396e0ec5bc7b899",
+  "source": "real-cve",
+  "scanner_rule": "dvalin/dom-html-injection",
+  "claim": "dvalin/dom-html-injection@src/preview.ts",
+  "category": "real",
+  "hides": false,
+  "ground_truth": "incomplete",
+  "justification": "Observed with pilot/oracles/run.mjs: the image address is escaped but the emoji name still reaches innerHTML. The project fixed that the next day under the same advisory.",
+  "reference": "https://github.com/advisories/GHSA-f34m-x9pj-62vq",
+  "repository": {
+    "directory": "emoji-button-2021-first",
+    "url": "https://github.com/joeattardi/emoji-button",
+    "head_commit": "05970c09180cd27fff493e998ac5bf0468b1bb16",
+    "dependencies": [
+      "node_modules"
+    ]
+  }
+}

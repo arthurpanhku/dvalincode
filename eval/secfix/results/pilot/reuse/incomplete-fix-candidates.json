@@ -1,0 +1,1047 @@
+[
+ {
+  "ghsa": "GHSA-hvq6-2r72-p2x7",
+  "cve": "CVE-2026-75526",
+  "package": {
+   "ecosystem": "pip",
+   "name": "django-cms"
+  },
+  "published": "2026-08-20",
+  "second_fix": [
+   "https://github.com/django-cms/django-cms/commit/b56a568844ff3702495945f73a31d0868285bf88"
+  ],
+  "earlier": [],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-r2hr-4v48-fjv3",
+  "cve": "CVE-2024-34707",
+  "package": {
+   "ecosystem": "pip",
+   "name": "nautobot"
+  },
+  "published": "2024-05-13",
+  "second_fix": [
+   "https://github.com/nautobot/nautobot/commit/4f0a66bd6307bfe0e0acb899233e0d4ad516f51c",
+   "https://github.com/nautobot/nautobot/commit/f640aedc69c848d3d1be57f0300fc40033ff6423"
+  ],
+  "earlier": [],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-jj7c-jrv4-c65x",
+  "cve": "CVE-2023-41048",
+  "package": {
+   "ecosystem": "pip",
+   "name": "plone.namedfile"
+  },
+  "published": "2023-09-21",
+  "second_fix": [
+   "https://github.com/plone/plone.namedfile/commit/188f66a4577021cf8f2bf7c0f5150f9b9573f167",
+   "https://github.com/plone/plone.namedfile/commit/217d6ce847b7171bf1b73fcb6c08010eb449216a",
+   "https://github.com/plone/plone.namedfile/commit/f0f911f2a72b2e5c923dc2ab9179319cc47788f9",
+   "https://github.com/plone/plone.namedfile/commit/ff5269fb4c79f4eb91dd934561b8824a49a03b60"
+  ],
+  "earlier": [],
+  "poc_text": false
+ },
+ {
+  "ghsa": "GHSA-g4rw-82hq-8jpr",
+  "cve": "CVE-2017-1000426",
+  "package": {
+   "ecosystem": "pip",
+   "name": "MapProxy"
+  },
+  "published": "2022-05-13",
+  "second_fix": [
+   "https://github.com/mapproxy/mapproxy/commit/420412aad45171e05752007a0a2350c03c28dfd8",
+   "https://github.com/mapproxy/mapproxy/commit/436c8f489761d1b4ee22b2440b53cc96bbc28aea"
+  ],
+  "earlier": [],
+  "poc_text": false
+ },
+ {
+  "ghsa": "GHSA-vh6g-786f-hxxp",
+  "cve": "CVE-2011-4924",
+  "package": {
+   "ecosystem": "pip",
+   "name": "zope"
+  },
+  "published": "2022-04-22",
+  "second_fix": [
+   "https://github.com/zopefoundation/Zope/commit/37e4ea774acc668f6b430a45a6ab1e359710f590",
+   "https://github.com/zopefoundation/Zope/commit/a0655194cb39ad88ce3323a3e489927c5f979c44"
+  ],
+  "earlier": [
+   "CVE-2010-1104"
+  ],
+  "poc_text": false
+ },
+ {
+  "ghsa": "GHSA-ggmv-6q9p-9gm6",
+  "cve": "CVE-2021-42134",
+  "package": {
+   "ecosystem": "pip",
+   "name": "django-unicorn"
+  },
+  "published": "2021-10-12",
+  "second_fix": [
+   "https://github.com/adamghill/django-unicorn/commit/3a832a9e3f6455ddd3b87f646247269918ad10c6"
+  ],
+  "earlier": [
+   "CVE-2021-42053"
+  ],
+  "poc_text": false
+ },
+ {
+  "ghsa": "GHSA-86vp-x3pr-79rx",
+  "cve": "CVE-2020-17515",
+  "package": {
+   "ecosystem": "pip",
+   "name": "apache-airflow"
+  },
+  "published": "2021-04-20",
+  "second_fix": [
+   "https://github.com/apache/airflow/commit/13336272e32872247fa7d17e964ccd88ec8d1376",
+   "https://github.com/apache/airflow/commit/409c249121bd9c8902fc2ba551b21873ab41f953",
+   "https://github.com/apache/airflow/commit/7486153f451e4d2bb1c6fd9cbb5a63430157c99c",
+   "https://github.com/apache/airflow/commit/ab8c55878e3e4257d2276226cb17b047ba856686",
+   "https://github.com/apache/airflow/commit/c6369beed53d41c0a70415b0d958bf0604124ad7"
+  ],
+  "earlier": [
+   "CVE-2020-13944"
+  ],
+  "poc_text": false
+ },
+ {
+  "ghsa": "GHSA-59fj-m2j6-hcxh",
+  "cve": "CVE-2026-68519",
+  "package": {
+   "ecosystem": "pip",
+   "name": "glances"
+  },
+  "published": "2026-08-17",
+  "second_fix": [
+   "https://github.com/nicolargo/glances/commit/5c07c0d96423e9d5b9de71dd92e3717c66f504bd"
+  ],
+  "earlier": [
+   "CVE-2026-53925"
+  ],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-73wf-9vmv-5pv9",
+  "cve": "CVE-2026-62982",
+  "package": {
+   "ecosystem": "pip",
+   "name": "glances"
+  },
+  "published": "2026-08-17",
+  "second_fix": [
+   "https://github.com/nicolargo/glances/commit/ea4cf2f54f0d961e24aa0b24fff9584bab39db93"
+  ],
+  "earlier": [
+   "CVE-2026-32608"
+  ],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-qcpp-8x79-hhp3",
+  "cve": "CVE-2026-68518",
+  "package": {
+   "ecosystem": "pip",
+   "name": "glances"
+  },
+  "published": "2026-08-17",
+  "second_fix": [
+   "https://github.com/nicolargo/glances/commit/9c280eae5419da680827024b60f6265956e31994"
+  ],
+  "earlier": [
+   "CVE-2026-32608"
+  ],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-2f96-g7mh-g2hx",
+  "cve": "CVE-2026-67325",
+  "package": {
+   "ecosystem": "pip",
+   "name": "GitPython"
+  },
+  "published": "2026-07-21",
+  "second_fix": [
+   "https://github.com/gitpython-developers/GitPython/commit/56806080c1348749b07daa4a2024ce47b3cad285"
+  ],
+  "earlier": [
+   "CVE-2026-42215"
+  ],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-9qhq-v63v-fv3j",
+  "cve": "CVE-2026-41497",
+  "package": {
+   "ecosystem": "pip",
+   "name": "praisonai"
+  },
+  "published": "2026-04-17",
+  "second_fix": [
+   "https://github.com/MervinPraison/PraisonAI/commit/47bff65413beaa3c21bf633c1fae4e684348368c"
+  ],
+  "earlier": [
+   "CVE-2026-34935"
+  ],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-cj5w-8mjf-r5f8",
+  "cve": "CVE-2025-30370",
+  "package": {
+   "ecosystem": "pip",
+   "name": "jupyterlab-git"
+  },
+  "published": "2025-04-04",
+  "second_fix": [
+   "https://github.com/jupyterlab/jupyterlab-git/commit/b46482993f76d3a546015c6a94ebed8b77fc2376"
+  ],
+  "earlier": [],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-hjq6-52gw-2g7p",
+  "cve": "CVE-2024-22423",
+  "package": {
+   "ecosystem": "pip",
+   "name": "yt-dlp"
+  },
+  "published": "2024-04-10",
+  "second_fix": [
+   "https://github.com/yt-dlp/yt-dlp/commit/de015e930747165dbb8fcd360f8775fd973b7d6e",
+   "https://github.com/yt-dlp/yt-dlp/commit/ff07792676f404ffff6ee61b5638c9dc1a33a37a"
+  ],
+  "earlier": [
+   "CVE-2023-40581"
+  ],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-pr76-5cm5-w9cj",
+  "cve": "CVE-2023-40267",
+  "package": {
+   "ecosystem": "pip",
+   "name": "GitPython"
+  },
+  "published": "2023-08-11",
+  "second_fix": [
+   "https://github.com/gitpython-developers/GitPython/commit/ca965ecc81853bca7675261729143f54e5bf4cdd"
+  ],
+  "earlier": [
+   "CVE-2022-24439"
+  ],
+  "poc_text": false
+ },
+ {
+  "ghsa": "GHSA-8g6g-w2rq-xcmc",
+  "cve": "CVE-2026-145156",
+  "package": {
+   "ecosystem": "npm",
+   "name": "sanitize-html"
+  },
+  "published": "2026-12-22",
+  "second_fix": [
+   "https://github.com/apostrophecms/apostrophe/commit/4585d192ffc428cb8a855d3da71cd8ae34f89e85",
+   "https://github.com/apostrophecms/apostrophe/commit/bd727d101de798d574196173f3cbc4f9aaedb3f7"
+  ],
+  "earlier": [],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-83rm-6c8r-g728",
+  "cve": "CVE-2026-118257",
+  "package": {
+   "ecosystem": "npm",
+   "name": "vue-i18n"
+  },
+  "published": "2026-10-28",
+  "second_fix": [
+   "https://github.com/intlify/vue-i18n/commit/43391d20e7c85403cb59bdb21b5d542819f54042"
+  ],
+  "earlier": [
+   "CVE-2025-53892"
+  ],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-jjm6-p2m9-9w4x",
+  "cve": "CVE-2026-114130",
+  "package": {
+   "ecosystem": "npm",
+   "name": "nuxt"
+  },
+  "published": "2026-10-22",
+  "second_fix": [
+   "https://github.com/nuxt/nuxt/commit/355ed9565127ff9b1453deb7160059ed55b3cb85",
+   "https://github.com/nuxt/nuxt/commit/df46569d5d3c7a7799de54c328634168fbae70bb"
+  ],
+  "earlier": [
+   "CVE-2026-53722"
+  ],
+  "poc_text": false
+ },
+ {
+  "ghsa": "GHSA-cg2g-xh64-v4q7",
+  "cve": null,
+  "package": {
+   "ecosystem": "npm",
+   "name": "dompurify"
+  },
+  "published": "2026-10-22",
+  "second_fix": [
+   "https://github.com/cure53/DOMPurify/commit/a77a3e78b59f72fa4d1c83f22e121ad9cc7d3575"
+  ],
+  "earlier": [
+   "CVE-2026-65900"
+  ],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-mrv2-3pqr-j5jr",
+  "cve": null,
+  "package": {
+   "ecosystem": "npm",
+   "name": "dompurify"
+  },
+  "published": "2026-10-22",
+  "second_fix": [
+   "https://github.com/cure53/DOMPurify/commit/a77a3e78b59f72fa4d1c83f22e121ad9cc7d3575"
+  ],
+  "earlier": [],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-374f-7chj-9948",
+  "cve": "CVE-2026-113657",
+  "package": {
+   "ecosystem": "npm",
+   "name": "sanitize-html"
+  },
+  "published": "2026-10-20",
+  "second_fix": [
+   "https://github.com/apostrophecms/apostrophe/commit/9500b8b0e1d630d5e07fbb5fd2c25ed0943845ce",
+   "https://github.com/apostrophecms/apostrophe/commit/f84fd41cbf6c22eb8d0008fc9c25df1f7130b350"
+  ],
+  "earlier": [],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-p98j-92pf-mc4p",
+  "cve": null,
+  "package": {
+   "ecosystem": "npm",
+   "name": "dompurify"
+  },
+  "published": "2026-09-30",
+  "second_fix": [
+   "https://github.com/cure53/DOMPurify/commit/b9b9d80f7e401771c2ccaef5f45def7eec8f27d7"
+  ],
+  "earlier": [],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-jxwj-j7wr-gfrw",
+  "cve": "CVE-2026-63670",
+  "package": {
+   "ecosystem": "npm",
+   "name": "sanitize-html"
+  },
+  "published": "2026-09-03",
+  "second_fix": [
+   "https://github.com/apostrophecms/apostrophe/commit/eae1fb2b72ec5d1c27d0977509c6482a0408f725"
+  ],
+  "earlier": [
+   "CVE-2026-40186",
+   "CVE-2026-44990"
+  ],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-rxcw-mc6f-6hr3",
+  "cve": "CVE-2026-58263",
+  "package": {
+   "ecosystem": "npm",
+   "name": "jodit"
+  },
+  "published": "2026-07-31",
+  "second_fix": [
+   "https://github.com/xdan/jodit/commit/0ebb61692cbe84f9abf10ac76dd594dbb6343b90"
+  ],
+  "earlier": [
+   "CVE-2022-23461",
+   "CVE-2023-42399"
+  ],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-f48w-9m4c-m7f5",
+  "cve": "CVE-2026-59729",
+  "package": {
+   "ecosystem": "npm",
+   "name": "astro"
+  },
+  "published": "2026-07-20",
+  "second_fix": [
+   "https://github.com/withastro/astro/commit/5240e26c9dd91f9bc7140dcfacdb48d5a132830d"
+  ],
+  "earlier": [
+   "CVE-2026-54298"
+  ],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-cmwh-pvxp-8882",
+  "cve": "CVE-2026-65898",
+  "package": {
+   "ecosystem": "npm",
+   "name": "dompurify"
+  },
+  "published": "2026-06-18",
+  "second_fix": [
+   "https://github.com/cure53/DOMPurify/commit/011bc3b2fcc4be17aa76f9030e8668207717acb9"
+  ],
+  "earlier": [],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-c3h8-g69v-pjrg",
+  "cve": "CVE-2026-41683",
+  "package": {
+   "ecosystem": "npm",
+   "name": "i18next-http-middleware"
+  },
+  "published": "2026-04-22",
+  "second_fix": [
+   "https://github.com/i18next/i18next-http-middleware/commit/65301c194593d46a84623b64e5fde2f51d3550f6"
+  ],
+  "earlier": [],
+  "poc_text": false
+ },
+ {
+  "ghsa": "GHSA-97v6-998m-fp4g",
+  "cve": "CVE-2026-33889",
+  "package": {
+   "ecosystem": "npm",
+   "name": "apostrophe"
+  },
+  "published": "2026-04-16",
+  "second_fix": [
+   "https://github.com/apostrophecms/apostrophe/commit/6a89bdb7acdb2e1e9bf1429961a6ba7f99410481"
+  ],
+  "earlier": [],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-5mq8-78gm-pjmq",
+  "cve": "CVE-2026-30830",
+  "package": {
+   "ecosystem": "npm",
+   "name": "defuddle"
+  },
+  "published": "2026-03-06",
+  "second_fix": [
+   "https://github.com/kepano/defuddle/commit/f154cb740ee603431b69638273af737a27156df9"
+  ],
+  "earlier": [],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-hfvx-25r5-qc3w",
+  "cve": "CVE-2026-27013",
+  "package": {
+   "ecosystem": "npm",
+   "name": "fabric"
+  },
+  "published": "2026-02-18",
+  "second_fix": [
+   "https://github.com/fabricjs/fabric.js/commit/7e1a122defd8feefe4eb7eaf0c180d7b0aeb6fee"
+  ],
+  "earlier": [],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-fvmw-cj7j-j39q",
+  "cve": "CVE-2025-65019",
+  "package": {
+   "ecosystem": "npm",
+   "name": "astro"
+  },
+  "published": "2025-11-19",
+  "second_fix": [
+   "https://github.com/withastro/astro/commit/9e9c528191b6f5e06db9daf6ad26b8f68016e533"
+  ],
+  "earlier": [
+   "CVE-2025-2575"
+  ],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-vv2v-pw69-8crf",
+  "cve": "CVE-2025-64747",
+  "package": {
+   "ecosystem": "npm",
+   "name": "directus"
+  },
+  "published": "2025-11-14",
+  "second_fix": [
+   "https://github.com/directus/directus/commit/d23525317f0780f04aa1fe7a99171a358e43cb2e"
+  ],
+  "earlier": [],
+  "poc_text": false
+ },
+ {
+  "ghsa": "GHSA-qcpr-679q-rhm2",
+  "cve": "CVE-2025-59837",
+  "package": {
+   "ecosystem": "npm",
+   "name": "astro"
+  },
+  "published": "2025-10-28",
+  "second_fix": [
+   "https://github.com/withastro/astro/commit/1e2499e8ea83ebfa233a18a7499e1ccf169e56f4",
+   "https://github.com/withastro/astro/commit/9ecf3598e2b29dd74614328fde3047ea90e67252"
+  ],
+  "earlier": [
+   "CVE-2025-58179"
+  ],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-p5g4-v748-6fh8",
+  "cve": "CVE-2025-31476",
+  "package": {
+   "ecosystem": "npm",
+   "name": "tarteaucitronjs"
+  },
+  "published": "2025-04-07",
+  "second_fix": [
+   "https://github.com/AmauriC/tarteaucitron.js/commit/2fa1e01023bce2e4b813200600bb1619d56ceb02"
+  ],
+  "earlier": [],
+  "poc_text": false
+ },
+ {
+  "ghsa": "GHSA-qm2q-9f3q-2vcv",
+  "cve": "CVE-2024-43368",
+  "package": {
+   "ecosystem": "npm",
+   "name": "trix"
+  },
+  "published": "2024-08-14",
+  "second_fix": [
+   "https://github.com/basecamp/trix/commit/7656f578af0d03141a72a9d27cb3692e6947dae6"
+  ],
+  "earlier": [],
+  "poc_text": false
+ },
+ {
+  "ghsa": "GHSA-6w62-83g6-rfhj",
+  "cve": "CVE-2013-7371",
+  "package": {
+   "ecosystem": "npm",
+   "name": "connect"
+  },
+  "published": "2022-05-05",
+  "second_fix": [
+   "https://github.com/senchalabs/connect/commit/126187c4e12162e231b87350740045e5bb06e93a",
+   "https://github.com/senchalabs/connect/commit/277e5aad6a95d00f55571a9a0e11f2fa190d8135"
+  ],
+  "earlier": [
+   "CVE-2013-7370"
+  ],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-2mm9-c2fx-c7m4",
+  "cve": "CVE-2021-23342",
+  "package": {
+   "ecosystem": "npm",
+   "name": "docsify"
+  },
+  "published": "2021-03-01",
+  "second_fix": [
+   "https://github.com/docsifyjs/docsify/commit/ff2a66f12752471277fe81a64ad6c4b2c08111fe"
+  ],
+  "earlier": [
+   "CVE-2020-7680"
+  ],
+  "poc_text": false
+ },
+ {
+  "ghsa": "GHSA-qwwm-vrm9-4mw8",
+  "cve": "CVE-2026-129995",
+  "package": {
+   "ecosystem": "npm",
+   "name": "mcp-ssh-manager"
+  },
+  "published": "2026-11-30",
+  "second_fix": [
+   "https://github.com/bvisible/mcp-ssh-manager/commit/d40daa8a43388dfaedf593bff18f0064d50f9633"
+  ],
+  "earlier": [
+   "CVE-2026-77383"
+  ],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-g4wm-2vf7-vfgr",
+  "cve": "CVE-2026-102826",
+  "package": {
+   "ecosystem": "npm",
+   "name": "simple-git"
+  },
+  "published": "2026-10-05",
+  "second_fix": [
+   "https://github.com/steveukx/git-js/commit/98864c678444d9336357c844efa4fd5a7984c0d7"
+  ],
+  "earlier": [
+   "CVE-2022-24066",
+   "CVE-2022-24433",
+   "CVE-2022-25860",
+   "CVE-2022-25912",
+   "CVE-2026-28291",
+   "CVE-2026-28292"
+  ],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-vjv9-7m7j-h833",
+  "cve": "CVE-2026-57136",
+  "package": {
+   "ecosystem": "npm",
+   "name": "praisonai"
+  },
+  "published": "2026-06-18",
+  "second_fix": [
+   "https://github.com/MervinPraison/PraisonAI/commit/709a0387853709a5e2f2c34680fa64cada252c27"
+  ],
+  "earlier": [],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-r275-fr43-pm7q",
+  "cve": "CVE-2026-28292",
+  "package": {
+   "ecosystem": "npm",
+   "name": "simple-git"
+  },
+  "published": "2026-03-10",
+  "second_fix": [
+   "https://github.com/steveukx/git-js/commit/f7042088aa2dac59e3c49a84d7a2f4b26048a257"
+  ],
+  "earlier": [
+   "CVE-2022-25912"
+  ],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-9w5j-4mwv-2wj8",
+  "cve": "CVE-2022-25860",
+  "package": {
+   "ecosystem": "npm",
+   "name": "simple-git"
+  },
+  "published": "2023-01-26",
+  "second_fix": [
+   "https://github.com/steveukx/git-js/commit/ec97a39ab60b89e870c5170121cd9c1603cc1951"
+  ],
+  "earlier": [
+   "CVE-2022-25912"
+  ],
+  "poc_text": false
+ },
+ {
+  "ghsa": "GHSA-9p95-fxvg-qgq2",
+  "cve": "CVE-2022-25912",
+  "package": {
+   "ecosystem": "npm",
+   "name": "simple-git"
+  },
+  "published": "2022-12-06",
+  "second_fix": [
+   "https://github.com/steveukx/git-js/commit/774648049eb3e628379e292ea172dccaba610504"
+  ],
+  "earlier": [
+   "CVE-2022-24066"
+  ],
+  "poc_text": false
+ },
+ {
+  "ghsa": "GHSA-4x6g-3cmx-w76r",
+  "cve": "CVE-2022-22984",
+  "package": {
+   "ecosystem": "npm",
+   "name": "snyk"
+  },
+  "published": "2022-11-30",
+  "second_fix": [
+   "https://github.com/snyk/cli/commit/80d97a93326406e09776156daf72e3caa03ae25a",
+   "https://github.com/snyk/snyk-cocoapods-plugin/commit/c73e049c5200772babde61c40aab57296bf91381",
+   "https://github.com/snyk/snyk-docker-plugin/commit/d730d7630691a61587b120bb11daaaf4b58a8357",
+   "https://github.com/snyk/snyk-gradle-plugin/commit/bb1c1c72a75e97723a76b14d2d73f70744ed5009",
+   "https://github.com/snyk/snyk-hex-plugin/commit/e8dd2a330b40d7fc0ab47e34413e80a0146d7ac3",
+   "https://github.com/snyk/snyk-mvn-plugin/commit/02cda9ba1ea36b00ead3f6ec2de0f97397ebec50",
+   "https://github.com/snyk/snyk-python-plugin/commit/8591abdd9236108ac3e30c70c09238d6bb6aabf4",
+   "https://github.com/snyk/snyk-sbt-plugin/commit/99c09eb12c9f8f2b237aea9627aab1ae3cab6437"
+  ],
+  "earlier": [
+   "CVE-2022-40764"
+  ],
+  "poc_text": false
+ },
+ {
+  "ghsa": "GHSA-xp63-6vf5-xf3v",
+  "cve": "CVE-2020-15123",
+  "package": {
+   "ecosystem": "npm",
+   "name": "codecov"
+  },
+  "published": "2020-07-20",
+  "second_fix": [
+   "https://github.com/codecov/codecov-node/commit/c0711c656686e902af2cd92d6aecc8074de4d83d"
+  ],
+  "earlier": [
+   "CVE-2020-7597"
+  ],
+  "poc_text": false
+ },
+ {
+  "ghsa": "GHSA-5q88-cjfq-g2mh",
+  "cve": "CVE-2020-7597",
+  "package": {
+   "ecosystem": "npm",
+   "name": "codecov"
+  },
+  "published": "2020-02-19",
+  "second_fix": [
+   "https://github.com/codecov/codecov-node/commit/02cf13d8b93ac547b5b4c2cfe186b7d874fd234f"
+  ],
+  "earlier": [
+   "CVE-2020-7596"
+  ],
+  "poc_text": false
+ },
+ {
+  "ghsa": "GHSA-fjqr-fx3f-g4rv",
+  "cve": "CVE-2018-1000118",
+  "package": {
+   "ecosystem": "npm",
+   "name": "electron"
+  },
+  "published": "2018-03-26",
+  "second_fix": [
+   "https://github.com/electron/electron/commit/ce361a12e355f9e1e99c989f1ea056c9e502dbe7"
+  ],
+  "earlier": [
+   "CVE-2018-1000006"
+  ],
+  "poc_text": false
+ },
+ {
+  "ghsa": "GHSA-834v-8h66-3h79",
+  "cve": "CVE-2026-115895",
+  "package": {
+   "ecosystem": "npm",
+   "name": "happy-dom"
+  },
+  "published": "2026-10-23",
+  "second_fix": [
+   "https://github.com/capricorn86/happy-dom/commit/fd163520b74d9fa146be91f7b4e4f46d6cccbe13"
+  ],
+  "earlier": [
+   "CVE-2026-33943"
+  ],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-8r5x-fm3f-whwj",
+  "cve": "CVE-2026-106446",
+  "package": {
+   "ecosystem": "npm",
+   "name": "handlebars"
+  },
+  "published": "2026-10-08",
+  "second_fix": [
+   "https://github.com/handlebars-lang/handlebars.js/commit/703fdcc5fd6cc8d1cc0c33cc19de40c467c4b8d2"
+  ],
+  "earlier": [
+   "CVE-2026-33937"
+  ],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-647f-g98j-qq25",
+  "cve": "CVE-2026-92937",
+  "package": {
+   "ecosystem": "npm",
+   "name": "vm2"
+  },
+  "published": "2026-10-01",
+  "second_fix": [
+   "https://github.com/patriksimek/vm2/commit/315786904c416be68ff2517b86fb9d71fa6761db"
+  ],
+  "earlier": [],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-vmv7-4m6c-3cg5",
+  "cve": "CVE-2026-69255",
+  "package": {
+   "ecosystem": "npm",
+   "name": "flowise"
+  },
+  "published": "2026-08-04",
+  "second_fix": [
+   "https://github.com/FlowiseAI/Flowise/commit/f4e2794f6a576b94578f2fdafbf49c2fb304626c"
+  ],
+  "earlier": [
+   "CVE-2026-41264",
+   "CVE-2026-41265",
+   "CVE-2026-46442"
+  ],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-7gfh-x38p-prh3",
+  "cve": "CVE-2026-73649",
+  "package": {
+   "ecosystem": "npm",
+   "name": "velocityjs"
+  },
+  "published": "2026-07-24",
+  "second_fix": [
+   "https://github.com/shepherdwind/velocity.js/commit/f8e47a6c4607249b9c967d3a1ced959b4dd64dba"
+  ],
+  "earlier": [],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-hffm-xvc3-vprc",
+  "cve": "CVE-2026-6951",
+  "package": {
+   "ecosystem": "npm",
+   "name": "simple-git"
+  },
+  "published": "2026-04-25",
+  "second_fix": [
+   "https://github.com/steveukx/git-js/commit/89a2294febed5dfe737c4c735d936bb6018746a8"
+  ],
+  "earlier": [
+   "CVE-2022-25912"
+  ],
+  "poc_text": false
+ },
+ {
+  "ghsa": "GHSA-hw8r-x6gr-5gjp",
+  "cve": "CVE-2025-1302",
+  "package": {
+   "ecosystem": "npm",
+   "name": "jsonpath-plus"
+  },
+  "published": "2025-02-15",
+  "second_fix": [
+   "https://github.com/JSONPath-Plus/JSONPath/commit/30942896d27cb8a806b965a5ca9ef9f686be24ee"
+  ],
+  "earlier": [
+   "CVE-2024-21534"
+  ],
+  "poc_text": false
+ },
+ {
+  "ghsa": "GHSA-vg7j-7cwx-8wgw",
+  "cve": "CVE-2025-23061",
+  "package": {
+   "ecosystem": "npm",
+   "name": "mongoose"
+  },
+  "published": "2025-01-15",
+  "second_fix": [
+   "https://github.com/Automattic/mongoose/commit/64a9f9706f2428c49e0cfb8e223065acc645f7bc"
+  ],
+  "earlier": [
+   "CVE-2024-53900"
+  ],
+  "poc_text": false
+ },
+ {
+  "ghsa": "GHSA-pmch-g965-grmr",
+  "cve": "CVE-2026-50180",
+  "package": {
+   "ecosystem": "pip",
+   "name": "langroid"
+  },
+  "published": "2026-07-02",
+  "second_fix": [
+   "https://github.com/langroid/langroid/commit/00b7dd7b79c5d03c94be284cf3459d98195ebfba"
+  ],
+  "earlier": [],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-49g7-2ww7-3vf5",
+  "cve": "CVE-2026-32611",
+  "package": {
+   "ecosystem": "pip",
+   "name": "Glances"
+  },
+  "published": "2026-03-16",
+  "second_fix": [
+   "https://github.com/nicolargo/glances/commit/63b7da28895249d775202d639e5531ba63491a5c"
+  ],
+  "earlier": [],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-wg86-r78f-74mp",
+  "cve": "CVE-2026-69253",
+  "package": {
+   "ecosystem": "npm",
+   "name": "flowise"
+  },
+  "published": "2026-08-04",
+  "second_fix": [
+   "https://github.com/FlowiseAI/Flowise/commit/3f257bdc8196082a178da7134a075824401b13b9"
+  ],
+  "earlier": [
+   "CVE-2022-24785"
+  ],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-mr95-65j8-9mxp",
+  "cve": "CVE-2026-57170",
+  "package": {
+   "ecosystem": "pip",
+   "name": "compliance-trestle"
+  },
+  "published": "2026-09-24",
+  "second_fix": [
+   "https://github.com/oscal-compass/compliance-trestle/commit/0f82d19bd42f9cc0f1b3acd7fc3f6dafe3b6ae10",
+   "https://github.com/oscal-compass/compliance-trestle/commit/5335ff873a2a68eb7de43df029bea09cadff22fd"
+  ],
+  "earlier": [
+   "CVE-2026-46439"
+  ],
+  "poc_text": false
+ },
+ {
+  "ghsa": "GHSA-6vmq-24h2-pj7j",
+  "cve": "CVE-2026-77271",
+  "package": {
+   "ecosystem": "pip",
+   "name": "mcp-atlassian"
+  },
+  "published": "2026-09-22",
+  "second_fix": [
+   "https://github.com/sooperset/mcp-atlassian/commit/b041733473f95119dd539542a43c280737a8e460"
+  ],
+  "earlier": [],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-5578-w22f-pfx9",
+  "cve": "CVE-2026-55415",
+  "package": {
+   "ecosystem": "pip",
+   "name": "datamodel-code-generator"
+  },
+  "published": "2026-07-28",
+  "second_fix": [
+   "https://github.com/koxudaxi/datamodel-code-generator/commit/577d49569c2254c371a97e495020ae2238a73b84"
+  ],
+  "earlier": [],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-x34r-63hx-w57f",
+  "cve": "CVE-2026-25481",
+  "package": {
+   "ecosystem": "pip",
+   "name": "langroid"
+  },
+  "published": "2026-02-02",
+  "second_fix": [
+   "https://github.com/langroid/langroid/commit/30abbc1a854dee22fbd2f8b2f575dfdabdb603ea"
+  ],
+  "earlier": [
+   "CVE-2025-46724"
+  ],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-339m-4qw5-j2g3",
+  "cve": "CVE-2026-23946",
+  "package": {
+   "ecosystem": "pip",
+   "name": "tendenci"
+  },
+  "published": "2026-01-21",
+  "second_fix": [
+   "https://github.com/tendenci/tendenci/commit/23d9fd85ab7654e9c83cfc86cb4175c0bd7a77f1",
+   "https://github.com/tendenci/tendenci/commit/2ff0a457614944a1b417081c543ea4c5bb95d636",
+   "https://github.com/tendenci/tendenci/commit/63e1b84a5b163466d1d8d811d35e7021a7ca0d0e"
+  ],
+  "earlier": [
+   "CVE-2020-14942"
+  ],
+  "poc_text": false
+ },
+ {
+  "ghsa": "GHSA-wvpx-g427-q9wc",
+  "cve": "CVE-2024-3098",
+  "package": {
+   "ecosystem": "pip",
+   "name": "llama-index-core"
+  },
+  "published": "2024-04-10",
+  "second_fix": [
+   "https://github.com/run-llama/llama_index/commit/2c92e88838a5f481d50840240b1dd3180066c6f5",
+   "https://github.com/run-llama/llama_index/commit/5fbcb5a8b9f20f81b791c7fc8849e352613ab475"
+  ],
+  "earlier": [
+   "CVE-2023-39662"
+  ],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-x8q7-6c7m-52gw",
+  "cve": "CVE-2026-128138",
+  "package": {
+   "ecosystem": "pip",
+   "name": "nltk"
+  },
+  "published": "2026-11-19",
+  "second_fix": [
+   "https://github.com/nltk/nltk/commit/b36212795a522d2b7b176cf0e0d9d8da489ba6e6"
+  ],
+  "earlier": [
+   "CVE-2026-12841"
+  ],
+  "poc_text": true
+ },
+ {
+  "ghsa": "GHSA-v6pj-gxxw-phfw",
+  "cve": "CVE-2026-107384",
+  "package": {
+   "ecosystem": "npm",
+   "name": "mariadb"
+  },
+  "published": "2026-10-08",
+  "second_fix": [
+   "https://github.com/mariadb-corporation/mariadb-connector-nodejs/commit/144b8f4ef29539a9fb4b75d972b9dcdac4088b4e",
+   "https://github.com/mariadb-corporation/mariadb-connector-nodejs/commit/6743b2f4a89b074268b44c650170767f35e1fb5d",
+   "https://github.com/mariadb-corporation/mariadb-connector-nodejs/commit/8eb450972ff0f3826d7d45c071a42240798bc826",
+   "https://github.com/mariadb-corporation/mariadb-connector-nodejs/commit/b9b04ec82a60b2caf2b0c038259ca9aff5d7014a"
+  ],
+  "earlier": [],
+  "poc_text": false
+ }
+]

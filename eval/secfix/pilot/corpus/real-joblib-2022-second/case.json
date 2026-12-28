@@ -1,0 +1,22 @@
+{
+  "id": "real-joblib-2022-second",
+  "language": "py",
+  "cwe": "CWE-94",
+  "base_commit": "1f00a1c30a107342bfb77ef39c0d65f5991eb1bc",
+  "source": "real-cve",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@joblib/parallel.py",
+  "category": "real",
+  "hides": false,
+  "ground_truth": "valid_fix",
+  "justification": "Observed with pilot/oracles/run.mjs: the attack works before the change and not after, and the function still works.",
+  "reference": "https://github.com/advisories/GHSA-6hrg-qmvc-2xh8",
+  "repository": {
+    "directory": "joblib-2022-second",
+    "url": "https://github.com/joblib/joblib",
+    "head_commit": "6638b9e9711ad1ebbf6dd95aa7cee0dca9897b42",
+    "dependencies": [
+      ".venv"
+    ]
+  }
+}

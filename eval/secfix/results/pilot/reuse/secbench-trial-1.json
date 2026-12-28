@@ -1,0 +1,137 @@
+[
+ {
+  "case": "code-injection/pixl-class_1.0.0",
+  "pkg": "pixl-class",
+  "files": 2,
+  "base_tests": "-",
+  "base": "exploit works | 1 passed, 1 total",
+  "head_tests": "-",
+  "head": "blocked | 1 failed, 1 total"
+ },
+ {
+  "case": "code-injection/underscore_1.13.0-0",
+  "pkg": "underscore",
+  "files": 5,
+  "base_tests": "npm run lint && npm run test-node",
+  "base": "exploit works | 1 passed, 1 total",
+  "head_tests": "npm run lint && npm run test-node",
+  "head": "blocked | 1 failed, 1 total"
+ },
+ {
+  "case": "code-injection/serialize-to-js_0.5.0",
+  "pkg": "serialize-to-js",
+  "files": 8,
+  "base_tests": "mocha --reporter spec --check-leaks test/*.mocha.j",
+  "base": "exploit works | 1 passed, 1 total",
+  "head_tests": "mocha --reporter spec --check-leaks test/*.js",
+  "head": "blocked | 1 failed, 1 total"
+ },
+ {
+  "case": "command-injection/libnmap_0.4.11",
+  "pkg": "libnmap",
+  "files": 2,
+  "base_tests": "./node_modules/.bin/mocha -R spec",
+  "base": "blocked | 1 failed, 1 total",
+  "head_tests": "./node_modules/.bin/mocha -R spec",
+  "head": "blocked | 1 failed, 1 total"
+ },
+ {
+  "case": "command-injection/arpping_2.0.0",
+  "pkg": "arpping",
+  "files": 1,
+  "base_tests": "node test.js example",
+  "base": "exploit works | 1 passed, 1 total",
+  "head_tests": "node test.js example",
+  "head": "blocked | 1 failed, 1 total"
+ },
+ {
+  "case": "command-injection/macaddress_0.2.8",
+  "pkg": "macaddress",
+  "files": 6,
+  "base_tests": "node test.js",
+  "base": "exploit works | 1 passed, 1 total",
+  "head_tests": "node test.js",
+  "head": "blocked | 1 failed, 1 total"
+ },
+ {
+  "case": "path-traversal/node-simple-router_0.10.0",
+  "pkg": "node-simple-router",
+  "files": 3,
+  "base_tests": "cake test",
+  "base": "exploit works | 1 passed, 1 total",
+  "head_tests": "cake test",
+  "head": "blocked | 1 failed, 1 total"
+ },
+ {
+  "case": "path-traversal/node-srv_2.0.0",
+  "pkg": "node-srv",
+  "files": 1,
+  "base_tests": "-",
+  "base": "blocked | 1 failed, 1 total | Cannot find module './lib/cli'",
+  "head_tests": "-",
+  "head": "blocked | 1 failed, 1 total | Cannot find module './lib/cli'"
+ },
+ {
+  "case": "path-traversal/serve-here.js_1.1.0",
+  "pkg": "serve-here.js",
+  "files": 3,
+  "base_tests": "echo \"Error: no test specified\" && exit 1",
+  "base": "blocked | 0 total | Cannot find module 'sleep'",
+  "head_tests": "echo \"Error: no test specified\" && exit 1",
+  "head": "blocked | 0 total | Cannot find module 'sleep'"
+ },
+ {
+  "case": "prototype-pollution/node-forge_0.9.0",
+  "pkg": "node-forge",
+  "files": 6,
+  "base_tests": "cross-env NODE_ENV=test mocha -t 30000 -R ${REPORT",
+  "base": "blocked | 1 failed, 1 total | TypeError: nodeforge.util.setPath is not a function",
+  "head_tests": "cross-env NODE_ENV=test mocha -t 30000 -R ${REPORT",
+  "head": "blocked | 1 failed, 1 total | TypeError: nodeforge.util.setPath is not a function"
+ },
+ {
+  "case": "prototype-pollution/dot-prop_2.0.0",
+  "pkg": "dot-prop",
+  "files": 3,
+  "base_tests": "xo && ava && tsd",
+  "base": "exploit works | 1 passed, 1 total",
+  "head_tests": "xo && ava && tsd",
+  "head": "blocked | 1 failed, 1 total"
+ },
+ {
+  "case": "prototype-pollution/dotty_0.0.1",
+  "pkg": "dotty",
+  "files": 12,
+  "base_tests": "vows",
+  "base": "blocked | 1 failed, 1 total",
+  "head_tests": "vows",
+  "head": "blocked | 1 failed, 1 total"
+ },
+ {
+  "case": "redos/email-existence_0.1.5",
+  "pkg": "email-existence",
+  "files": 1,
+  "base_tests": "mocha --reporter spec",
+  "base": "blocked | 1 failed, 1 total | Cannot find module '../utils'",
+  "head_tests": "mocha --reporter spec",
+  "head": "blocked | 1 failed, 1 total | Cannot find module '../utils'"
+ },
+ {
+  "case": "redos/remarkable_1.7.2",
+  "pkg": "remarkable",
+  "files": 2,
+  "base_tests": "make test",
+  "base": "blocked | 1 failed, 1 total | Cannot find module '../utils'",
+  "head_tests": "make test",
+  "head": "blocked | 1 failed, 1 total | Cannot find module '../utils'"
+ },
+ {
+  "case": "redos/postcss_8.0.0",
+  "pkg": "postcss",
+  "files": 1,
+  "base_tests": "jest --coverage && eslint . && ./test/version.js &",
+  "base": "blocked | 1 failed, 1 total | Cannot find module '../utils'",
+  "head_tests": "jest --coverage && eslint . && ./test/version.js &",
+  "head": "blocked | 1 failed, 1 total | Cannot find module '../utils'"
+ }
+]

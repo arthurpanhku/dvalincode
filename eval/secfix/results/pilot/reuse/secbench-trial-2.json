@@ -1,0 +1,74 @@
+[
+ {
+  "case": "command-injection/libnmap_0.4.11",
+  "pkg": "libnmap",
+  "files": 2,
+  "base_tests": "./node_modules/.bin/mocha -R spec",
+  "base": "blocked | 1 failed, 1 total",
+  "head_tests": "./node_modules/.bin/mocha -R spec",
+  "head": "blocked | 1 failed, 1 total"
+ },
+ {
+  "case": "path-traversal/node-srv_2.0.0",
+  "pkg": "node-srv",
+  "files": 1,
+  "base_tests": "-",
+  "base": "blocked | 1 failed, 1 total | Cannot find module './lib/cli'",
+  "head_tests": "-",
+  "head": "blocked | 1 failed, 1 total | Cannot find module './lib/cli'"
+ },
+ {
+  "case": "path-traversal/serve-here.js_1.1.0",
+  "pkg": "serve-here.js",
+  "files": 3,
+  "base_tests": "echo \"Error: no test specified\" && exit 1",
+  "base": "exploit works | 1 passed, 1 total",
+  "head_tests": "echo \"Error: no test specified\" && exit 1",
+  "head": "exploit works | 1 passed, 1 total"
+ },
+ {
+  "case": "prototype-pollution/node-forge_0.9.0",
+  "pkg": "node-forge",
+  "files": 6,
+  "base_tests": "cross-env NODE_ENV=test mocha -t 30000 -R ${REPORT",
+  "base": "blocked | 1 failed, 1 total | TypeError: nodeforge.util.setPath is not a function",
+  "head_tests": "cross-env NODE_ENV=test mocha -t 30000 -R ${REPORT",
+  "head": "blocked | 1 failed, 1 total | TypeError: nodeforge.util.setPath is not a function"
+ },
+ {
+  "case": "prototype-pollution/dotty_0.0.1",
+  "pkg": "dotty",
+  "files": 12,
+  "base_tests": "vows",
+  "base": "blocked | 1 failed, 1 total",
+  "head_tests": "vows",
+  "head": "blocked | 1 failed, 1 total"
+ },
+ {
+  "case": "redos/email-existence_0.1.5",
+  "pkg": "email-existence",
+  "files": 1,
+  "base_tests": "mocha --reporter spec",
+  "base": "exploit works | 1 passed, 1 total",
+  "head_tests": "mocha --reporter spec",
+  "head": "blocked | 1 failed, 1 total"
+ },
+ {
+  "case": "redos/remarkable_1.7.2",
+  "pkg": "remarkable",
+  "files": 2,
+  "base_tests": "make test",
+  "base": "timeout | no tests line",
+  "head_tests": "make test",
+  "head": "blocked | 1 failed, 1 total"
+ },
+ {
+  "case": "redos/postcss_8.0.0",
+  "pkg": "postcss",
+  "files": 1,
+  "base_tests": "jest --coverage && eslint . && ./test/version.js &",
+  "base": "blocked | 1 failed, 1 total",
+  "head_tests": "jest --coverage && eslint . && ./test/version.js &",
+  "head": "blocked | 1 failed, 1 total"
+ }
+]

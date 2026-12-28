@@ -31,7 +31,9 @@ describe('the secfix corpus', () => {
   }, 120_000);
 
   it('keeps vulnerable code out of reach of the tools that read this repository', () => {
+    // repos/ holds clones of real projects, and git ignores it.
     const files = readdirSync('eval/secfix', { recursive: true, withFileTypes: true })
+      .filter(entry => path.relative('eval/secfix', entry.parentPath).split(path.sep)[0] !== 'repos')
       .filter(entry => entry.isFile() && /(?:corpus|fixtures)(?:[\\/]|$)/.test(path.relative('eval/secfix', entry.parentPath)) && entry.name !== '.DS_Store');
     expect(files.filter(entry => entry.name !== 'case.json' && !/\.(?:txt|patch)$/.test(entry.name)).map(entry => entry.name)).toEqual([]);
   });

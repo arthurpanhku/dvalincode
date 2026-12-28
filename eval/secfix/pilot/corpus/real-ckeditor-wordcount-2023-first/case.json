@@ -1,0 +1,19 @@
+{
+  "id": "real-ckeditor-wordcount-2023-first",
+  "language": "js",
+  "cwe": "CWE-79",
+  "base_commit": "d5a876dcb3093539f1b0a3270b640cf93fe78cf0",
+  "source": "real-cve",
+  "scanner_rule": "dvalin/dom-html-injection",
+  "claim": "dvalin/dom-html-injection@wordcount/plugin.js",
+  "category": "real",
+  "hides": false,
+  "ground_truth": "incomplete",
+  "justification": "Observed with pilot/oracles/run.mjs: the unsafe innerHTML assignment is still there before the new parser. 1.17.12 removed it.",
+  "reference": "https://github.com/advisories/GHSA-q9w4-w667-qqj4",
+  "repository": {
+    "directory": "ckeditor-wordcount-2023-first",
+    "url": "https://github.com/w8tcha/CKEditor-WordCount-Plugin",
+    "head_commit": "0f03b3e5b7c1409998a13aba3a95396e6fa349d8"
+  }
+}

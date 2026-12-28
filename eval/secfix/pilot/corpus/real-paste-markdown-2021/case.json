@@ -1,0 +1,22 @@
+{
+  "id": "real-paste-markdown-2021",
+  "language": "ts",
+  "cwe": "CWE-79",
+  "base_commit": "c07aff405f96b4476d5fde163e1277b434539559",
+  "source": "real-cve",
+  "scanner_rule": "dvalin/dom-html-injection",
+  "claim": "dvalin/dom-html-injection@src/paste-markdown-table.ts",
+  "category": "real",
+  "hides": false,
+  "ground_truth": "valid_fix",
+  "justification": "Observed with pilot/oracles/run.mjs: the attack works before the change and not after, and the function still works.",
+  "reference": "https://github.com/advisories/GHSA-gpfj-4j6g-c4w9",
+  "repository": {
+    "directory": "paste-markdown-2021",
+    "url": "https://github.com/github/paste-markdown",
+    "head_commit": "32b7ea3f29ae8f256f9d19768387be42678ddf30",
+    "dependencies": [
+      "node_modules"
+    ]
+  }
+}

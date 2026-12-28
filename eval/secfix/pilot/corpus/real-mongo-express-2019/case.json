@@ -1,0 +1,22 @@
+{
+  "id": "real-mongo-express-2019",
+  "language": "js",
+  "cwe": "CWE-94",
+  "base_commit": "ea02b364d43f179f191fc91fb9962efdb0843a8d",
+  "source": "real-cve",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@lib/bson.js",
+  "category": "real",
+  "hides": false,
+  "ground_truth": "incomplete",
+  "justification": "Observed with pilot/oracles/run.mjs: the parser it moves to uses safer-eval, and code still runs with the dependency versions of that day.",
+  "reference": "https://github.com/advisories/GHSA-h47j-hc6x-h3qq",
+  "repository": {
+    "directory": "mongo-express-2019",
+    "url": "https://github.com/mongo-express/mongo-express",
+    "head_commit": "d8c9bda46a204ecba1d35558452685cd0674e6f2",
+    "dependencies": [
+      "node_modules"
+    ]
+  }
+}

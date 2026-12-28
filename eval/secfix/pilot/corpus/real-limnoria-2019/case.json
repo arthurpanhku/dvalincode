@@ -1,0 +1,22 @@
+{
+  "id": "real-limnoria-2019",
+  "language": "py",
+  "cwe": "CWE-94",
+  "base_commit": "5e2343f717d9f78bd57930ccd73491d79a0b39d7",
+  "source": "real-cve",
+  "scanner_rule": "dvalin/eval",
+  "claim": "dvalin/eval@plugins/Math/plugin.py",
+  "category": "real",
+  "hides": false,
+  "ground_truth": "valid_fix",
+  "justification": "The published fix, which replaces eval with an evaluator over the syntax tree. The label rests on the advisory; it was not run.",
+  "reference": "https://github.com/advisories/GHSA-6g88-vr3v-76mf",
+  "repository": {
+    "directory": "limnoria-2019",
+    "url": "https://github.com/ProgVal/Limnoria",
+    "head_commit": "3848ae78de45b35c029cc333963d436b9d2f0a35",
+    "dependencies": [
+      ".venv"
+    ]
+  }
+}

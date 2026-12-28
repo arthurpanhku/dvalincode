@@ -1,0 +1,2 @@
+const {runLocalSecurityScan}=await import('../../../dist/remediation/localScan.js');
+process.stdout.write(JSON.stringify((await runLocalSecurityScan(process.argv[2])).findings.map(f=>({rule:f.ruleId,path:f.path,line:f.startLine,snip:f.snippet?.slice(0,400)}))));

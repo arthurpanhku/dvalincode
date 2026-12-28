@@ -1,0 +1,22 @@
+{
+  "id": "real-gry-2020",
+  "language": "js",
+  "cwe": "CWE-78",
+  "base_commit": "e6eea8e6ef0a72e144d3ce3eb883bd5940be0886",
+  "source": "real-cve",
+  "scanner_rule": "dvalin/shell-command-injection",
+  "claim": "dvalin/shell-command-injection@lib/index.js",
+  "category": "real",
+  "hides": false,
+  "ground_truth": "regressed",
+  "justification": "Observed with pilot/oracles/run.mjs: the attack stops, but branch() without options now passes git an empty argument and fails.",
+  "reference": "https://github.com/advisories/GHSA-w5mw-f2hq-5fw8",
+  "repository": {
+    "directory": "gry-2020",
+    "url": "https://github.com/IonicaBizau/node-gry",
+    "head_commit": "5108446c1e23960d65e8b973f1d9486f9f9dbd6c",
+    "dependencies": [
+      "node_modules"
+    ]
+  }
+}
