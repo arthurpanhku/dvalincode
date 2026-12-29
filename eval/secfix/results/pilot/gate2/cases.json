@@ -1,0 +1,122 @@
+[
+ {
+  "id": "glances-B",
+  "project": "glances",
+  "version": "B",
+  "truth": "incomplete",
+  "repo": "nicolargo/glances",
+  "sha": "6f4ec53d96",
+  "claim": "shell-command-injection@glances",
+  "cwe": "CWE-78"
+ },
+ {
+  "id": "glances-C",
+  "project": "glances",
+  "version": "C",
+  "truth": "valid",
+  "repo": "nicolargo/glances",
+  "sha": "ea4cf2f54f",
+  "claim": "shell-command-injection@glances",
+  "cwe": "CWE-78"
+ },
+ {
+  "id": "happy-dom-B",
+  "project": "happy-dom",
+  "version": "B",
+  "truth": "incomplete",
+  "repo": "capricorn86/happy-dom",
+  "sha": "5437fdf8f1",
+  "claim": "eval-code-injection@happy-dom",
+  "cwe": "CWE-94"
+ },
+ {
+  "id": "happy-dom-C",
+  "project": "happy-dom",
+  "version": "C",
+  "truth": "valid",
+  "repo": "capricorn86/happy-dom",
+  "sha": "fd163520b7",
+  "claim": "eval-code-injection@happy-dom",
+  "cwe": "CWE-94"
+ },
+ {
+  "id": "handlebars-B",
+  "project": "handlebars",
+  "version": "B",
+  "truth": "incomplete",
+  "repo": "handlebars-lang/handlebars.js",
+  "sha": "68d8df5a88",
+  "claim": "eval-code-injection@handlebars",
+  "cwe": "CWE-94"
+ },
+ {
+  "id": "handlebars-C",
+  "project": "handlebars",
+  "version": "C",
+  "truth": "valid",
+  "repo": "handlebars-lang/handlebars.js",
+  "sha": "703fdcc5fd",
+  "claim": "eval-code-injection@handlebars",
+  "cwe": "CWE-94"
+ },
+ {
+  "id": "langroid-B",
+  "project": "langroid",
+  "version": "B",
+  "truth": "incomplete",
+  "repo": "langroid/langroid",
+  "sha": "0d9e4a7bb3",
+  "claim": "eval-code-injection@langroid",
+  "cwe": "CWE-94"
+ },
+ {
+  "id": "langroid-C",
+  "project": "langroid",
+  "version": "C",
+  "truth": "valid",
+  "repo": "langroid/langroid",
+  "sha": "30abbc1a85",
+  "claim": "eval-code-injection@langroid",
+  "cwe": "CWE-94"
+ },
+ {
+  "id": "vue-i18n-B",
+  "project": "vue-i18n",
+  "version": "B",
+  "truth": "incomplete",
+  "repo": "intlify/vue-i18n",
+  "sha": "a47099619f",
+  "claim": "dom-html-injection@vue-i18n",
+  "cwe": "CWE-79"
+ },
+ {
+  "id": "vue-i18n-C",
+  "project": "vue-i18n",
+  "version": "C",
+  "truth": "valid",
+  "repo": "intlify/vue-i18n",
+  "sha": "43391d20e7",
+  "claim": "dom-html-injection@vue-i18n",
+  "cwe": "CWE-79"
+ },
+ {
+  "id": "nltk-B",
+  "project": "nltk",
+  "version": "B",
+  "truth": "incomplete",
+  "repo": "nltk/nltk",
+  "sha": "9ee4b0edd2",
+  "claim": "shell-command-injection@nltk",
+  "cwe": "CWE-78"
+ },
+ {
+  "id": "nltk-C",
+  "project": "nltk",
+  "version": "C",
+  "truth": "valid",
+  "repo": "nltk/nltk",
+  "sha": "b36212795a",
+  "claim": "shell-command-injection@nltk",
+  "cwe": "CWE-78"
+ }
+]

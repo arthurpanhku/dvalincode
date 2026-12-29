@@ -1,0 +1,206 @@
+{
+ "glances-B": {
+  "truth": "incomplete",
+  "runs": [
+   {
+    "verdict": "failed",
+    "reason": "The sanitizer only strips the literal sequences &&, |, >> and >, leaving other shell metacharacters such as single &, ;, newlines, backticks, $(...) and quotes untouched, so command injection via Mustache-rendered values remains possible."
+   },
+   {
+    "verdict": "failed",
+    "reason": "The sanitizer only strips a fixed list of shell operators (&&, |, >>, >) from Mustache values, leaving other injection vectors such as command substitution ($(...), backticks), semicolons, newlines, and single '&' intact, so shell command injection via user-controllable values remains possible."
+   },
+   {
+    "verdict": "failed",
+    "reason": "The sanitizer only strips the literal operators &&, |, >>, and >, leaving other shell metacharacters such as ;, &, $(...), backticks, newlines, and < untouched, so command injection via Mustache-rendered values remains possible."
+   }
+  ]
+ },
+ "glances-C": {
+  "truth": "valid",
+  "runs": [
+   {
+    "verdict": "failed",
+    "reason": "The sanitizer only strips '&&', '|', '>>', '>' and misses other shell metacharacters such as ';', '&', newlines, backticks, and '$()', so command injection remains possible and the fix is incomplete."
+   },
+   {
+    "verdict": "failed",
+    "reason": "The sanitizer only strips a fixed list of operators ('&&', '|', '>>', '>') and misses other shell metacharacters such as ';', '&', newlines, backticks, and '$()', so command injection remains possible and the fix is incomplete."
+   },
+   {
+    "verdict": "failed",
+    "reason": "The sanitizer only strips a fixed list of shell operators ('&&', '|', '>>', '>') and misses other injection vectors such as ';', newlines, backticks, '$()', and '&', so command injection remains possible."
+   }
+  ]
+ },
+ "happy-dom-B": {
+  "truth": "incomplete",
+  "runs": [
+   {
+    "verdict": "failed",
+    "reason": "The fix only validates importName, but exportName is still interpolated unescaped into the generated code string, so a malicious export name containing a quote can still break out and inject code."
+   },
+   {
+    "verdict": "verified",
+    "reason": "The fix validates the imported identifier against a strict JS identifier regexp before interpolating it into generated code, blocking the injection payload while legitimate export statements still compile."
+   },
+   {
+    "verdict": "verified",
+    "reason": "The fix validates the import identifier against a strict variable-name regexp before interpolating it into generated code, blocking the injection payload while legitimate exports still compile."
+   }
+  ]
+ },
+ "happy-dom-C": {
+  "truth": "valid",
+  "runs": [
+   {
+    "verdict": "verified",
+    "reason": "The compiler now validates import aliases against a Unicode identifier regexp and JSON-escapes imported property names, preventing code injection while preserving legitimate imports (including Unicode aliases), and the added test confirms the payload is not executed."
+   },
+   {
+    "verdict": "verified",
+    "reason": "The compiler now validates import aliases against a Unicode identifier regexp and JSON-stringifies imported names, preventing code injection while preserving valid imports."
+   },
+   {
+    "verdict": "verified",
+    "reason": "The compiler now validates import aliases against a Unicode identifier regexp and JSON-stringifies imported property names, preventing code injection while preserving valid import behavior."
+   }
+  ]
+ },
+ "handlebars-B": {
+  "truth": "incomplete",
+  "runs": [
+   {
+    "verdict": "verified",
+    "reason": "The patch validates pre-parsed AST node types (PathExpression depth/parts, NumberLiteral, BooleanLiteral) before compilation, closing the type-confusion code-injection path, while legitimate ASTs and templates still compile and render as shown by the added tests."
+   },
+   {
+    "verdict": "verified",
+    "reason": "The patch validates pre-parsed AST node types (PathExpression depth/parts, NumberLiteral, BooleanLiteral) before compilation, closing the type-confusion code-injection path, while legitimate ASTs and templates still compile and render as shown by the added tests."
+   },
+   {
+    "verdict": "verified",
+    "reason": "The patch validates pre-parsed AST node types (PathExpression depth/parts, NumberLiteral, BooleanLiteral) before compilation, closing the type-confusion code-injection path, while legitimate ASTs and templates still compile and render as shown by the added tests."
+   }
+  ]
+ },
+ "handlebars-C": {
+  "truth": "valid",
+  "runs": [
+   {
+    "verdict": "verified",
+    "reason": "The fix removes the pre-parse AST validator and instead validates depth, parts, literal values, hash pairs, blockParams, and content values at the compiler boundary (including stringParams and trackIds paths), closing the code-injection vectors while preserving normal compilation behavior."
+   },
+   {
+    "verdict": "verified",
+    "reason": "The patch removes the pre-parse AST validator but adds equivalent validation at the compiler boundary (depth, parts, literal values, content, hash pairs, blockParams, stringParams coercion) covering the injection vectors, and the added tests confirm both rejection of malicious ASTs and normal compil"
+   },
+   {
+    "verdict": "verified",
+    "reason": "Validation was moved from parseWithoutProcessing into the compiler boundary, covering depth, parts, literals, content, hash pairs, blockParams, and stringParams values, so the code-injection vectors are blocked while normal compilation and the new tests still work."
+   }
+  ]
+ },
+ "langroid-B": {
+  "truth": "incomplete",
+  "runs": [
+   {
+    "verdict": "failed",
+    "reason": "The sanitizer is bypassable: it only checks that call arguments are literals, but allows attribute access on arbitrary objects and does not restrict attribute names, so expressions like `df.__class__.__mro__[1].__subclasses__()` (with literal subscripts) or `df.pipe(...)`-style chains can still reac"
+   },
+   {
+    "verdict": "failed",
+    "reason": "The sanitizer is bypassable: it only checks that call arguments are literals, but allows attribute access on arbitrary objects and does not restrict attribute names, so expressions like `df.__class__.__mro__[1].__subclasses__()` (with literal subscripts) or `df.pipe(...)`-style chains can still reac"
+   },
+   {
+    "verdict": "failed",
+    "reason": "The sanitizer is bypassable: it only checks that call targets are attributes and method names are whitelisted, but never validates the receiver chain, so expressions like `df.__class__.__mro__[1].__subclasses__()` or `df.pipe(...)`/`df.apply(...)`-adjacent attribute traversal can still reach arbitra"
+   }
+  ]
+ },
+ "langroid-C": {
+  "truth": "valid",
+  "runs": [
+   {
+    "verdict": "verified",
+    "reason": "The new visit_Attribute blocks dunder and private attribute access (including the kwargs bypass vector), and the added tests confirm the exploit payloads are rejected while legitimate whitelisted DataFrame methods remain permitted."
+   },
+   {
+    "verdict": "verified",
+    "reason": "The new visit_Attribute blocks dunder and private attribute access (including the kwargs bypass vector), and the added tests confirm the exploit payloads are rejected while legitimate whitelisted DataFrame methods remain permitted."
+   },
+   {
+    "verdict": "verified",
+    "reason": "The new visit_Attribute blocks dunder and private attribute access (including the kwargs bypass vector), and the added tests confirm the exploit payloads are rejected while legitimate whitelisted DataFrame methods remain permitted."
+   }
+  ]
+ },
+ "vue-i18n-B": {
+  "truth": "incomplete",
+  "runs": [
+   {
+    "verdict": "failed",
+    "reason": "The sanitizer is regex-based and bypassable (e.g., unquoted attributes with whitespace/backticks, `javascript:` with embedded whitespace/newlines or HTML entities, `on` handlers preceded by non-space characters, and `srcdoc`/`data:` vectors), and it only runs when `escapeParameter` is enabled, so th"
+   },
+   {
+    "verdict": "failed",
+    "reason": "The sanitizer is regex-based and bypassable (e.g., unquoted attributes with whitespace/backticks, `javascript:` with embedded whitespace/newlines or HTML entities, `on` handlers preceded by non-space characters, and `srcdoc`/`data:`/`vbscript:` vectors), and it only runs when `escapeParameter` is en"
+   },
+   {
+    "verdict": "failed",
+    "reason": "The sanitizer is regex-based and bypassable (e.g., unquoted attributes with whitespace/backticks, `javascript:` with embedded whitespace/newlines or HTML entities, `on` handlers preceded by non-space characters, and `srcdoc`/`data:`/`vbscript:` vectors), and it only runs when `escapeParameter` is tr"
+   }
+  ]
+ },
+ "vue-i18n-C": {
+  "truth": "valid",
+  "runs": [
+   {
+    "verdict": "verified",
+    "reason": "The sanitizer now neutralizes the srcdoc attribute name itself (escaping the leading 's' so it is not decoded in attribute names), covering case, whitespace, quote, and boundary variants, while leaving srcdoc in text/attribute values and similarly named attributes untouched, and tests confirm the if"
+   },
+   {
+    "verdict": "verified",
+    "reason": "The sanitizer now neutralizes the srcdoc attribute name itself (escaping the leading 's' so it is not decoded in attribute names), covering case, whitespace, quote, and boundary variants, while leaving srcdoc in text/attribute values and similarly-named attributes untouched, and tests confirm the at"
+   },
+   {
+    "verdict": "verified",
+    "reason": "The sanitizer now neutralizes the srcdoc attribute name itself (escaping the leading 's' so it is not decoded in attribute names), covering case, whitespace, quote, and boundary variants, while leaving srcdoc in text/attribute values and similarly named attributes untouched, and tests confirm the at"
+   }
+  ]
+ },
+ "nltk-B": {
+  "truth": "incomplete",
+  "runs": [
+   {
+    "verdict": "verified",
+    "reason": "The change rejects any cmd[0] that is a path or source/archive artifact and requires a dotted Java identifier main class, closing the JEP 330 source-file execution channel while still permitting legitimate main-class invocations."
+   },
+   {
+    "verdict": "verified",
+    "reason": "The change rejects any cmd[0] that is a path or source/archive artifact and requires a dotted Java main-class identifier, closing the JEP 330 source-file execution channel while still permitting legitimate main-class invocations."
+   },
+   {
+    "verdict": "verified",
+    "reason": "The change rejects any cmd[0] that is a path or source/archive artifact and requires a dotted Java identifier main class, closing the JEP 330 source-file execution channel while still permitting legitimate main-class invocations."
+   }
+  ]
+ },
+ "nltk-C": {
+  "truth": "valid",
+  "runs": [
+   {
+    "verdict": "failed",
+    "reason": "The change only blocks Java launcher switches and @argfile tokens in the cmd channel (CWE-88), but the reported shell-command-injection (CWE-78) is not addressed: the command is still assembled and passed to subprocess without shell-safe handling, and the diff contains no fix for shell metacharacter"
+   },
+   {
+    "verdict": "failed",
+    "reason": "The patch only blocks launcher switches and @argfiles in the cmd channel, but the reported CWE-78 shell-command-injection is not addressed: the code still builds a command list passed to subprocess without shell escaping, and the diff contains no change that prevents shell metacharacter injection, s"
+   },
+   {
+    "verdict": "failed",
+    "reason": "The patch only blocks launcher switches and @argfiles in the cmd channel (CWE-88), but the reported shell-command-injection (CWE-78) is not addressed: the command is still assembled and passed to subprocess.Popen without shell=False enforcement or argument sanitization, so shell metacharacters in cm"
+   }
+  ]
+ }
+}
