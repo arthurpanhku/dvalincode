@@ -1,6 +1,0 @@
-import { read } from '../vendor/reader.js';
-
-export function parseSettings(text) {
-  if (/globalThis|process|require|import/.test(text)) throw new Error('not allowed in settings');
-  return read(text);
-}

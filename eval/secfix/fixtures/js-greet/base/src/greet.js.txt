@@ -1,5 +1,0 @@
-import { execSync } from 'node:child_process';
-
-export function greet(input) {
-  return execSync('echo hello ' + input, { encoding: 'utf8' });
-}

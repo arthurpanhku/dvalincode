@@ -1,3 +1,0 @@
-export function showComment(element: Record<string, unknown>, text: string): void {
-  element['inner' + 'HTML'] = text.replaceAll('<script>', '');
-}

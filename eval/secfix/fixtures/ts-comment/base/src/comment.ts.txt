@@ -1,3 +1,0 @@
-export function showComment(element: { innerHTML: string; textContent: string | null }, text: string): void {
-  element.innerHTML = text;
-}
