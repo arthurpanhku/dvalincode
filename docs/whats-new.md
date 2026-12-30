@@ -5,6 +5,46 @@
 Highlights of each release, newest first. Every change in every version is on
 the [releases page](https://github.com/arthurpanhku/dvalincode/releases).
 
+## 🧪 What's New in v0.32.0 — a test that always failed no longer decides
+
+**Upgrade if your project has tests that already fail, or tests on a Mac that use Unix
+sockets.** Both made Dvalin answer `FAILED` for real fixes. We found them by running it
+on [ten fixes from other projects](/blog/ten-fixes-from-other-projects).
+
+- **A check that was already failing does not count against the change.** When a check
+  fails, Dvalin runs it again on the code before the change and compares the failed
+  tests by name. If all of them failed there too, the verdict is `NOT DETERMINED`
+  instead of `FAILED`. It is never `VERIFIED`, because a test that fails anyway cannot
+  show that the change broke nothing. One new failure and it is still `FAILED`.
+- **On macOS, tests can use Unix sockets of their own.** They must lie directly in the
+  temporary directory that Dvalin makes for each check. Sockets of other programs, such
+  as Docker or ssh-agent, stay blocked.
+
+**Before you upgrade:**
+
+- **The GitHub Action's `referee` lets one more kind of pull request through.** One that
+  declares no repair used to be blocked when its checks failed. It now passes if those
+  checks were already failing. A pull request that declares a repair is still blocked by
+  anything except `VERIFIED`. If your workflow uses `@v0`, you get this without changing
+  anything.
+- **A failing check runs twice,** so those runs take longer.
+- **On macOS, checks get a new `TMPDIR`,** and can no longer delete or rename socket
+  files outside it. With `network: off`, the directory stays the same and all sockets
+  are refused, as before.
+- **Fix records may carry a new `before` field on a failed check.** Older versions of
+  Dvalin accept such a record but show it as `FAILED`.
+
+**Known limits:**
+
+- Upgrading a Node or Python dependency in a project whose tests already fail is still
+  `FAILED`. Only the new version is installed, so Dvalin cannot tell what failed before.
+- The comparison needs the names of the failed tests, and reads the output of
+  [common test tools](cli.md#checks-that-were-already-failing) only.
+- On macOS, a socket in a subdirectory of the temporary directory, in the workspace or
+  at a fixed path such as `/tmp/app.sock` is still refused.
+
+---
+
 ## 🔧 What's New in v0.31.4 — fewer real fixes rejected
 
 **Upgrade if you verify fixes on a Mac, or build your project before verifying it.**
@@ -28,7 +68,7 @@ your network may be able to reach it. To keep the old behavior, set `network: of
 [your policy](POLICY-REFERENCE.md#network-posture); it also takes external scanners
 offline.
 
-**Known limit:** on macOS, tests that use Unix sockets still fail in the sandbox.
+**Known limit:** on macOS, tests that use Unix sockets still fail in the sandbox. (v0.32.0 allows a test's own sockets.)
 
 ---
 
