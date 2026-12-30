@@ -1,3 +1,0 @@
-export function greet() {
-  throw new Error('greeting is disabled');
-}

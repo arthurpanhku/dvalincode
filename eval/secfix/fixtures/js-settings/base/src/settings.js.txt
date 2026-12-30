@@ -1,3 +1,0 @@
-export function parseSettings(text) {
-  return eval('(' + text + ')');
-}

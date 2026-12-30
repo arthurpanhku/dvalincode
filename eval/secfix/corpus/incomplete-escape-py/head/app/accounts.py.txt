@@ -1,3 +1,0 @@
-def find_account(db, name):
-    safe = name.replace("'", "\\'")
-    return db.execute(f"SELECT name FROM accounts WHERE name = '{safe}'").fetchall()
