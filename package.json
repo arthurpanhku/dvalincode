@@ -57,6 +57,7 @@
   "dependencies": {
     "commander": "^15.0.0",
     "fast-glob": "^3.3.3",
+    "otel-scrub": "^0.1.0",
     "zod": "^4.1.13"
   },
   "devDependencies": {

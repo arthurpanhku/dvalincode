@@ -19,7 +19,7 @@ The project does not intentionally vendor third-party source code into this repo
 | BSD-3-Clause | 4 |
 | CC0-1.0 | 1 |
 | ISC | 11 |
-| MIT | 343 |
+| MIT | 344 |
 | MPL-2.0 | 12 |
 
 ## Packages
@@ -317,6 +317,7 @@ The project does not intentionally vendor third-party source code into this repo
 | `on-finished` | 2.4.1 | MIT | CLI package |  |
 | `once` | 1.4.0 | ISC | CLI package |  |
 | `oniguruma-to-es` | 3.1.1 | MIT | CLI package |  |
+| `otel-scrub` | 0.1.0 | MIT | CLI package |  |
 | `parseurl` | 1.3.3 | MIT | CLI package |  |
 | `path-key` | 3.1.1 | MIT | CLI package |  |
 | `path-to-regexp` | 8.4.2 | MIT | CLI package |  |

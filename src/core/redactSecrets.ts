@@ -1,3 +1,5 @@
+import { ScrubVault } from 'otel-scrub';
+
 /** High-confidence credential formats found in tool text before model egress. */
 const patterns: RegExp[] = [
   /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----[\s\S]*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY-----|$)/g,
@@ -9,6 +11,8 @@ const patterns: RegExp[] = [
 /** What the model sees in place of a credential. */
 export const REDACTION_PLACEHOLDER = '[redacted credential]';
 
+const OTEL_SECRET_TOKEN = /<<SECRET:[A-Z0-9_]+>>/g;
+
 export function redactToolText(value: string): { text: string; count: number } {
   let count = 0;
   for (const pattern of patterns) {
@@ -17,7 +21,12 @@ export function redactToolText(value: string): { text: string; count: number } {
       return REDACTION_PLACEHOLDER;
     });
   }
-  return { text: value, count };
+  const vault = new ScrubVault();
+  const scrubbed = vault.scrubText(value).replace(OTEL_SECRET_TOKEN, () => {
+    count++;
+    return REDACTION_PLACEHOLDER;
+  });
+  return { text: vault.rehydrateText(scrubbed), count };
 }
 
 /** A key block whose first line was cut off, as the end of a long output can be. */

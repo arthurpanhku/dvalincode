@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { redactCredentials } from '../src/core/redactSecrets.js';
+import { redactCredentials, redactToolText, REDACTION_PLACEHOLDER } from '../src/core/redactSecrets.js';
 import { failedOutputs, runProjectVerification } from '../src/remediation/verify.js';
 import { renderFailedCheck, type FailedCheckOutput } from '../src/security/checkOutput.js';
 import { reverifyFixRecord } from '../src/security/reverify.js';
@@ -54,6 +54,21 @@ describe('showing what a failed check printed', () => {
     expect(shown).not.toContain('hunter2');
     // Too short to be a secret, and not one: replacing these would garble the output.
     expect(shown).toContain('abc /usr/bin/something');
+
+    const bearer = 'Bearer ' + 'eyJhbGciOiJIUzI1NiJ9.' + 'eyJzdWIiOiIxMjM0NTY3ODkwIn0.' + 'SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c';
+    const stripeKey = 'sk_live_' + '9a8B7c6D5e4F3g2H1i0J9k8L';
+    const npmTok = 'npm_' + 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4';
+    const pypiTok = 'pypi-' + 'AgEIcHlwaS5vcmcCJDU0MzIxMDk4LTc2NTQtMzIxMC1hYmNkLWVmMDEyMzQ1Njc4OQ';
+    const toolRedacted = redactToolText(
+      `Authorization: ${bearer}\nstripe=${stripeKey} npm=${npmTok} pypi=${pypiTok} author=dev@example.com`,
+    );
+    expect(toolRedacted.text).not.toContain('SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c');
+    expect(toolRedacted.text).not.toContain(stripeKey);
+    expect(toolRedacted.text).not.toContain(npmTok);
+    expect(toolRedacted.text).not.toContain(pypiTok);
+    expect(toolRedacted.text).toContain('author=dev@example.com');
+    expect(toolRedacted.count).toBe(4);
+    expect(toolRedacted.text).toContain(REDACTION_PLACEHOLDER);
 
     const body = 'QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVo='.repeat(2);
     const headless = redactCredentials(`${body}\n${body}\n${pem('END')}\ndone`, {});
